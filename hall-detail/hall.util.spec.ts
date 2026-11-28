@@ -4,6 +4,7 @@ import {
 	HALL_KIND_COLORS,
 	HALL_KIND_ICONS,
 	MAX_QUICK_LINES,
+	activeSelectedLines,
 	buildQuickLines,
 	capacityErrors,
 	conflictReason,
@@ -204,6 +205,12 @@ describe('hall.util', () => {
 		it('countLines counts per parent and ignores rows without one', () => {
 			expect(countLines([{ IDParent: 1 }, { IDParent: 1 }, { IDParent: 2 }, {}])).toEqual({ 1: 2, 2: 1 });
 			expect(countLines(null)).toEqual({});
+		});
+
+		it('activeSelectedLines keeps only rows that are not disabled', () => {
+			expect(activeSelectedLines([{ Id: 1, IsDisabled: false }, { Id: 2, IsDisabled: true }, { Id: 3 }, null as any])).toEqual([{ Id: 1, IsDisabled: false }, { Id: 3 }]);
+			expect(activeSelectedLines(null)).toEqual([]);
+			expect(activeSelectedLines([])).toEqual([]);
 		});
 	});
 

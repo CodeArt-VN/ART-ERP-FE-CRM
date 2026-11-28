@@ -1,6 +1,167 @@
+/* Deep-link focus ring: fixed border, chasing light. Dark tokens default; light overrides below. */
+@mixin hall-event-focus-ring {
+	position: relative;
+	overflow: visible !important;
+	isolation: isolate;
+	filter: brightness(1.06) saturate(1.12);
+	--hall-border-angle: 0deg;
+	--hall-focus-track: rgba(var(--ion-color-primary-rgb), 0.35);
+	--hall-focus-mid: var(--ion-color-primary);
+	--hall-focus-hot: #fff;
+	--hall-focus-ring: 2px;
+	box-shadow:
+		0 0 0 1px rgba(var(--ion-color-primary-rgb), 0.55),
+		0 0 12px rgba(var(--ion-color-primary-rgb), 0.45);
+
+	&::before {
+		content: '';
+		position: absolute;
+		inset: -3px;
+		border-radius: 5px;
+		padding: var(--hall-focus-ring);
+		box-sizing: border-box;
+		background: conic-gradient(
+			from var(--hall-border-angle),
+			var(--hall-focus-track) 0deg,
+			var(--hall-focus-track) 300deg,
+			var(--hall-focus-mid) 328deg,
+			var(--hall-focus-hot) 342deg,
+			var(--hall-focus-mid) 355deg,
+			var(--hall-focus-track) 360deg
+		);
+		-webkit-mask:
+			linear-gradient(#fff 0 0) content-box,
+			linear-gradient(#fff 0 0);
+		-webkit-mask-composite: xor;
+		mask-composite: exclude;
+		animation: hall-border-light 1.8s linear infinite;
+		pointer-events: none;
+		z-index: -1;
+	}
+}
+
+/* Light: same idea as dark, quieter — soft slate track + primary chase, no dual neon rings. */
+@mixin hall-event-focus-ring-light {
+	--hall-focus-track: rgba(15, 23, 42, 0.22);
+	--hall-focus-mid: rgba(var(--ion-color-primary-rgb), 0.75);
+	--hall-focus-hot: var(--ion-color-primary);
+	--hall-focus-ring: 2px;
+	filter: none;
+	outline: none;
+	box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.18);
+
+	&::after {
+		content: none;
+		animation: none;
+	}
+}
+
+@property --hall-border-angle {
+	syntax: '<angle>';
+	inherits: false;
+	initial-value: 0deg;
+}
+
+@keyframes hall-border-light {
+	to {
+		--hall-border-angle: 360deg;
+	}
+}
+
 .split {
 	opacity: 0.45;
 	margin: 0 4px;
+}
+
+/* ≤425px: shrink prev / pick-date / next horizontal footprint. */
+@media (max-width: 425px) {
+	.hall-nav-btn {
+		--padding-start: 4px;
+		--padding-end: 4px;
+		min-width: 28px;
+		width: 28px;
+		margin-inline: 0;
+	}
+}
+
+/* Gray track with inset white pill; icon + short labels (tooltip = full View by…). */
+.hall-view-mode {
+	align-self: center;
+	box-sizing: border-box;
+	min-width: auto;
+	max-width: none;
+	width: auto;
+	height: 28px;
+	min-height: 28px;
+	max-height: 28px;
+	padding: 2px;
+	margin-block: auto;
+	margin-inline-start: 8px;
+	border-radius: 7px;
+
+	ion-segment-button {
+		--padding-start: 12px;
+		--padding-end: 12px;
+		--padding-top: 0;
+		--padding-bottom: 0;
+		--border-radius: 5px;
+		min-height: 24px !important;
+		height: 24px !important;
+		max-height: 24px !important;
+		min-width: auto;
+		margin: 0;
+		text-transform: none;
+
+		ion-icon {
+			font-size: 16px;
+			margin-inline-end: 6px;
+		}
+
+		ion-label {
+			font-size: 12px;
+			margin: 0;
+			white-space: nowrap;
+		}
+	}
+
+	/* ≤435px: icon only — labels stay in title tooltips. */
+	@media (max-width: 435px) {
+		ion-segment-button {
+			--padding-start: 8px;
+			--padding-end: 8px;
+
+			ion-icon {
+				margin-inline-end: 0;
+			}
+
+			ion-label {
+				display: none;
+			}
+		}
+	}
+}
+
+:host ::ng-deep .hall-view-mode ion-segment-button::part(native) {
+	min-height: 24px;
+	height: 24px;
+	padding-inline: 12px;
+	padding-block: 0;
+	gap: 6px;
+}
+
+@media (max-width: 435px) {
+	:host ::ng-deep .hall-view-mode ion-segment-button::part(native) {
+		padding-inline: 8px;
+		gap: 0;
+	}
+}
+
+:host ::ng-deep .hall-view-mode ion-segment-button::part(indicator-background) {
+	border-radius: 5px;
+}
+
+.hall-pick-date {
+	padding-bottom: 4px;
 }
 
 .hall-calendar-shell {
@@ -8,108 +169,14 @@
 	height: 100%;
 }
 
-/* Keep FC date header visible; empty state sits over the resource body (datatable-style). */
-.hall-calendar-empty {
-	position: absolute;
-	top: 52px;
-	left: 0;
-	right: 0;
-	bottom: 0;
-	z-index: 6;
-	overflow: auto;
-	background: var(--ion-background-color, #fff);
-	border-top: 1px solid var(--ion-color-step-150, rgba(0, 0, 0, 0.08));
+.hall-ledger-cell {
+	min-height: 28px;
+	width: 100%;
 }
 
-.active-filters {
-	margin: 0 auto 16px;
-	max-width: 420px;
-	padding: 0 16px 8px;
-	text-align: left;
-}
-
-.active-filters-header {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	margin-bottom: 8px;
-}
-
-.active-filters-kicker {
-	font-size: 0.85rem;
-	opacity: 0.8;
-}
-
-.active-filters-count {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	min-width: 1.4rem;
-	height: 1.4rem;
-	padding: 0 6px;
-	border-radius: 999px;
-	font-size: 0.75rem;
+.hall-ledger-empty {
+	opacity: 0.35;
 	font-weight: 600;
-	background: var(--ion-color-warning);
-	color: var(--ion-color-warning-contrast, #000);
-}
-
-.active-filter-list {
-	list-style: none;
-	margin: 0;
-	padding: 0;
-	display: flex;
-	flex-direction: column;
-	gap: 6px;
-}
-
-.active-filter-chip {
-	display: flex;
-	align-items: center;
-	gap: 4px;
-	padding: 6px 8px 6px 12px;
-	border-radius: 8px;
-	border: 1px solid var(--ion-color-step-150, rgba(0, 0, 0, 0.12));
-	background: var(--ion-color-step-50, rgba(0, 0, 0, 0.03));
-}
-
-.chip-body {
-	flex: 1;
-	min-width: 0;
-	display: flex;
-	flex-direction: column;
-	gap: 2px;
-}
-
-.chip-label {
-	font-size: 0.75rem;
-	opacity: 0.7;
-}
-
-.chip-value {
-	font-size: 0.9rem;
-	word-break: break-word;
-}
-
-.chip-clear {
-	margin: 0;
-	--padding-start: 4px;
-	--padding-end: 4px;
-}
-
-.active-filters-footer {
-	margin-top: 10px;
-	text-align: center;
-}
-
-.clear-all-link {
-	border: 0;
-	background: transparent;
-	color: var(--ion-color-warning-shade, var(--ion-color-warning));
-	font: inherit;
-	font-weight: 600;
-	cursor: pointer;
-	text-decoration: underline;
 }
 
 :host ::ng-deep {
@@ -119,6 +186,40 @@
 
 	.fc .fc-datagrid-cell-cushion {
 		padding: 6px 8px;
+	}
+
+	/* Day column header: solar + âm lịch same row (no wrap). */
+	.fc .hall-slot-date {
+		display: inline-flex;
+		flex-direction: row;
+		flex-wrap: nowrap;
+		align-items: center;
+		justify-content: center;
+		gap: 4px;
+		line-height: 1.2;
+		white-space: nowrap;
+		max-width: 100%;
+	}
+
+	.fc .hall-slot-date-solar {
+		white-space: nowrap;
+		flex: 0 1 auto;
+		min-width: 0;
+	}
+
+	/* Calendar: lunar tag — left border + light translucent wash; stay on same line. */
+	.fc .lunar-date {
+		display: inline-block;
+		box-sizing: border-box;
+		flex: 0 0 auto;
+		padding: 0 4px;
+		font-size: 0.75em;
+		font-weight: 500;
+		line-height: 1.35;
+		border-left: 1px solid rgba(var(--ion-color-medium-rgb, 146, 148, 156), 0.55);
+		background-color: rgba(var(--ion-color-medium-rgb, 146, 148, 156), 0.12);
+		color: var(--ion-color-medium-shade, var(--ion-color-medium));
+		white-space: nowrap;
 	}
 
 	/*
@@ -315,6 +416,12 @@
 		line-height: 1;
 	}
 
+	/* Same Σ header as ledger sổ. */
+	.hall-resource-subtotal-header {
+		font-weight: 700;
+		opacity: 0.85;
+	}
+
 	/*
 	 * Do NOT force lane/cell heights — FC scrollgrid syncs left/right from natural
 	 * packing. Subtotals stay display:background (no stack). Booking overlaps stack
@@ -370,29 +477,310 @@
 		color: inherit;
 	}
 
-	/* Deep-link from opportunity: make that booking pop out of the crowd */
+	/* Status class = SYS_Status.Color token (warning/danger/medium/…). */
+	.fc-event.hall-event--warning {
+		background-color: var(--ion-color-warning) !important;
+		border-color: var(--ion-color-warning) !important;
+		color: var(--ion-color-warning-contrast) !important;
+		text-decoration: none !important;
+	}
+
+	.fc-event.hall-event--danger {
+		background-color: var(--ion-color-danger) !important;
+		border-color: var(--ion-color-danger) !important;
+		color: var(--ion-color-danger-contrast) !important;
+		text-decoration: none !important;
+	}
+
+	.fc-event.hall-event--medium {
+		background-color: var(--ion-color-medium) !important;
+		border-color: var(--ion-color-medium) !important;
+		color: var(--ion-color-medium-contrast) !important;
+	}
+
+	.fc-event.hall-event--success {
+		background-color: var(--ion-color-success) !important;
+		border-color: var(--ion-color-success) !important;
+		color: var(--ion-color-success-contrast) !important;
+		text-decoration: none !important;
+	}
+
+	.fc-event.hall-event--primary {
+		background-color: var(--ion-color-primary) !important;
+		border-color: var(--ion-color-primary) !important;
+		color: var(--ion-color-primary-contrast) !important;
+		text-decoration: none !important;
+	}
+
+	/* Strikethrough only Canceled class — never Hold (warning). */
+	.fc-event.hall-event-cancelled {
+		opacity: 0.85;
+		text-decoration: line-through;
+	}
+
+	.fc-event.hall-event-cancelled .fc-event-title {
+		text-decoration: line-through;
+	}
+
+	/* Deep-link: fixed ring; light spot runs the edge. */
 	.fc-event.hall-event-focus {
+		@include hall-event-focus-ring;
 		z-index: 6 !important;
-		outline: 2px solid #fff;
-		outline-offset: 1px;
-		box-shadow:
-			0 0 0 3px var(--ion-color-primary),
-			0 0 14px rgba(var(--ion-color-primary-rgb), 0.75);
-		filter: brightness(1.12) saturate(1.15);
-		animation: hall-event-focus-pulse 1.4s ease-in-out 2;
 	}
 }
 
-@keyframes hall-event-focus-pulse {
-	0%,
-	100% {
-		box-shadow:
-			0 0 0 3px var(--ion-color-primary),
-			0 0 10px rgba(var(--ion-color-primary-rgb), 0.55);
+:host ::ng-deep app-data-table.hall-ledger-table {
+	/* Cell chrome only — width/stage from theme .report-table-stage. */
+	max-width: none;
+
+	> header,
+	> form,
+	.row.header,
+	.row {
+		width: max-content;
+		min-width: 100%;
+		flex-wrap: nowrap;
 	}
-	50% {
-		box-shadow:
-			0 0 0 5px var(--ion-color-primary),
-			0 0 18px rgba(var(--ion-color-primary-rgb), 0.9);
+
+	.col-date {
+		flex: 0 0 84px;
+		min-width: 84px;
+		max-width: 84px;
+		justify-content: center;
+		text-align: center;
+		white-space: normal;
+	}
+
+	.col-date .bold,
+	.col-date .hall-ledger-subtotal-label,
+	.col-date .hall-ledger-date {
+		display: block;
+		width: 100%;
+		text-align: center;
+	}
+
+	/* Ledger: weekday + âm lịch same small line under solar dd/MM. */
+	.col-date .hall-ledger-date .lunar-date {
+		display: block;
+		margin-top: 1px;
+		line-height: 1.2;
+		font-weight: 500;
+	}
+
+	.col-date .hall-ledger-date .lunar-date .hall-ledger-weekday {
+		margin-inline-end: 4px;
+		font-weight: inherit;
+		font-size: inherit;
+	}
+
+	.col-date.col-sticky {
+		left: 0;
+		z-index: 3;
+	}
+
+	.hall-ledger-hall-col {
+		flex: 0 0 140px;
+		min-width: 140px;
+		max-width: 180px;
+	}
+
+	.hall-ledger-subtotal-col {
+		flex: 0 0 40px;
+		min-width: 40px !important;
+		max-width: 40px !important;
+		width: 40px;
+		justify-content: flex-end;
+	}
+
+	.hall-ledger-subtotal-head {
+		display: block;
+		width: 100%;
+		text-align: right;
+		font-weight: 700;
+		opacity: 0.85;
+	}
+
+	.hall-ledger-subtotal-num,
+	.hall-ledger-subtotal-label {
+		font-variant-numeric: tabular-nums;
+		font-weight: 600;
+		opacity: 0.9;
+		width: 100%;
+		font-size: 0.85em;
+	}
+
+	/* Σ column (per day): right */
+	.hall-ledger-subtotal-col .hall-ledger-subtotal-num {
+		text-align: right;
+	}
+
+	/* Subtotal row (per hall): left */
+	.hall-ledger-hall-col .hall-ledger-subtotal-num {
+		text-align: left;
+	}
+
+	.hall-ledger-subtotal-label {
+		font-size: inherit;
+	}
+
+	/*
+	 * Row washes must NOT set backdrop-filter on `.row` — that stacking context
+	 * kills sticky Date `::before` glass (chips bleed under T7/CN). Match `.selected`:
+	 * tint the row; sticky keeps theme blur + translucent base + inset wash.
+	 */
+	.row:has(.hall-ledger-subtotal-label) {
+		background-color: rgba(var(--table-header-background-rgb, 248, 249, 251), 0.55);
+	}
+
+	.row:has(.hall-ledger-subtotal-label) .col-date.col-sticky::before {
+		background: rgba(var(--table-row-background-rgb, 255, 255, 255), 0.72);
+		box-shadow: inset 0 0 0 999px rgba(var(--table-header-background-rgb, 248, 249, 251), 0.55);
+	}
+
+	/* Sat/Sun (T7/CN): same header wash as Σ / header strip. */
+	.row:has(.hall-ledger-weekend) {
+		background-color: rgba(var(--table-header-background-rgb, 248, 249, 251), 0.55);
+	}
+
+	.row:has(.hall-ledger-weekend) .col-date.col-sticky::before {
+		background: rgba(var(--table-row-background-rgb, 255, 255, 255), 0.72);
+		box-shadow: inset 0 0 0 999px rgba(var(--table-header-background-rgb, 248, 249, 251), 0.55);
+	}
+
+	/* Date-cell toggle — same paint as datatable `.row.selected`. */
+	.col-date .hall-ledger-date.clickable {
+		cursor: pointer;
+		user-select: none;
+	}
+
+	.row:has(.hall-ledger-date-selected) {
+		background-color: var(--table-row-selected-background);
+	}
+
+	.row:has(.hall-ledger-date-selected) .col-date.col-sticky::before {
+		background: rgba(var(--table-row-background-rgb, 255, 255, 255), 0.72);
+		box-shadow: inset 0 0 0 999px var(--table-row-selected-background);
+	}
+
+	/* Today: red 1px bottom across the day row. Sticky Date paints its own line (glass ::before covers row shadow). */
+	.row:has(.hall-ledger-today) {
+		box-shadow: inset 0 -1px 0 0 var(--ion-color-danger);
+	}
+
+	.row:has(.hall-ledger-today) .col-date.col-sticky::after {
+		content: '';
+		position: absolute;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		height: 1px;
+		background: var(--ion-color-danger);
+		z-index: 2;
+		pointer-events: none;
+	}
+
+	.hall-ledger-hall-col .cell {
+		align-items: flex-start;
+		min-width: 0;
+	}
+
+	.hall-ledger-cell {
+		min-width: 0;
+		max-width: 100%;
+	}
+
+	/* Let the spinning focus ring paint outside the chip. */
+	.hall-ledger-cell:has(.hall-event-focus),
+	.hall-ledger-cell p:has(.hall-event-focus),
+	.hall-ledger-hall-col .cell:has(.hall-event-focus) {
+		overflow: visible;
+	}
+
+	.hall-ledger-cell p {
+		margin: 8px 0;
+		min-width: 0;
+		max-width: 100%;
+	}
+
+	.hall-ledger-cell p:first-child {
+		margin-top: 0;
+	}
+
+	.hall-ledger-cell p:last-child {
+		margin-bottom: 0;
+	}
+
+	/* Status color from SYS_Status.Color → --hall-event-* (set inline on the chip). */
+	.hall-ledger-cell .hall-ledger-event {
+		display: block;
+		box-sizing: border-box;
+		max-width: 100%;
+		margin: 0;
+		padding: 2px 6px;
+		border-radius: 3px;
+		font-size: 0.85em;
+		line-height: 1.35;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		color: var(--hall-event-text);
+		background-color: var(--hall-event-bg);
+		border: 1px solid var(--hall-event-bg);
+		--hall-event-bg: var(--ion-color-medium);
+		--hall-event-text: var(--ion-color-medium-contrast);
+		text-decoration: none;
+	}
+
+	/* Strikethrough only Canceled — never Hold. */
+	.hall-ledger-cell .hall-ledger-event[data-status='Canceled'],
+	.hall-ledger-cell .hall-ledger-event[data-status='Cancelled'] {
+		text-decoration: line-through;
+		opacity: 0.85;
+	}
+
+	.hall-ledger-cell .hall-ledger-event.hall-event-focus {
+		@include hall-event-focus-ring;
+		z-index: 2;
+	}
+}
+
+/* Light / system light: dual-tone ring + dark chase (see mixin). */
+:host-context(.light) ::ng-deep .fc-event.hall-event-focus,
+:host-context(.light) ::ng-deep .hall-ledger-event.hall-event-focus {
+	@include hall-event-focus-ring-light;
+}
+
+@media (prefers-color-scheme: light) {
+	:host ::ng-deep .fc-event.hall-event-focus,
+	:host ::ng-deep .hall-ledger-event.hall-event-focus {
+		@include hall-event-focus-ring-light;
+	}
+}
+
+/* Forced dark wins over OS light preference. */
+:host-context(.dark) ::ng-deep .fc-event.hall-event-focus,
+:host-context(.dark) ::ng-deep .hall-ledger-event.hall-event-focus {
+	--hall-focus-track: rgba(var(--ion-color-primary-rgb), 0.35);
+	--hall-focus-mid: var(--ion-color-primary);
+	--hall-focus-hot: #fff;
+	--hall-focus-ring: 2px;
+	outline: none;
+	filter: brightness(1.06) saturate(1.12);
+	box-shadow:
+		0 0 0 1px rgba(var(--ion-color-primary-rgb), 0.55),
+		0 0 12px rgba(var(--ion-color-primary-rgb), 0.45);
+
+	&::after {
+		content: none;
+		animation: none;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	:host ::ng-deep .fc-event.hall-event-focus::before,
+	:host ::ng-deep .fc-event.hall-event-focus::after,
+	:host ::ng-deep .hall-ledger-event.hall-event-focus::before,
+	:host ::ng-deep .hall-ledger-event.hall-event-focus::after {
+		animation: none;
 	}
 }

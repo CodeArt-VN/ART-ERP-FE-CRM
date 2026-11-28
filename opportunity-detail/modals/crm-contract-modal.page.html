@@ -16,6 +16,7 @@
 			<ion-grid fixed>
 				<ion-row>
 					<ion-col size="12">
+						<ion-note *ngIf="isLocked" color="warning">{{ 'Contract is locked' | translate }} ({{ contractStatus }})</ion-note>
 						<app-form-control [field]="{ id: 'Code', label: 'Code', type: 'text', form: formGroup }"></app-form-control>
 						<app-form-control [field]="{ id: 'Name', label: 'Name', type: 'text', form: formGroup }"></app-form-control>
 						<app-form-control
@@ -33,16 +34,148 @@
 			</ion-grid>
 		</div>
 	</form>
+
+	<div class="edit-box" *ngIf="canEdit || contractId">
+		<ion-grid fixed>
+			<ion-row>
+				<ion-col size="12">
+					<div class="ion-margin-bottom">
+						<strong>{{ 'Contract clauses' | translate }}</strong>
+						<ion-text class="ion-margin-start" [color]="paymentPercentOk ? 'success' : 'warning'">
+							{{ 'Payment %' | translate }}: {{ paymentPercentTotal }}%
+						</ion-text>
+					</div>
+
+					<ion-item lines="none" *ngIf="canEditClauses" class="ion-no-padding">
+						<ion-select
+							interface="popover"
+							[(ngModel)]="selectedTemplateId"
+							[ngModelOptions]="{ standalone: true }"
+							placeholder="{{ 'Contract template' | translate }}"
+						>
+							<ion-select-option *ngFor="let t of templateList" [value]="t.Id">{{ t.Name || t.Code }}</ion-select-option>
+						</ion-select>
+						<ion-button slot="end" fill="outline" size="small" (click)="applyTemplate()" [disabled]="clauseBusy || !selectedTemplateId">
+							{{ 'Apply template' | translate }}
+						</ion-button>
+					</ion-item>
+
+					<div *ngIf="showProcessDue" class="ion-margin-bottom">
+						<ion-button size="small" fill="outline" (click)="processPaymentDue('DueDate')" [disabled]="busy">{{ 'Run due dates' | translate }}</ion-button>
+						<ion-button size="small" fill="outline" (click)="processPaymentDue('OnBanquetClose')" [disabled]="busy">{{ 'Run banquet close dues' | translate }}</ion-button>
+					</div>
+
+					<ion-list lines="full" *ngIf="clauseList?.length">
+						<ion-item *ngFor="let row of clauseList" button detail="false" (click)="startEditClause(row)" [style.padding-left.px]="12 + depthOf(row) * 16">
+							<ion-label>
+								<h3>{{ row.ClauseNo ? row.ClauseNo + '. ' : '' }}{{ row.Name }}</h3>
+								<p>
+									<span *ngIf="row.IsPaymentTerm">{{ row.Percent }}% · {{ row.TriggerType }}</span>
+									<span *ngIf="row.IsTask"> · {{ 'Task' | translate }}</span>
+									<span *ngIf="row.PaymentStatus"> · {{ row.PaymentStatus }}</span>
+								</p>
+							</ion-label>
+							<ion-button
+								*ngIf="row.IDPMTask"
+								slot="end"
+								fill="clear"
+								color="primary"
+								(click)="openPmTask(row, $event)"
+							>
+								PM#{{ row.IDPMTask }}
+							</ion-button>
+							<ion-button
+								*ngIf="canEditClauses"
+								slot="end"
+								fill="clear"
+								color="danger"
+								(click)="deleteClause(row); $event.stopPropagation()"
+							>
+								<ion-icon slot="icon-only" name="trash-outline"></ion-icon>
+							</ion-button>
+						</ion-item>
+					</ion-list>
+
+					<div *ngIf="editingClause" class="ion-padding-top">
+						<ion-item>
+							<ion-input label="{{ 'Name' | translate }}" labelPlacement="stacked" [(ngModel)]="editingClause.Name" [ngModelOptions]="{ standalone: true }"></ion-input>
+						</ion-item>
+						<ion-item>
+							<ion-input label="{{ 'Clause no' | translate }}" labelPlacement="stacked" [(ngModel)]="editingClause.ClauseNo" [ngModelOptions]="{ standalone: true }"></ion-input>
+						</ion-item>
+						<ion-item>
+							<ion-select
+								label="{{ 'Parent clause' | translate }}"
+								labelPlacement="stacked"
+								interface="popover"
+								[(ngModel)]="editingClause.IDParent"
+								[ngModelOptions]="{ standalone: true }"
+							>
+								<ion-select-option [value]="null">{{ 'None' | translate }}</ion-select-option>
+								<ion-select-option *ngFor="let p of parentOptions(editingClause.Id)" [value]="p.Id">{{ p.ClauseNo ? p.ClauseNo + ' ' : '' }}{{ p.Name }}</ion-select-option>
+							</ion-select>
+						</ion-item>
+						<ion-item>
+							<ion-textarea
+								label="{{ 'Content' | translate }}"
+								labelPlacement="stacked"
+								autoGrow="true"
+								[(ngModel)]="editingClause.ContentHtml"
+								[ngModelOptions]="{ standalone: true }"
+							></ion-textarea>
+						</ion-item>
+						<ion-item>
+							<ion-toggle [(ngModel)]="editingClause.IsTask" [ngModelOptions]="{ standalone: true }">{{ 'Is task' | translate }}</ion-toggle>
+						</ion-item>
+						<ion-item>
+							<ion-toggle [(ngModel)]="editingClause.IsPaymentTerm" [ngModelOptions]="{ standalone: true }">{{ 'Is payment term' | translate }}</ion-toggle>
+						</ion-item>
+						<ion-item *ngIf="editingClause.IsPaymentTerm">
+							<ion-select label="{{ 'Trigger' | translate }}" labelPlacement="stacked" interface="popover" [(ngModel)]="editingClause.TriggerType" [ngModelOptions]="{ standalone: true }">
+								<ion-select-option *ngFor="let t of triggerTypes" [value]="t.Code">{{ t.Name | translate }}</ion-select-option>
+							</ion-select>
+						</ion-item>
+						<ion-item *ngIf="editingClause.IsPaymentTerm">
+							<ion-input type="number" label="{{ 'Percent' | translate }}" labelPlacement="stacked" [(ngModel)]="editingClause.Percent" [ngModelOptions]="{ standalone: true }"></ion-input>
+						</ion-item>
+						<div class="ion-margin-top">
+							<ion-button fill="outline" color="warning" (click)="cancelEditClause()">{{ 'Cancel' | translate }}</ion-button>
+							<ion-button [strong]="true" (click)="saveClauseRow()" [disabled]="clauseBusy">{{ 'Save' | translate }}</ion-button>
+						</div>
+					</div>
+
+					<ion-button *ngIf="canEditClauses && !editingClause" class="ion-margin-top" fill="outline" size="small" (click)="startAddClause()">
+						{{ 'Add clause' | translate }}
+					</ion-button>
+				</ion-col>
+			</ion-row>
+		</ion-grid>
+	</div>
 </ion-content>
 
 <ion-footer [translucent]="true" collapse="fade">
 	<ion-toolbar>
 		<div slot="start">
-			<ion-button fill="outline" *ngIf="item?.Id && canDelete" (click)="delete()" color="danger">{{ 'Delete' | translate }}</ion-button>
+			<ion-button fill="outline" *ngIf="item?.Id && canDelete && !isLocked" (click)="delete()" color="danger">{{ 'Delete' | translate }}</ion-button>
+			<ion-button *ngIf="showDisapproveContract" fill="outline" color="warning" (click)="disapproveContract()" [disabled]="busy">
+				{{ 'Disapprove' | translate }}
+			</ion-button>
+			<ion-button *ngIf="contractId" fill="outline" (click)="printContract()" [disabled]="busy">{{ 'Print contract' | translate }}</ion-button>
+			<ion-button *ngIf="showAmendment" fill="outline" (click)="createAmendment()" [disabled]="busy">{{ 'Amendment' | translate }}</ion-button>
+			<ion-button *ngIf="showLiquidate" fill="outline" color="danger" (click)="liquidateContract()" [disabled]="busy">{{ 'Liquidate' | translate }}</ion-button>
 		</div>
 		<div slot="end">
+			<ion-button *ngIf="showSubmitApproval" fill="outline" color="secondary" (click)="submitForApprovalContract()" [disabled]="busy">
+				{{ 'Submit' | translate }}
+			</ion-button>
+			<ion-button *ngIf="showApproveContract" fill="solid" color="success" (click)="approveContract()" [disabled]="busy">
+				{{ 'Approve' | translate }}
+			</ion-button>
+			<ion-button *ngIf="showSignContract" fill="solid" color="primary" (click)="signContract()" [disabled]="busy">
+				{{ 'Sign' | translate }}
+			</ion-button>
 			<ion-button fill="outline" color="warning" (click)="closeModal()">{{ 'Cancel' | translate }}</ion-button>
-			<ion-button *ngIf="canEdit" [strong]="true" (click)="saveChange()" [disabled]="busy || formGroup.invalid || (item?.Id && !formGroup.dirty)">
+			<ion-button *ngIf="canEditHeader" [strong]="true" (click)="saveContractHeader(true)" [disabled]="busy || formGroup.invalid || (item?.Id && !formGroup.dirty)">
 				{{ 'Save' | translate }}
 			</ion-button>
 		</div>

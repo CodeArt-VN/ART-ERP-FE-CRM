@@ -1,0 +1,225 @@
+/* Title sát list/item */
+.hall-book-section-head {
+	min-height: 24px;
+	margin: 10px 0 0;
+	padding-block: 0;
+
+	&:first-child {
+		margin-top: 6px;
+	}
+
+	+ .edit-box,
+	+ ion-list,
+	+ .hall-schedules {
+		margin-top: 4px;
+	}
+
+	+ .info-audit {
+		margin-top: 2px;
+	}
+}
+
+/* Opportunity card — cart-customer style, no select when locked */
+ion-list.hall-book-opp-card {
+	margin-top: 4px;
+
+	ion-item {
+		--min-height: 56px;
+
+		ion-icon[slot='start'] {
+			font-size: 28px;
+			margin-inline-end: 8px;
+		}
+	}
+
+	.opp-name {
+		font-weight: 700;
+		font-size: 15px;
+		margin: 0 0 2px;
+	}
+
+	p {
+		font-size: 12px;
+		margin: 0;
+		color: var(--ion-color-medium);
+		line-height: 1.35;
+	}
+
+	.opp-end ion-icon {
+		font-size: 18px;
+	}
+}
+
+/* Book schedule — same as sale-order3 .cart-lines / .cart-line (no edit-box) */
+.hall-schedules {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	margin: 4px 16px 8px;
+}
+
+.hall-schedule {
+	border-radius: 10px;
+	overflow: hidden;
+	background: var(--table-row-background, var(--ion-item-background, #fff));
+
+	ion-item.hall-schedule-item {
+		margin-bottom: 0;
+		border-radius: 0;
+		--background: transparent;
+		--padding-start: 10px;
+		--inner-padding-end: 4px;
+		--min-height: 64px;
+		align-items: center;
+
+		.line-no[slot='start'] {
+			margin-inline-end: 10px;
+			align-self: center;
+		}
+	}
+}
+
+.hall-schedule-detail {
+	padding: 4px 10px 12px;
+	border-top: 1px solid var(--ion-color-step-150, rgba(var(--ion-color-medium-rgb), 0.12));
+}
+
+.line-no {
+	flex: 0 0 auto;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 22px;
+	height: 22px;
+	padding: 0 5px;
+	border-radius: 6px;
+	font-size: 12px;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	line-height: 1;
+	color: var(--ion-color-medium-shade);
+	background: var(--ion-color-light-shade);
+}
+
+.line-name {
+	margin: 0 0 6px;
+	font-size: 14px;
+	font-weight: 700;
+	line-height: 1.25;
+}
+
+.line-meta {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+}
+
+.meta-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 2px 8px;
+	border-radius: 999px;
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 1.3;
+	color: var(--ion-color-medium-shade);
+	background: var(--ion-color-step-50, rgba(var(--ion-color-medium-rgb), 0.08));
+
+	ion-icon {
+		font-size: 13px;
+		color: var(--ion-color-medium);
+	}
+}
+
+.meta-when .meta-when-text {
+	color: var(--ion-color-dark);
+	font-variant-numeric: tabular-nums;
+	font-weight: 600;
+	letter-spacing: 0;
+}
+
+/* Same outline chip as opportunity list `.col-status-chip` */
+.meta-status {
+	margin: 0;
+	height: 20px;
+	min-height: 20px;
+	padding: 0 6px;
+	font-size: 11px;
+	font-weight: 600;
+	background: rgba(var(--ion-color-base-rgb), 0.12);
+
+	ion-label {
+		margin: 0;
+		font-size: 11px;
+		font-weight: 600;
+		line-height: 1;
+	}
+}
+
+.hall-schedule-item-end {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+}
+
+.hall-schedule-remove {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 32px;
+	height: 32px;
+	padding: 0;
+	border: 0;
+	border-radius: 8px;
+	background: transparent;
+	color: var(--ion-color-danger);
+	cursor: pointer;
+
+	ion-icon {
+		font-size: 18px;
+	}
+}
+
+.hall-schedule-chevron {
+	font-size: 18px;
+	color: var(--ion-color-medium);
+	padding: 6px;
+}
+
+.hall-schedule-actions {
+	margin: 0 8px 8px;
+}
+
+.hall-day-slot-add {
+	text-transform: none;
+	letter-spacing: 0;
+	font-weight: 600;
+}
+
+/* Same idea as opportunity-detail .info-audit */
+.info-audit {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	margin: 0 0 16px;
+	font-size: 0.72rem;
+	color: var(--ion-color-medium);
+	opacity: 0.85;
+
+	&:empty {
+		display: none;
+	}
+}
+
+@media screen and (max-width: calc(425px)) {
+	.hall-schedules {
+		margin-inline: 0;
+		border-radius: 0;
+
+		.hall-schedule {
+			border-radius: 0;
+		}
+	}
+}

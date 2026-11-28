@@ -1,5 +1,7 @@
 /** Map hall / booking rows → FullCalendar nested resources (Branch → Floor → Hall → Line). */
 
+import { bookingStatusColor, formatBookingEventLabel, isHallBookingCanceled } from './hall-booking.util';
+
 export type HallResourceNodeType = 'branch' | 'floor' | 'hall' | 'hall-group' | 'line';
 export type HallSlotUnit = 'day' | 'hour';
 
@@ -8,15 +10,18 @@ export function hallCalendarSlotUnit(viewType: string | null | undefined): HallS
 	return viewType === 'resourceTimelineDay' ? 'hour' : 'day';
 }
 
-export function bookingStatusEventColor(status: string, getCss: (name: string) => string): { bg: string; text: string } {
-	const s = String(status || '');
-	if (s === 'Confirmed') {
-		return { bg: getCss('--ion-color-danger') || '#eb445a', text: getCss('--ion-color-danger-contrast') || '#fff' };
-	}
-	if (s === 'Hold') {
-		return { bg: getCss('--ion-color-warning') || '#ffc409', text: getCss('--ion-color-warning-contrast') || '#000' };
-	}
-	return { bg: getCss('--ion-color-medium') || '#92949c', text: getCss('--ion-color-medium-contrast') || '#fff' };
+/** Resolve theme colors via getCss only — never hardcode hex. Token from SYS_Status Color. */
+export function bookingStatusEventColor(
+	status: string,
+	getCss: (name: string) => string,
+	statusList: any[] = []
+): { bg: string; text: string; token: string } {
+	const token = bookingStatusColor(status, statusList);
+	return {
+		token,
+		bg: getCss(`--ion-color-${token}`) || '',
+		text: getCss(`--ion-color-${token}-contrast`) || '',
+	};
 }
 
 /**
@@ -31,41 +36,83 @@ export function bookingResourceId(booking: any, hallIdsWithLines?: Set<number> |
 	return String(booking?.IDHall ?? '');
 }
 
-export function bookingToEvent(booking: any, getCss: (name: string) => string, hallIdsWithLines?: Set<number> | number[]): any {
-	const colors = bookingStatusEventColor(booking?.Status, getCss);
+export function bookingToEvent(
+	booking: any,
+	getCss: (name: string) => string,
+	hallIdsWithLines?: Set<number> | number[],
+	statusList: any[] = []
+): any {
+	const status = String(booking?.Status || '');
+	const colors = bookingStatusEventColor(status, getCss, statusList);
+	const token = colors.token;
+	// Paint via theme CSS class; strikethrough only Canceled (never Hold).
+	const classNames = [`hall-event--${token}`];
+	if (isHallBookingCanceled(status)) classNames.push('hall-event-cancelled');
 	return {
 		id: String(booking.Id),
 		resourceId: bookingResourceId(booking, hallIdsWithLines),
-		title: booking.OpportunityName || booking.Name || booking.Status || '',
+		title: formatBookingEventLabel(booking),
 		start: booking.DateTimeFrom,
 		end: booking.DateTimeTo,
-		backgroundColor: colors.bg,
-		borderColor: colors.bg,
-		textColor: colors.text,
-		extendedProps: { booking },
+		// Prefer CSS variables from theme; empty → class `hall-event--*` paints.
+		backgroundColor: colors.bg || undefined,
+		borderColor: colors.bg || undefined,
+		textColor: colors.text || undefined,
+		classNames,
+		extendedProps: { booking, statusColor: token },
 	};
 }
 
-export function eventsFromBookings(bookings: any[], getCss: (name: string) => string, hallIdsWithLines?: Set<number> | number[]): any[] {
-	return (bookings || []).map((b) => bookingToEvent(b, getCss, hallIdsWithLines));
+export function eventsFromBookings(
+	bookings: any[],
+	getCss: (name: string) => string,
+	hallIdsWithLines?: Set<number> | number[],
+	statusList: any[] = []
+): any[] {
+	return (bookings || []).map((b) => bookingToEvent(b, getCss, hallIdsWithLines, statusList));
 }
 
-/** Mark the deep-linked booking (or all bookings of an opportunity) so the calendar can highlight it. */
-export function applyHallEventFocus(
-	events: any[],
-	focus?: { bookingId?: number | null; opportunityId?: number | null }
-): any[] {
+/**
+ * Deep-link focus:
+ * - `idOpportunity` set → every event of that opp (from-opp must highlight the whole cluster)
+ * - only `booking` set → that one booking
+ */
+export function isHallEventFocusMatch(
+	booking: { Id?: any; IDOpportunity?: any } | null | undefined,
+	focus?: { bookingId?: number | null; opportunityId?: number | null } | null
+): boolean {
 	const bid = Number(focus?.bookingId);
 	const oid = Number(focus?.opportunityId);
 	const hasBid = Number.isFinite(bid) && bid > 0;
 	const hasOid = Number.isFinite(oid) && oid > 0;
-	if (!hasBid && !hasOid) return events || [];
+	if (!hasBid && !hasOid) return false;
+	if (hasOid) return Number(booking?.IDOpportunity) === oid;
+	return Number(booking?.Id) === bid;
+}
+
+/**
+ * Mark focused booking(s) with `hall-event-focus`.
+ * With idOpportunity: all opp events. `blink` only on ?booking= when both are present; else all focused.
+ */
+export function applyHallEventFocus(
+	events: any[],
+	focus?: { bookingId?: number | null; opportunityId?: number | null; blink?: boolean }
+): any[] {
+	const hasFocus =
+		(Number.isFinite(Number(focus?.bookingId)) && Number(focus?.bookingId) > 0) ||
+		(Number.isFinite(Number(focus?.opportunityId)) && Number(focus?.opportunityId) > 0);
+	if (!hasFocus) return events || [];
+	const blinkId = Number(focus?.bookingId);
+	const blinkOnlyOne = focus?.blink && Number.isFinite(blinkId) && blinkId > 0 && Number(focus?.opportunityId) > 0;
 	return (events || []).map((ev) => {
 		if (ev?.extendedProps?.isSubtotal) return ev;
 		const b = ev?.extendedProps?.booking || {};
-		const match = hasBid ? Number(b.Id) === bid : Number(b.IDOpportunity) === oid;
-		if (!match) return ev;
-		const classNames = [...(Array.isArray(ev.classNames) ? ev.classNames : ev.classNames ? [ev.classNames] : []), 'hall-event-focus'];
+		if (!isHallEventFocusMatch(b, focus)) return ev;
+		const base = [...(Array.isArray(ev.classNames) ? ev.classNames : ev.classNames ? [ev.classNames] : [])];
+		const classNames = [...base.filter((c) => c !== 'hall-event-focus' && c !== 'blink'), 'hall-event-focus'];
+		if (focus?.blink) {
+			if (!blinkOnlyOne || Number(b.Id) === blinkId) classNames.push('blink');
+		}
 		return {
 			...ev,
 			classNames,
@@ -110,11 +157,14 @@ export function isGroupSubtotalRow(resource: any): boolean {
 	return t === 'branch' || t === 'floor';
 }
 
-function floorSortKey(floor: string): string {
+/**
+ * Floor order within a branch: G (ground) = 0 first, then 1, 2, 3… then other labels.
+ */
+export function floorSortKey(floor: string): string {
 	const f = String(floor || '').trim() || '_';
-	if (f === 'G' || f === 'g') return '0';
+	if (f === 'G' || f === 'g' || f === '0') return '0000';
 	const n = Number(f);
-	if (Number.isFinite(n)) return String(n).padStart(4, '0');
+	if (Number.isFinite(n) && String(n) === f) return String(n).padStart(4, '0');
 	return `9_${f}`;
 }
 
@@ -178,8 +228,9 @@ function hallNode(hall: any, lines: any[], bookings: any[]): any {
 
 /**
  * Nested FullCalendar resources: Branch → Floor → Hall → Line.
+ * Branch order follows `opts.branches` (centerOptions / ops), not Name A→Z.
+ * Sibling `order` is set so FullCalendar `resourceOrder: 'order'` matches ledger columns.
  * Left Subtotal = booking count in the loaded range (branch / floor / hall-group / leaf); blank when 0.
- * Branch/floor also keep timeline slot counts.
  */
 export function buildHallResourceTree(opts: {
 	halls: any[];
@@ -201,9 +252,15 @@ export function buildHallResourceTree(opts: {
 		byBranch.get(bid)!.push(h);
 	});
 
-	const branchIds = [...byBranch.keys()].sort((a, b) => String(branchName.get(a) || a).localeCompare(String(branchName.get(b) || b)));
+	/** Keep opts.branches order (ops / centerOptions) — never re-sort by Name (that put Le Dong before Adora). */
+	const metaOrder = (opts.branches || []).map((b) => Number(b.Id)).filter((id) => byBranch.has(id));
+	const seen = new Set(metaOrder);
+	const extras = [...byBranch.keys()]
+		.filter((id) => !seen.has(id))
+		.sort((a, b) => String(branchName.get(a) || a).localeCompare(String(branchName.get(b) || b)));
+	const branchIds = [...metaOrder, ...extras];
 
-	return branchIds.map((bid) => {
+	return branchIds.map((bid, branchOrder) => {
 		const branchHalls = byBranch.get(bid) || [];
 		const byFloor = new Map<string, any[]>();
 		branchHalls.forEach((h) => {
@@ -213,9 +270,16 @@ export function buildHallResourceTree(opts: {
 		});
 		const floors = [...byFloor.keys()].sort((a, b) => floorSortKey(a).localeCompare(floorSortKey(b)));
 
-		const floorNodes = floors.map((f) => {
+		const floorNodes = floors.map((f, floorOrder) => {
 			const floorHalls = (byFloor.get(f) || []).sort((a, b) => (Number(a.Sort) || 0) - (Number(b.Sort) || 0) || String(a.Name || '').localeCompare(String(b.Name || '')));
-			const children = floorHalls.map((h) => hallNode(h, lines, bookings));
+			const children = floorHalls.map((h, hallOrder) => {
+				const node = hallNode(h, lines, bookings);
+				node.order = hallOrder;
+				(node.children || []).forEach((c: any, i: number) => {
+					c.order = i;
+				});
+				return node;
+			});
 			const leafIds = new Set<string>();
 			let hallUnits = 0;
 			children.forEach((c) => {
@@ -228,6 +292,7 @@ export function buildHallResourceTree(opts: {
 				id: `floor:${bid}:${f}`,
 				title: label,
 				Name: label,
+				order: floorOrder,
 				nodeType: 'floor' as HallResourceNodeType,
 				classNames: ['hall-row-subtotal'],
 				hallUnits,
@@ -252,6 +317,7 @@ export function buildHallResourceTree(opts: {
 			id: `branch:${bid}`,
 			title: name,
 			Name: name,
+			order: branchOrder,
 			nodeType: 'branch' as HallResourceNodeType,
 			classNames: ['hall-row-subtotal'],
 			hallUnits,

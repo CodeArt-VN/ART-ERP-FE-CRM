@@ -31,6 +31,10 @@ export const CRMRoutes: Routes = [
 
      { path: 'opportunity', loadChildren: () => import('./opportunity/opportunity.module').then(m => m.OpportunityPageModule), canActivate: [AuthGuard] },
     { path: 'opportunity/:id', loadChildren: () => import('./opportunity-detail/opportunity-detail.module').then(m => m.OpportunityDetailPageModule), canActivate: [AuthGuard] },
+    { path: 'crm-contract', loadChildren: () => import('./crm-contract/crm-contract.module').then(m => m.CrmContractPageModule), canActivate: [AuthGuard] },
+    { path: 'crm-contract/:id', loadChildren: () => import('./crm-contract-detail/crm-contract-detail.module').then(m => m.CrmContractDetailPageModule), canActivate: [AuthGuard] },
+    { path: 'crm-contract-template', loadChildren: () => import('./crm-contract-template/crm-contract-template.module').then(m => m.CrmContractTemplatePageModule), canActivate: [AuthGuard] },
+    { path: 'crm-contract-template/:id', loadChildren: () => import('./crm-contract-template-detail/crm-contract-template-detail.module').then(m => m.CrmContractTemplateDetailPageModule), canActivate: [AuthGuard] },
     { path: 'pipeline', loadChildren: () => import('./pipeline/pipeline.module').then(m => m.PipelinePageModule), canActivate: [AuthGuard] },
     { path: 'hall', loadChildren: () => import('./hall/hall.module').then(m => m.HallPageModule), canActivate: [AuthGuard] },
     { path: 'hall/:id', loadChildren: () => import('./hall-detail/hall-detail.module').then(m => m.HallDetailPageModule), canActivate: [AuthGuard] },

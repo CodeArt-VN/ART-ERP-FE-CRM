@@ -1,6 +1,6 @@
 <ion-header [translucent]="true" collapse="fade">
 	<ion-toolbar>
-		<ion-title>{{ booking?.Id ? ('Edit hall booking' | translate) : ('Book hall' | translate) }}</ion-title>
+		<ion-title>{{ 'Book schedule' | translate }}</ion-title>
 		<ion-buttons slot="primary">
 			<ion-button title="{{ 'Close' | translate }}" color="secondary" (click)="closeModal()">
 				<ion-icon slot="icon-only" name="close"></ion-icon>
@@ -12,30 +12,179 @@
 <ion-content [fullscreen]="true" appScrollbarTheme>
 	<div id="hall-book-modal" style="position: absolute; z-index: 30005"></div>
 	<form [formGroup]="formGroup">
-		<div class="edit-box">
-			<ion-grid fixed>
-				<ion-row>
-					<ion-col size="12">
-						<app-form-control
-							[field]="{ id: 'IDOpportunity', label: 'Opportunity', type: 'ng-select-async', dataSource: _OppDataSource, bindValue: 'Id', bindLabel: 'Name', form: formGroup, appendTo: '#hall-book-modal' }"
-						></app-form-control>
-						<app-form-control
-							[field]="{ id: 'IDHall', label: 'Hall', type: 'ng-select', dataSource: hallList, bindValue: 'Id', bindLabel: 'Name', form: formGroup, appendTo: '#hall-book-modal' }"
-						></app-form-control>
-						<app-form-control [field]="{ id: 'DateTimeFrom', label: 'From', type: 'datetime-local', form: formGroup }"></app-form-control>
-						<app-form-control [field]="{ id: 'DateTimeTo', label: 'To', type: 'datetime-local', form: formGroup }"></app-form-control>
-						<app-form-control
-							[field]="{ id: 'Status', label: 'Status', type: 'ng-select', dataSource: statusOptions, bindValue: 'Code', bindLabel: 'Name', form: formGroup, appendTo: '#hall-book-modal' }"
-							(change)="onStatusChange()"
-						></app-form-control>
-						<app-form-control *ngIf="formGroup.value.Status === 'Hold'" [field]="{ id: 'HoldExpiredAt', label: 'Hold until', type: 'datetime-local', form: formGroup }"></app-form-control>
-						<app-form-control [field]="{ id: 'Tables', label: 'Tables', type: 'number', form: formGroup }"></app-form-control>
-						<app-form-control [field]="{ id: 'Guests', label: 'Guests', type: 'number', form: formGroup }"></app-form-control>
-						<app-form-control [field]="{ id: 'Remark', label: 'Remark', type: 'textarea', form: formGroup }"></app-form-control>
-					</ion-col>
-				</ion-row>
-			</ion-grid>
+		<!-- Opportunity: card only when locked; create flow picks existing opp OR customer -->
+		<div class="ios-settings-head hall-book-section-head">
+			<ion-text color="medium">{{ 'Opportunity' | translate }}</ion-text>
 		</div>
+
+		<ion-list [inset]="true" lines="none" *ngIf="oppLocked && oppCard" class="hall-book-opp-card">
+			<ion-item button detail="false" title="{{ 'Open opportunity' | translate }}" (click)="openOpportunity()">
+				<ion-icon slot="start" color="primary" name="briefcase-outline"></ion-icon>
+				<ion-label>
+					<h2 class="opp-name">{{ oppCard.Name }}</h2>
+					<p *ngIf="oppCard.Code">{{ oppCard.Code }}</p>
+				</ion-label>
+				<div slot="end" class="opp-end">
+					<ion-icon name="open-outline" color="primary"></ion-icon>
+				</div>
+			</ion-item>
+		</ion-list>
+
+		<ng-container *ngIf="!oppLocked">
+			<ion-list [inset]="true" lines="full">
+				<ion-item
+					button
+					detail="false"
+					[color]="createSource === 'existing' ? 'primary' : undefined"
+					(click)="setCreateSource('existing')"
+				>
+					<ion-icon slot="start" name="file-tray-full-outline" [color]="createSource === 'existing' ? 'light' : 'primary'"></ion-icon>
+					<ion-label>{{ 'Existing opportunity' | translate }}</ion-label>
+					<ion-icon
+						slot="end"
+						*ngIf="createSource === 'existing'"
+						name="checkmark-circle"
+						color="light"
+					></ion-icon>
+				</ion-item>
+				<ion-item
+					button
+					detail="false"
+					[color]="createSource === 'customer' ? 'primary' : undefined"
+					(click)="setCreateSource('customer')"
+				>
+					<ion-icon slot="start" name="person-outline" [color]="createSource === 'customer' ? 'light' : 'primary'"></ion-icon>
+					<ion-label>{{ 'Create from customer' | translate }}</ion-label>
+					<ion-icon
+						slot="end"
+						*ngIf="createSource === 'customer'"
+						name="checkmark-circle"
+						color="light"
+					></ion-icon>
+				</ion-item>
+			</ion-list>
+
+			<div class="edit-box" *ngIf="createSource === 'existing'">
+				<ion-grid fixed>
+					<ion-row>
+						<ion-col size="12">
+							<app-form-control
+								[field]="{ id: 'IDOpportunity', label: 'Opportunity', type: 'ng-select-async', dataSource: _OppDataSource, bindValue: 'Id', bindLabel: 'Name', form: formGroup, appendTo: '#hall-book-modal' }"
+								(change)="onExistingOpportunityPicked()"
+							></app-form-control>
+						</ion-col>
+					</ion-row>
+				</ion-grid>
+			</div>
+
+			<div class="edit-box" *ngIf="createSource === 'customer'">
+				<ion-grid fixed>
+					<ion-row>
+						<ion-col size="12">
+							<app-form-control
+								[field]="{ id: '_IDContact', label: 'Customer', type: 'ng-select-bp', dataSource: _ContactDataSource, bindValue: 'Id', bindLabel: 'Name', form: formGroup, appendTo: '#hall-book-modal' }"
+								(change)="onCustomerPicked()"
+							></app-form-control>
+						</ion-col>
+					</ion-row>
+				</ion-grid>
+			</div>
+		</ng-container>
+
+		<!-- Book schedule: iOS title outside, cart-line items (no edit-box) -->
+		<div class="ios-settings-head hall-book-section-head">
+			<ion-text color="medium">{{ 'Book schedule' | translate }}</ion-text>
+		</div>
+		<div class="hall-schedules">
+			<div
+				class="hall-schedule"
+				*ngFor="let g of daySlotGroups; let i = index"
+				[class.expanded]="isSlotExpanded(i)"
+			>
+				<ion-item button detail="false" class="hall-schedule-item" (click)="toggleSlotExpanded(i)">
+					<span class="line-no" slot="start">{{ i + 1 }}</span>
+					<ion-label>
+						<h2 class="line-name">{{ scheduleItemTitle(g) }}</h2>
+						<div class="line-meta">
+							<span class="meta-chip meta-when" *ngIf="scheduleItemWhen(g)">
+								<ion-icon name="calendar-outline"></ion-icon>
+								<span class="meta-when-text">{{ scheduleItemWhen(g) }}</span>
+							</span>
+							<ion-chip outline class="meta-status" [color]="scheduleItemStatusColor(g)">
+								<ion-label>{{ scheduleItemStatus(g) | translate }}</ion-label>
+							</ion-chip>
+							<span class="meta-chip meta-guests" *ngIf="scheduleItemGuests(g) != null">
+								<ion-icon name="people-outline"></ion-icon>
+								{{ scheduleItemGuests(g) }}
+							</span>
+						</div>
+					</ion-label>
+					<div class="hall-schedule-item-end" slot="end" (click)="$event.stopPropagation()">
+						<button
+							*ngIf="!isReadOnlyForm && daySlotGroups.length > 1"
+							type="button"
+							class="hall-schedule-remove"
+							title="{{ 'Remove schedule' | translate }}"
+							aria-label="{{ 'Remove schedule' | translate }}"
+							(click)="removeDaySlot(i)"
+						>
+							<ion-icon name="trash-outline"></ion-icon>
+						</button>
+						<ion-icon
+							class="hall-schedule-chevron"
+							[name]="isSlotExpanded(i) ? 'chevron-up-outline' : 'chevron-down-outline'"
+							(click)="toggleSlotExpanded(i)"
+						></ion-icon>
+					</div>
+				</ion-item>
+
+				<div class="hall-schedule-detail" *ngIf="isSlotExpanded(i)" (click)="$event.stopPropagation()">
+					<app-form-control
+						[field]="{ id: 'IDHalls', label: 'Halls', type: 'ng-select', multiple: true, dataSource: hallList, bindValue: 'Id', bindLabel: 'Name', form: g, appendTo: '#hall-book-modal' }"
+					></app-form-control>
+					<span (focusin)="onEventFromFocus(i)">
+						<app-form-control
+							[field]="{ id: 'DateTimeFrom', label: 'From date', type: 'datetime-local', form: g }"
+							(controlChange)="onEventFromChange(i)"
+						></app-form-control>
+					</span>
+					<app-form-control [field]="{ id: 'DateTimeTo', label: 'To date', type: 'datetime-local', form: g }"></app-form-control>
+					<app-form-control [field]="{ id: 'Guests', label: 'Guests', type: 'number', form: g }"></app-form-control>
+					<app-form-control [field]="{ id: 'Tables', label: 'Tables', type: 'number', form: g }"></app-form-control>
+					<app-form-control
+						[field]="{ id: 'Status', label: 'Status', type: 'ng-select', dataSource: statusOptions, bindValue: 'Code', bindLabel: 'Name', form: g, appendTo: '#hall-book-modal' }"
+						(change)="onEventStatusChange(i)"
+					></app-form-control>
+					<app-form-control *ngIf="g.value.Status === 'Hold'" [field]="{ id: 'HoldExpiredAt', label: 'Hold until', type: 'datetime-local', form: g }"></app-form-control>
+					<app-form-control [field]="{ id: 'Remark', label: 'Remark', type: 'textarea', form: g }"></app-form-control>
+				</div>
+			</div>
+		</div>
+
+		<div class="hall-schedule-actions" *ngIf="!isReadOnlyForm">
+			<ion-button fill="clear" size="small" class="hall-day-slot-add" (click)="addDaySlot()">
+				<ion-icon slot="start" name="add-circle-outline"></ion-icon>
+				{{ 'Add schedule' | translate }}
+			</ion-button>
+		</div>
+
+		<!-- Other information: title outside, plain text like opp-detail info-audit -->
+		<ng-container *ngIf="showOtherInfo">
+			<div class="ios-settings-head hall-book-section-head">
+				<ion-text color="medium">{{ 'Other information' | translate }}</ion-text>
+			</div>
+			<div class="info-audit ion-padding-horizontal">
+				<span *ngIf="audit?.Id">Id: {{ audit.Id }}</span>
+				<span *ngIf="audit?.CreatedBy">
+					{{ 'Created by' | translate }}: {{ audit.CreatedBy
+					}}<ng-container *ngIf="audit.CreatedDate"> · {{ audit.CreatedDate | date: 'dd/MM/yyyy HH:mm' }}</ng-container>
+				</span>
+				<span *ngIf="audit?.ModifiedBy">
+					{{ 'Last modified by' | translate }}: {{ audit.ModifiedBy
+					}}<ng-container *ngIf="audit.ModifiedDate"> · {{ audit.ModifiedDate | date: 'dd/MM/yyyy HH:mm' }}</ng-container>
+				</span>
+			</div>
+		</ng-container>
 	</form>
 </ion-content>
 
@@ -45,10 +194,19 @@
 			<ion-button *ngIf="canCancel" fill="clear" color="danger" (click)="cancelBooking()" [disabled]="busy">
 				{{ 'Cancel booking' | translate }}
 			</ion-button>
+			<ion-button *ngIf="showDisapproveBooking" fill="outline" color="warning" (click)="disapproveBooking()" [disabled]="busy">
+				{{ 'Disapprove' | translate }}
+			</ion-button>
 		</div>
 		<div slot="end">
+			<ion-button *ngIf="showSubmitApproval" fill="outline" color="secondary" (click)="submitForApprovalBooking()" [disabled]="busy">
+				{{ 'Submit' | translate }}
+			</ion-button>
+			<ion-button *ngIf="showApproveBooking" fill="solid" color="success" (click)="approveBooking()" [disabled]="busy">
+				{{ 'Approve' | translate }}
+			</ion-button>
 			<ion-button fill="outline" color="warning" (click)="closeModal()">{{ 'Close' | translate }}</ion-button>
-			<ion-button [strong]="true" (click)="saveChange()" [disabled]="busy || formGroup.invalid">{{ 'Save' | translate }}</ion-button>
+			<ion-button [strong]="true" (click)="saveChange()" [disabled]="!canSave">{{ 'Save' | translate }}</ion-button>
 		</div>
 	</ion-toolbar>
 </ion-footer>

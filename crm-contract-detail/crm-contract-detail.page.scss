@@ -1,0 +1,286 @@
+// Top shell — same visual language as opportunity-detail .stage-chain-shell
+.contract-chain-shell {
+	margin-top: 8px;
+	padding: 10px 12px 12px;
+	background: var(--table-row-background);
+	border-radius: 6px;
+	border: 1px solid var(--ion-color-light-shade);
+	overflow: hidden;
+}
+
+.contract-chain-head {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	align-items: center;
+	gap: 6px 12px;
+	margin-bottom: 8px;
+}
+
+.contract-chain-title {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-width: 0;
+}
+
+.contract-chain-health {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+
+.contract-chain-actions {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	align-items: center;
+	gap: 4px;
+	margin-left: auto;
+
+	ion-chip {
+		margin: 0;
+		height: 28px;
+		min-height: 28px;
+		padding: 0 8px;
+	}
+}
+
+.health-ring {
+	width: 40px;
+	height: 40px;
+	border-radius: 50%;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border: 3px solid var(--ion-color-primary);
+	flex-shrink: 0;
+
+	&[data-color='success'] {
+		border-color: var(--ion-color-success);
+	}
+	&[data-color='warning'] {
+		border-color: var(--ion-color-warning);
+	}
+	&[data-color='danger'] {
+		border-color: var(--ion-color-danger);
+	}
+}
+
+.health-score {
+	font-size: 14px;
+	font-weight: 700;
+	line-height: 1;
+}
+
+// One row of arrows, equal width, bleeds to the shell border.
+.contract-chain {
+	--chevron: 14px;
+	display: flex;
+	flex-wrap: nowrap;
+	align-items: center;
+	margin: 0 -12px;
+}
+
+.contract-step {
+	position: relative;
+	flex: 1 1 0;
+	min-width: 0;
+	height: 52px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	padding-inline: calc(var(--chevron) + 4px);
+	margin-left: calc(var(--chevron) * -1 + 2px);
+	font-size: 0.8rem;
+	color: var(--ion-color-medium-shade);
+	background: rgba(var(--ion-color-medium-rgb), 0.16);
+	clip-path: polygon(0 0, calc(100% - var(--chevron)) 0, 100% 50%, calc(100% - var(--chevron)) 100%, 0 100%, var(--chevron) 50%);
+
+	&:first-child {
+		margin-left: 0;
+		padding-left: 16px;
+		clip-path: polygon(0 0, calc(100% - var(--chevron)) 0, 100% 50%, calc(100% - var(--chevron)) 100%, 0 100%);
+	}
+
+	&.is-done {
+		background: rgba(var(--ion-color-success-rgb), 0.28);
+		color: var(--ion-color-success-shade);
+	}
+
+	&.is-current {
+		background: var(--ion-color-primary);
+		color: var(--ion-color-primary-contrast);
+		font-weight: 600;
+	}
+
+	.step-num {
+		font-weight: 700;
+		flex-shrink: 0;
+	}
+
+	.step-label {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+}
+
+.contract-chain-line {
+	height: 3px;
+	margin: 0 -12px;
+	background: var(--ion-color-primary);
+}
+
+@media (max-width: 600px) {
+	.contract-chain {
+		--chevron: 8px;
+	}
+	.contract-step {
+		font-size: 0.72rem;
+		height: 44px;
+
+		&:not(.is-current) .step-label {
+			display: none;
+		}
+	}
+	.contract-chain-actions .status-prefix {
+		display: none;
+	}
+}
+
+// Sections below the shell: continuous scroll, no tabs
+.contract-section {
+	margin-top: 0;
+
+	// Global .hr-group is 30px + no divider when it is the last row of its grid; each section here is its own grid,
+	// so keep a visible dashed divider and a tighter rhythm (no dead bands between sections).
+	.hr-group.hr-group {
+		padding-top: 16px;
+		padding-bottom: 16px;
+		border-bottom: 1px dashed var(--menu-right-border-color);
+	}
+
+	&:last-of-type .hr-group.hr-group {
+		border-bottom: none;
+	}
+}
+
+.contract-banner {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin-top: 8px;
+	padding: 10px 12px;
+	background: var(--table-row-background);
+	border: 1px solid var(--ion-color-light-shade);
+	border-radius: 6px;
+	font-size: 13px;
+
+	ion-icon {
+		font-size: 20px;
+		flex-shrink: 0;
+	}
+
+	ion-button {
+		margin-left: auto;
+	}
+}
+
+.contract-empty {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 12px 0;
+	font-size: 13px;
+	color: var(--ion-color-medium);
+
+	ion-icon {
+		font-size: 22px;
+	}
+}
+
+.issue-list {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+
+	li {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		padding: 8px 0;
+		border-bottom: 1px solid rgba(var(--ion-color-medium-rgb), 0.15);
+		font-size: 13px;
+
+		&:last-child {
+			border-bottom: 0;
+		}
+	}
+}
+
+.issue-sev {
+	text-transform: uppercase;
+	font-size: 10px;
+	font-weight: 700;
+	padding: 2px 6px;
+	border-radius: 4px;
+	background: rgba(var(--ion-color-medium-rgb), 0.15);
+
+	li[data-severity='High'] & {
+		background: rgba(var(--ion-color-danger-rgb), 0.15);
+		color: var(--ion-color-danger-shade);
+	}
+	li[data-severity='Medium'] & {
+		background: rgba(var(--ion-color-warning-rgb), 0.2);
+		color: var(--ion-color-warning-shade);
+	}
+}
+
+.clause-percent {
+	display: block;
+	margin-top: 4px;
+	font-size: 13px;
+}
+
+.clause-toolbar {
+	margin-bottom: 8px;
+
+	.clause-buttons {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 4px;
+	}
+}
+
+.clause-list {
+	border: 1px solid var(--ion-color-light-shade);
+	border-radius: 6px;
+	overflow: hidden;
+}
+
+.edit-box {
+	margin-top: 12px;
+	background: var(--table-row-background);
+	border: 1px solid var(--ion-color-light-shade);
+	border-radius: 6px;
+}
+
+.doc-kind {
+	font-size: 11px;
+	text-transform: uppercase;
+	letter-spacing: 0.03em;
+	color: var(--ion-color-medium);
+}
+
+.doc-pack-hint {
+	margin: 0 0 8px;
+	font-size: 13px;
+	color: var(--ion-color-medium-shade);
+}
+
+.clickable {
+	cursor: pointer;
+}

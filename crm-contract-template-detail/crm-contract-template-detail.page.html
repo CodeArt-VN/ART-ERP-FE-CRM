@@ -1,0 +1,329 @@
+<ion-header [translucent]="true">
+	<app-toolbar [page]="this"></app-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true" appScrollbarTheme>
+	<div id="crm-contract-template-detail-page" style="position: absolute; z-index: 30005"></div>
+	<app-page-title
+		class="ion-padding safe-max-width clm-page-title"
+		[icon]="pageConfig.pageIcon"
+		[color]="pageConfig.pageColor"
+		[pageName]="pageConfig.pageName"
+		[title]="formGroup?.value?.Name || pageConfig.pageTitle"
+		[remark]="titleRemark"
+	></app-page-title>
+	<app-page-message [itemsLength]="item ? 1 : 0" [showSpinner]="pageConfig.showSpinner"></app-page-message>
+
+	<div class="clm-shell main-view" *ngIf="item && pageConfig.showSpinner == false">
+		<div class="row-full shadow full-screen clm-workspace">
+			<ion-toolbar color="primary" class="clm-nav">
+				<ion-segment scrollable="true" (ionChange)="segmentChanged($event)" [value]="segmentView">
+					<ion-segment-button value="s1" (click)="segmentView = 's1'">
+						<ion-label>{{ 'Document' | translate }}</ion-label>
+					</ion-segment-button>
+					<ion-segment-button value="s2" [disabled]="!item.Id" (click)="item.Id && (segmentView = 's2')">
+						<ion-label>
+							{{ 'Clause library' | translate }}
+							<ion-badge color="warning" *ngIf="item.Id">{{ clauseList.length }}</ion-badge>
+						</ion-label>
+					</ion-segment-button>
+					<ion-segment-button value="s3" (click)="segmentView = 's3'">
+						<ion-label>{{ 'Settings' | translate }}</ion-label>
+					</ion-segment-button>
+				</ion-segment>
+			</ion-toolbar>
+
+			<!-- ===== Document authoring (CLM canvas) ===== -->
+			<div class="clm-studio" *ngIf="segmentView == 's1'">
+				<div class="clm-command-bar">
+					<div class="clm-command-left">
+						<ion-segment
+							mode="ios"
+							class="clm-mode-seg"
+							[value]="showEditorContent ? 'edit' : 'preview'"
+							(ionChange)="setEditorMode($event.detail.value)"
+						>
+							<ion-segment-button value="edit">
+								<ion-label>{{ 'Edit' | translate }}</ion-label>
+							</ion-segment-button>
+							<ion-segment-button value="preview">
+								<ion-label>{{ 'Preview' | translate }}</ion-label>
+							</ion-segment-button>
+						</ion-segment>
+						<ion-text color="medium" class="clm-hint ion-hide-md-down" *ngIf="showEditorContent">
+							{{ 'Click a merge field on the left to insert into the document' | translate }}
+						</ion-text>
+					</div>
+					<div class="clm-command-right">
+						<ion-badge color="warning" *ngIf="contentDirty">{{ 'Unsaved changes' | translate }}</ion-badge>
+						<ion-button *ngIf="pageConfig.canEdit && showEditorContent" [strong]="true" (click)="saveChange()">
+							{{ 'Save' | translate }}
+						</ion-button>
+					</div>
+				</div>
+
+				<!-- Preview: paper document -->
+				<div class="clm-canvas" *ngIf="!showEditorContent">
+					<div
+						*ngIf="formGroup.value.ContentOfContract"
+						[innerHtml]="formGroup.value.ContentOfContract | safeHtml"
+						class="ql-editor clm-paper"
+					></div>
+					<div class="clm-empty" *ngIf="!formGroup.value.ContentOfContract">
+						<ion-icon name="document-text-outline"></ion-icon>
+						<h3>{{ 'No document content yet' | translate }}</h3>
+						<p>{{ 'Switch to Edit and write the contract body. Use merge fields for guest, hall, and payment data.' | translate }}</p>
+						<ion-button fill="outline" (click)="edit()">{{ 'Edit' | translate }}</ion-button>
+					</div>
+				</div>
+
+				<!-- Edit: Quill + variable sidebar (dataSource Group/SubGroup) -->
+				<div class="clm-editor-shell" *ngIf="showEditorContent">
+					<form [formGroup]="formGroup" id="screenEditor">
+						<app-input-control
+							[field]="{
+								form: formGroup,
+								type: 'editor',
+								id: 'ContentOfContract',
+								label: '',
+								placeholder: 'Enter template content...',
+								dataSource: contentTokenList
+							}"
+							(change)="onTemplateChange($event)"
+						></app-input-control>
+					</form>
+				</div>
+			</div>
+
+			<!-- ===== Clause library (master–detail) ===== -->
+			<div class="clause-workspace" *ngIf="segmentView == 's2'">
+				<ion-note *ngIf="!item.Id" class="ion-padding">{{ 'Save the contract template first, then add clauses' | translate }}</ion-note>
+
+				<ng-container *ngIf="item.Id">
+					<aside class="clause-rail">
+						<div class="clause-rail-head">
+							<div class="ios-settings-head">
+								<ion-text color="medium" class="ios-settings-label">{{ 'Clause library' | translate }}</ion-text>
+							</div>
+							<div class="clause-rail-actions" *ngIf="canEditClauses">
+								<ion-button size="small" fill="solid" (click)="addClause()" [disabled]="clauseBusy">
+									<ion-icon slot="start" name="add-outline"></ion-icon>
+									{{ 'Add clause' | translate }}
+								</ion-button>
+								<ion-button size="small" fill="clear" (click)="loadClauses()" [disabled]="clauseBusy" title="{{ 'Reload' | translate }}">
+									<ion-icon slot="icon-only" name="refresh-outline"></ion-icon>
+								</ion-button>
+							</div>
+							<ion-searchbar
+								debounce="200"
+								[(ngModel)]="clauseKeyword"
+								[ngModelOptions]="{ standalone: true }"
+								placeholder="{{ 'Search clauses' | translate }}"
+							></ion-searchbar>
+						</div>
+
+						<div class="clause-rail-list" *ngIf="filteredClauses?.length">
+							<button
+								type="button"
+								class="clause-row"
+								*ngFor="let row of filteredClauses"
+								[class.clause-row-active]="isClauseSelected(row)"
+								[style.paddingLeft.px]="12 + depthOf(row) * 14"
+								(click)="startEditClause(row)"
+							>
+								<div class="clause-row-main">
+									<span class="clause-row-title">
+										<span class="clause-no" *ngIf="row.ClauseNo">{{ row.ClauseNo }}.</span>
+										{{ row.Name }}
+									</span>
+									<span class="clause-row-meta">
+										<ion-badge color="tertiary" *ngIf="row.IsPaymentTerm">{{ row.Percent }}%</ion-badge>
+										<ion-badge color="medium" *ngIf="row.IsTask">{{ 'Task' | translate }}</ion-badge>
+									</span>
+								</div>
+								<ion-button
+									*ngIf="canEditClauses"
+									fill="clear"
+									color="danger"
+									size="small"
+									(click)="deleteClause(row, $event)"
+								>
+									<ion-icon slot="icon-only" name="trash-outline"></ion-icon>
+								</ion-button>
+							</button>
+						</div>
+						<div class="clm-empty clm-empty-compact" *ngIf="!filteredClauses?.length">
+							<p *ngIf="!clauseList?.length">{{ 'No clause yet' | translate }}</p>
+							<p *ngIf="clauseList?.length">{{ 'No data' | translate }}</p>
+						</div>
+					</aside>
+
+					<section class="clause-canvas">
+						<div class="clm-empty" *ngIf="!editingClause">
+							<ion-icon name="list-outline"></ion-icon>
+							<h3>{{ 'Select a clause' | translate }}</h3>
+							<p>{{ 'Pick a clause from the library, or add a new one to edit approved language.' | translate }}</p>
+							<ion-button *ngIf="canEditClauses" fill="outline" (click)="addClause()">{{ 'Add clause' | translate }}</ion-button>
+						</div>
+
+						<div class="edit-box clause-edit" *ngIf="editingClause">
+							<div class="clause-edit-head">
+								<h3>{{ editingClause.Id ? ('Edit' | translate) : ('New clause' | translate) }}</h3>
+							</div>
+							<ion-grid fixed>
+								<ion-row>
+									<ion-col size="12" size-md="6">
+										<ion-item lines="none" class="clause-field">
+											<ion-input
+												label="{{ 'Name' | translate }}"
+												labelPlacement="stacked"
+												[(ngModel)]="editingClause.Name"
+												[ngModelOptions]="{ standalone: true }"
+											></ion-input>
+										</ion-item>
+									</ion-col>
+									<ion-col size="12" size-md="3">
+										<ion-item lines="none" class="clause-field">
+											<ion-input
+												label="{{ 'Clause no' | translate }}"
+												labelPlacement="stacked"
+												[(ngModel)]="editingClause.ClauseNo"
+												[ngModelOptions]="{ standalone: true }"
+											></ion-input>
+										</ion-item>
+									</ion-col>
+									<ion-col size="12" size-md="3">
+										<ion-item lines="none" class="clause-field">
+											<ion-select
+												label="{{ 'Parent clause' | translate }}"
+												labelPlacement="stacked"
+												interface="popover"
+												[(ngModel)]="editingClause.IDParent"
+												[ngModelOptions]="{ standalone: true }"
+											>
+												<ion-select-option [value]="null">{{ 'None' | translate }}</ion-select-option>
+												<ion-select-option *ngFor="let p of parentOptions(editingClause.Id)" [value]="p.Id">
+													{{ p.ClauseNo ? p.ClauseNo + ' ' : '' }}{{ p.Name }}
+												</ion-select-option>
+											</ion-select>
+										</ion-item>
+									</ion-col>
+								</ion-row>
+								<ion-row>
+									<ion-col size="12">
+										<form [formGroup]="clauseContentForm">
+											<app-input-control
+												[field]="{
+													form: clauseContentForm,
+													type: 'editor',
+													id: 'ContentHtml',
+													label: 'Content',
+													placeholder: 'Enter template content...'
+												}"
+												(change)="onClauseContentChange($event)"
+											></app-input-control>
+										</form>
+									</ion-col>
+								</ion-row>
+								<ion-row class="clause-flags">
+									<ion-col size="12" size-md="4">
+										<ion-item lines="none">
+											<ion-checkbox [(ngModel)]="editingClause.IsTask" [ngModelOptions]="{ standalone: true }" labelPlacement="end">
+												{{ 'Task' | translate }}
+											</ion-checkbox>
+										</ion-item>
+									</ion-col>
+									<ion-col size="12" size-md="4">
+										<ion-item lines="none">
+											<ion-checkbox [(ngModel)]="editingClause.IsPaymentTerm" [ngModelOptions]="{ standalone: true }" labelPlacement="end">
+												{{ 'Payment term' | translate }}
+											</ion-checkbox>
+										</ion-item>
+									</ion-col>
+								</ion-row>
+								<ion-row *ngIf="editingClause.IsPaymentTerm">
+									<ion-col size="12" size-md="4">
+										<ion-item lines="none" class="clause-field">
+											<ion-select
+												label="{{ 'Trigger' | translate }}"
+												labelPlacement="stacked"
+												interface="popover"
+												[(ngModel)]="editingClause.TriggerType"
+												[ngModelOptions]="{ standalone: true }"
+											>
+												<ion-select-option *ngFor="let t of triggerTypes" [value]="t.Code">{{ t.Name | translate }}</ion-select-option>
+											</ion-select>
+										</ion-item>
+									</ion-col>
+									<ion-col size="12" size-md="4">
+										<ion-item lines="none" class="clause-field">
+											<ion-input
+												type="number"
+												label="{{ 'Percent' | translate }}"
+												labelPlacement="stacked"
+												[(ngModel)]="editingClause.Percent"
+												[ngModelOptions]="{ standalone: true }"
+											></ion-input>
+										</ion-item>
+									</ion-col>
+									<ion-col size="12" size-md="4">
+										<ion-item lines="none" class="clause-field">
+											<ion-input
+												type="number"
+												label="{{ 'Offset days' | translate }}"
+												labelPlacement="stacked"
+												[(ngModel)]="editingClause.OffsetDays"
+												[ngModelOptions]="{ standalone: true }"
+											></ion-input>
+										</ion-item>
+									</ion-col>
+								</ion-row>
+							</ion-grid>
+							<div class="clause-edit-footer">
+								<ion-button fill="outline" color="warning" (click)="cancelEditClause()" [disabled]="clauseBusy">{{ 'Cancel' | translate }}</ion-button>
+								<ion-button [strong]="true" (click)="saveClause()" [disabled]="clauseBusy">{{ 'Save' | translate }}</ion-button>
+							</div>
+						</div>
+					</section>
+				</ng-container>
+			</div>
+
+			<!-- ===== Settings ===== -->
+			<div *ngIf="segmentView == 's3'">
+				<ion-grid fixed>
+					<form [formGroup]="formGroup">
+						<ion-row class="hr-group">
+							<ion-col size="12" size-sm="12" size-md="12" size-xl="3">
+								<ion-list-header class="ion-no-padding">
+									<ion-label color="primary">{{ 'Template settings' | translate }}</ion-label>
+								</ion-list-header>
+							</ion-col>
+							<ion-col size="12" size-sm size-xl="4">
+								<app-form-control [field]="{ id: 'Code', label: 'Code', type: 'text', form: formGroup }" (change)="saveChange()"></app-form-control>
+								<app-form-control [field]="{ id: 'Name', label: 'Name', type: 'text', form: formGroup }" (change)="saveChange()"></app-form-control>
+								<app-form-control [field]="{ id: 'Remark', label: 'Remark', type: 'textarea', form: formGroup }" (change)="saveChange()"></app-form-control>
+							</ion-col>
+							<ion-col size="12" size-sm size-xl="4">
+								<app-form-control [field]="{ id: 'Sort', label: 'Sort', type: 'number', mask: 'separator.0', form: formGroup }" (change)="saveChange()"></app-form-control>
+							</ion-col>
+						</ion-row>
+
+						<ion-row class="hr-group" *ngIf="item.Id">
+							<ion-col size="12" size-sm="12" size-md="12" size-xl="3">
+								<ion-list-header class="ion-no-padding">
+									<ion-label color="primary">{{ 'Other information' | translate }}</ion-label>
+								</ion-list-header>
+							</ion-col>
+							<ion-col size="12" size-sm size-xl="4">
+								<app-form-control [field]="{ id: 'CreatedBy', type: 'text', label: 'Created by', form: formGroup }"></app-form-control>
+								<app-form-control [field]="{ id: 'CreatedDate', type: 'span-datetime', label: 'Created date', form: formGroup }"></app-form-control>
+								<app-form-control [field]="{ id: 'ModifiedBy', type: 'text', label: 'Last modified by', form: formGroup }"></app-form-control>
+								<app-form-control [field]="{ id: 'ModifiedDate', type: 'span-datetime', label: 'Last modified date', form: formGroup }"></app-form-control>
+							</ion-col>
+						</ion-row>
+					</form>
+				</ion-grid>
+			</div>
+		</div>
+	</div>
+</ion-content>

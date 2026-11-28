@@ -11,6 +11,10 @@
 	white-space: nowrap;
 	overflow: hidden;
 	text-overflow: ellipsis;
+
+	ion-icon {
+		display: none;
+	}
 }
 
 .address {
@@ -36,8 +40,24 @@
 				height: 3rem !important;
 			}
 		}
+		// Full-width line under name — in flow, not absolute (avoids overlap).
 		.col-saleMan {
-			display: none;
+			order: 9;
+			display: flex;
+			align-items: center;
+			gap: 4px;
+			min-width: 100% !important;
+			max-width: 100% !important;
+			padding-top: 4px;
+			font-size: 85%;
+			color: var(--ion-color-medium);
+
+			ion-icon {
+				display: inline-flex;
+				font-size: 1.25rem;
+				color: var(--ion-color-medium);
+				flex-shrink: 0;
+			}
 		}
 	}
 }

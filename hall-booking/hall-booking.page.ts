@@ -10,7 +10,7 @@ import { PageBase } from 'src/app/page-base';
 import { EnvService } from 'src/app/services/core/env.service';
 import { APIList } from 'src/app/services/static/global-variable';
 import { lib } from 'src/app/services/static/global-functions';
-import { CRM_HallBookingProvider, CRM_HallProvider, CRM_OpportunityProvider } from 'src/app/services/static/services.service';
+import { CRM_HallBookingProvider, CRM_HallProvider, CRM_OpportunityProvider, SYS_StatusProvider } from 'src/app/services/static/services.service';
 import { centerOptions } from '../hall-detail/hall.util';
 import {
 	applyHallCalendarRowHover,
@@ -36,7 +36,42 @@ import {
 	leafIdsForHalls,
 	applyKeywordFilter,
 } from './hall-booking-filter.util';
-import { bookableHallSelectOptions, hallBookingViewFromQuery, parseDateTimeLocal, toDateTimeLocalValue } from './hall-booking.util';
+import {
+	buildLedgerHallColumns,
+	buildLedgerRows,
+	fcViewFromRangeUnit,
+	formatLedgerTotal,
+	hallBookingModeFromQuery,
+	HallBookingViewMode,
+	HallLedgerCellBooking,
+	HallLedgerColumn,
+	HallLedgerRangeUnit,
+	ledgerColumnsFromResourceTree,
+	ledgerDayList,
+	ledgerRangeBounds,
+	toggleLedgerHighlightKey,
+	mergeHallBookingQueryParams,
+	rangeUnitFromFcView,
+	readStoredHallBookingRangeUnit,
+	readStoredHallBookingViewMode,
+	shiftLedgerAnchor,
+	toDateKey,
+	writeStoredHallBookingRangeUnit,
+	writeStoredHallBookingViewMode,
+} from './hall-booking-ledger.util';
+import {
+	bookableHallSelectOptions,
+	bookingStatusColor,
+	HALL_BOOKING_STATUS_PARENT,
+	hallBookingViewFromQuery,
+	parseDateTimeLocal,
+	parseHallBookingDeepLinkDate,
+	parseHallBookingDeepLinkFocus,
+	pickVisibleFocusElement,
+	scrollDeltaToCenter,
+	toDateTimeLocalValue,
+} from './hall-booking.util';
+import { createLunarDateElement } from './hall-booking-lunar.util';
 import { HallBookModalPage } from './hall-book-modal.page';
 import { HallBookingFilterModalPage } from './hall-booking-filter-modal.page';
 import { HallBookingListModalPage } from './hall-booking-list-modal.page';
@@ -49,6 +84,7 @@ import { HallBookingListModalPage } from './hall-booking-list-modal.page';
 })
 export class HallBookingPage extends PageBase {
 	private translate = inject(TranslateService);
+	private statusProvider = inject(SYS_StatusProvider);
 	@ViewChild('calendar') calendarComponent: FullCalendarComponent;
 
 	hallRows: any[] = [];
@@ -57,7 +93,8 @@ export class HallBookingPage extends PageBase {
 	catalogueHallRows: any[] = [];
 	catalogueLineRows: any[] = [];
 	bookingRows: any[] = [];
-	visibleHallCount = 0;
+	/** SYS_Status children of HallBookingStatus — Color drives calendar/ledger paint. */
+	statusList: any[] = [];
 	fc: any = null;
 	resourcesExpanded = true;
 	hideUnbooked = false;
@@ -71,66 +108,54 @@ export class HallBookingPage extends PageBase {
 	private hallHoverResourceId: string | null = null;
 	/** Prevent stacked HallBook modals when FC fires select + other handlers together. */
 	private bookModalOpen = false;
-	/** Deep-link from opportunity (?date=&view=week&booking=&idOpportunity=). */
+	/** Deep-link from opportunity (?date=&booking=&idOpportunity=; optional ?view=&mode= from in-page sync). */
 	private focusDate: Date | null = null;
 	private focusView: string | null = null;
 	private focusBookingId: number | null = null;
 	private focusOpportunityId: number | null = null;
+	/** Theme `.blink` on focused booking for the first 2s after deep-link paint. */
+	focusBlinkActive = false;
+	private focusBlinkTimer: ReturnType<typeof setTimeout> | null = null;
+	/** True once deep-link focus ids are set — loadedData runs blink/scroll after paint. */
+	private deepLinkFocusPending = false;
+
+	/** Calendar vs ledger (datatable days × halls). Restored from localStorage unless ?mode= is set. */
+	viewMode: HallBookingViewMode = readStoredHallBookingViewMode() || 'calendar';
+	/** Day / Week / Month — restored from localStorage unless ?view= is set (in-page sync only). */
+	rangeUnit: HallLedgerRangeUnit = readStoredHallBookingRangeUnit() || 'week';
+	anchorDate: Date = new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate());
+	ledgerColumns: HallLedgerColumn[] = [];
+	ledgerRows: any[] = [];
+	/** Click Date cell to toggle row highlight (datatable `.selected` look). */
+	highlightedLedgerDateKey: string | null = null;
+	isOpenPickDate = false;
+	pickDateEvent?: Event;
 
 	get filterActive(): boolean {
 		return isHallBookingFilterActive(this.filterState);
 	}
 
-	/** Chips shown on the empty overlay (datatable-style) so the user can clear filters. */
-	get activeFilterChips(): { key: string; label: string; displayValue: string }[] {
-		const f = this.filterState || emptyHallBookingFilter();
-		const chips: { key: string; label: string; displayValue: string }[] = [];
-		if (f.Keyword?.trim()) chips.push({ key: 'Keyword', label: 'Search', displayValue: f.Keyword.trim() });
-		if (f.IDBranches?.length) {
-			const names = this.branchMeta()
-				.filter((c) => f.IDBranches.includes(Number(c.Id)))
-				.map((c) => c.Name || String(c.Id));
-			chips.push({ key: 'IDBranches', label: 'Center', displayValue: names.join(', ') || String(f.IDBranches.length) });
-		}
-		if (f.Floors?.length) {
-			const floorWord = this.translate.instant('Floor') || 'Floor';
-			chips.push({
-				key: 'Floors',
-				label: 'Floor',
-				displayValue: f.Floors.map((x) => `${floorWord} ${x}`).join(', '),
-			});
-		}
-		if (f.HallKinds?.length) {
-			chips.push({
-				key: 'HallKinds',
-				label: 'Hall type',
-				displayValue: f.HallKinds.map((k) => this.translate.instant(k) || k).join(', '),
-			});
-		}
-		if (f.Statuses?.length) {
-			chips.push({
-				key: 'Statuses',
-				label: 'Status',
-				displayValue: f.Statuses.map((s) => this.translate.instant(s) || s).join(', '),
-			});
-		}
-		if (this.hideUnbooked) {
-			chips.push({ key: 'hideUnbooked', label: 'Hide unbooked halls', displayValue: 'On' });
-		}
-		return chips;
+	get rangeUnitLabel(): string {
+		if (this.rangeUnit === 'day') return 'Day';
+		if (this.rangeUnit === 'month') return 'Month';
+		return 'Week';
 	}
 
-	get emptySubMessage(): string {
-		const n = this.activeFilterChips.length;
-		if (n === 1) return 'Try clearing the filter below';
-		if (n > 1) return 'Try clearing the filters below';
-		return 'Please check again';
+	/** Icon cycles with Day → Week → Month on each tap. */
+	get rangeUnitIcon(): string {
+		if (this.rangeUnit === 'day') return 'today-outline';
+		if (this.rangeUnit === 'month') return 'calendar-number-outline';
+		return 'calendar-outline';
+	}
+
+	get pickDateValue(): string {
+		return toDateKey(this.anchorDate);
 	}
 
 	calendarOptions: any = {
 		plugins: [resourceTimelinePlugin, interactionPlugin],
 		schedulerLicenseKey: 'CC-Attribution-NonCommercial-NoDerivatives',
-		initialView: 'resourceTimelineWeek',
+		initialView: fcViewFromRangeUnit(readStoredHallBookingRangeUnit() || 'week'),
 		height: '100%',
 		timeZone: 'local',
 		aspectRatio: 1.5,
@@ -140,11 +165,12 @@ export class HallBookingPage extends PageBase {
 		nowIndicator: true,
 		selectable: true,
 		selectMirror: true,
+		displayEventTime: false,
 		editable: false,
 		resourcesInitiallyExpanded: true,
 		resourceAreaWidth: '320px',
-		/** Shared column width for Day / Week / Month (do not override per view). */
-		slotMinWidth: 120,
+		/** Shared column width for Day / Week / Month — wide enough for solar + lunar on one row. */
+		slotMinWidth: 148,
 		views: {
 			resourceTimelineDay: {
 				slotDuration: '01:00',
@@ -163,6 +189,22 @@ export class HallBookingPage extends PageBase {
 			},
 		},
 		slotLabelFormat: [{ weekday: 'short', day: '2-digit', month: '2-digit', omitCommas: true }],
+		/** Week/Month day columns: solar label + âm lịch `<small class="lunar-date">dd/MM</small>`. Day view keeps hours. */
+		slotLabelContent: (arg: any) => {
+			const viewType = String(arg?.view?.type || '');
+			if (viewType === 'resourceTimelineDay') return true;
+			const date: Date | undefined = arg?.date;
+			if (!date || Number.isNaN(date.getTime())) return true;
+			const wrap = document.createElement('div');
+			wrap.className = 'hall-slot-date';
+			const main = document.createElement('div');
+			main.className = 'hall-slot-date-solar';
+			main.textContent = arg?.text || '';
+			wrap.appendChild(main);
+			const lunarEl = createLunarDateElement(date);
+			if (lunarEl) wrap.appendChild(lunarEl);
+			return { domNodes: [wrap] };
+		},
 		resourceAreaColumns: [
 			{
 				field: 'Name',
@@ -188,10 +230,11 @@ export class HallBookingPage extends PageBase {
 				headerContent: () => {
 					const el = document.createElement('div');
 					el.className = 'hall-resource-subtotal-header';
-					el.textContent = this.translate.instant('Subtotal') || 'Σ';
+					el.textContent = 'Σ';
+					el.title = this.translate.instant('Subtotal') || 'Subtotal';
 					return { domNodes: [el] };
 				},
-				width: 64,
+				width: 40,
 				cellContent: (arg) => {
 					const el = document.createElement('div');
 					el.className = 'hall-resource-subtotal';
@@ -204,6 +247,8 @@ export class HallBookingPage extends PageBase {
 		],
 		resources: [],
 		events: [],
+		/** Match buildHallResourceTree sibling `order` — do not re-sort by id/title (that put Adora before Le Dong while ledger used name order). */
+		resourceOrder: 'order',
 		/** Subtotal cells: number only — suppress FC time label ("12a") and event chrome. */
 		eventContent: (arg: any) => {
 			if (arg?.event?.extendedProps?.isSubtotal) {
@@ -243,13 +288,18 @@ export class HallBookingPage extends PageBase {
 		public route: ActivatedRoute
 	) {
 		super();
-		this.pageConfig.ShowAdd = false;
+		// ShowAdd stays true — toolbar built-in + opens book modal via add().
 		this.pageConfig.ShowDelete = false;
 		this.pageConfig.ShowArchive = false;
 		this.pageConfig.ShowSearch = false;
 		this.pageConfig.isShowFeature = false;
 		this.pageConfig.ShowFeature = false;
 		this.pageConfig.isFeatureAsMain = false;
+	}
+
+	/** Toolbar Add → book modal (not navigate to detail/0). */
+	add() {
+		this.openBook();
 	}
 
 	/**
@@ -288,61 +338,184 @@ export class HallBookingPage extends PageBase {
 		return this.env.selectedBranch ? [Number(this.env.selectedBranch)] : [];
 	}
 
+	/**
+	 * Lookups + catalogue + deep-link window (date / optional view·mode / focus ids for event class).
+	 * Blink + scroll wait for loadedData after bookings paint.
+	 */
 	preLoadData(event?: any): void {
-		this.applyDeepLinkQuery(this.route.snapshot.queryParamMap);
-		super.preLoadData(event);
+		this.applyDeepLinkWindow(this.route.snapshot.queryParamMap);
+		Promise.all([this.ensureBookingStatusList(), this.loadHallResources()])
+			.then(() => super.preLoadData(event))
+			.catch(() => super.preLoadData(event));
 	}
 
-	/** Read ?date=&view=&booking=&idOpportunity= from the URL (opportunity deep-link). */
-	private applyDeepLinkQuery(qp: { get: (name: string) => string | null }) {
-		const dateStr = (qp?.get?.('date') || '').trim();
-		let d: Date | null = null;
-		const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr);
-		if (m) d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
-		else d = parseDateTimeLocal(dateStr);
+	ionViewWillLeave() {
+		if (this.focusBlinkTimer) {
+			clearTimeout(this.focusBlinkTimer);
+			this.focusBlinkTimer = null;
+		}
+		this.focusBlinkActive = false;
+		super.ionViewWillLeave();
+	}
+
+	/**
+	 * Load Color tokens from SYS_Status (HallBookingStatus children).
+	 * Always refresh from API — cached SYS_Status can keep an old Confirmed=danger seed.
+	 */
+	private async ensureBookingStatusList(): Promise<void> {
+		try {
+			const res: any = await this.statusProvider.read({ Take: 10000 }, true);
+			const data = res?.data || (Array.isArray(res) ? res : []);
+			if (data?.length) {
+				(this.env as any).pv.statusList = data;
+				await this.env.storage.set('SYS_Status', data, { enable: true, timeToLive: 365 * 24 * 60 }, 'auto', null);
+			}
+		} catch {
+			/* fall through to whatever is already cached */
+		}
+		this.statusList = (await this.env.getStatus(HALL_BOOKING_STATUS_PARENT)) || [];
+	}
+
+	/** Resolver: booking Status → Ionic color token from SYS_Status.Color */
+	private statusColor = (status: string) => bookingStatusColor(status, this.statusList);
+
+	/**
+	 * Apply deep-link params before loadData: date (query window), optional view/mode (session UI only),
+	 * and booking/opp ids (needed when building event classNames). Does not write localStorage.
+	 */
+	private applyDeepLinkWindow(qp: { get: (name: string) => string | null }) {
+		const d = parseHallBookingDeepLinkDate(qp?.get?.('date'));
 		if (d) {
 			this.focusDate = d;
+			this.anchorDate = new Date(d.getFullYear(), d.getMonth(), d.getDate());
 			this.calendarOptions.initialDate = d;
 		}
 		const view = hallBookingViewFromQuery(qp?.get?.('view'));
 		if (view) {
 			this.focusView = view;
 			this.calendarOptions.initialView = view;
+			this.rangeUnit = rangeUnitFromFcView(view);
 		}
-		const bid = Number(qp?.get?.('booking'));
-		this.focusBookingId = Number.isFinite(bid) && bid > 0 ? bid : null;
-		const oid = Number(qp?.get?.('idOpportunity') || qp?.get?.('IDOpportunity'));
-		this.focusOpportunityId = Number.isFinite(oid) && oid > 0 ? oid : null;
+		const mode = hallBookingModeFromQuery(qp?.get?.('mode'));
+		if (mode) this.viewMode = mode;
+		const { bookingId, opportunityId } = parseHallBookingDeepLinkFocus(qp);
+		this.focusBookingId = bookingId;
+		this.focusOpportunityId = opportunityId;
+		this.deepLinkFocusPending = !!(bookingId || opportunityId);
 	}
 
+	/** Start/restart 2s countdown to drop theme `.blink` after focused events are painted. */
+	private beginFocusBlinkCountdown() {
+		if (!this.focusBlinkActive) return;
+		if (this.focusBlinkTimer) clearTimeout(this.focusBlinkTimer);
+		this.focusBlinkTimer = setTimeout(() => {
+			this.focusBlinkActive = false;
+			this.focusBlinkTimer = null;
+			this.stripCalendarBlink();
+		}, 2000);
+	}
+
+	/** Remove `.blink` from FullCalendar events so a later re-render does not keep blinking. */
+	private stripCalendarBlink() {
+		const api = this.calendarComponent?.getApi?.() || this.fc;
+		api?.getEvents?.()?.forEach((ev: any) => {
+			const names = [...(ev.classNames || [])];
+			if (!names.includes('blink')) return;
+			ev.setProp?.('classNames', names.filter((c: string) => c !== 'blink'));
+		});
+	}
+
+	/** Range-scoped bookings only — hall catalogue loaded in preLoadData. */
 	async loadData(event?: any) {
 		this.pageConfig.showSpinner = true;
 		try {
-			await this.loadHallResources();
 			await this.reloadEventsForVisibleRange();
 		} finally {
 			this.pageConfig.showSpinner = false;
 			this.loadedData(event);
-			setTimeout(() => {
-				this.fc = this.calendarComponent?.getApi?.();
-				if (this.focusView) this.fc?.changeView?.(this.focusView);
-				if (this.focusDate) this.fc?.gotoDate?.(this.focusDate);
-				this.fc?.updateSize?.();
-				this.wireHallRowHover();
-				this.wireNameHeaderExpander();
-				this.scrollFocusEventIntoView();
-			}, 50);
 		}
 	}
 
-	/** After deep-link: scroll the highlighted booking into view if it is off-screen. */
-	private scrollFocusEventIntoView() {
-		const id = this.focusBookingId;
-		if (!id) return;
+	/** After bookings paint: blink + scroll focused chip; calendar remount sync. */
+	loadedData(event?: any) {
+		if (this.deepLinkFocusPending) {
+			this.focusBlinkActive = true;
+			this.deepLinkFocusPending = false;
+		}
+		if (this.viewMode === 'calendar') {
+			setTimeout(() => this.syncCalendarAfterMount(), 50);
+		} else if (this.focusBookingId || this.focusOpportunityId) {
+			this.scrollFocusEventIntoView();
+			this.beginFocusBlinkCountdown();
+		}
+		super.loadedData(event);
+	}
+
+	/** Wire FullCalendar after it mounts (initial load or switch back from ledger). */
+	private syncCalendarAfterMount() {
+		this.fc = this.calendarComponent?.getApi?.();
+		const view = this.focusView || fcViewFromRangeUnit(this.rangeUnit);
+		const target = this.focusDate || this.anchorDate;
+		// Mute datesSet so remount/switch does not rewrite anchorDate (week/day jump).
+		this.suppressDatesSet = true;
+		try {
+			this.fc?.gotoDate?.(target);
+			this.fc?.changeView?.(view);
+			this.fc?.gotoDate?.(target);
+			this.fc?.updateSize?.();
+		} finally {
+			requestAnimationFrame(() => {
+				this.suppressDatesSet = false;
+			});
+		}
+		this.wireHallRowHover();
+		this.wireNameHeaderExpander();
+		this.scrollFocusEventIntoView();
+		this.beginFocusBlinkCountdown();
+		this.focusView = null;
+		this.focusDate = null;
+	}
+
+	/** After deep-link: center the highlighted booking (calendar + ledger). Retries until laid out. */
+	private scrollFocusEventIntoView(attempt = 0) {
+		if (!this.focusBookingId && !this.focusOpportunityId) return;
+		const delay = attempt === 0 ? 160 : 100;
 		setTimeout(() => {
-			const el = document.querySelector(`.fc-event.hall-event-focus, .fc-event[data-event-id="${id}"]`) as HTMLElement | null;
-			el?.scrollIntoView?.({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
-		}, 120);
+			const el = pickVisibleFocusElement(
+				document.querySelectorAll('.fc-event.hall-event-focus, .hall-ledger-event.hall-event-focus')
+			);
+			if (!el) {
+				if (attempt < 10) this.scrollFocusEventIntoView(attempt + 1);
+				return;
+			}
+			el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' });
+			this.centerFocusInScrollParents(el);
+		}, delay);
+	}
+
+	/** Nudge overflow parents (FC scroller, app-data-table, ion-content) so the chip is mid-viewport. */
+	private centerFocusInScrollParents(el: HTMLElement) {
+		let node: HTMLElement | null = el.parentElement;
+		while (node && node !== document.body) {
+			if (node.tagName === 'ION-CONTENT') {
+				const content = node as HTMLElement & { getScrollElement?: () => Promise<HTMLElement> };
+				content.getScrollElement?.()?.then?.((scrollEl) => {
+					if (!scrollEl) return;
+					const d = scrollDeltaToCenter(el.getBoundingClientRect(), scrollEl.getBoundingClientRect());
+					scrollEl.scrollBy({ top: d.y, left: d.x, behavior: 'smooth' });
+				});
+			} else {
+				const style = getComputedStyle(node);
+				const canX = (style.overflowX === 'auto' || style.overflowX === 'scroll') && node.scrollWidth > node.clientWidth + 1;
+				const canY = (style.overflowY === 'auto' || style.overflowY === 'scroll') && node.scrollHeight > node.clientHeight + 1;
+				if (canX || canY) {
+					const d = scrollDeltaToCenter(el.getBoundingClientRect(), node.getBoundingClientRect());
+					if (canX) node.scrollLeft += d.x;
+					if (canY) node.scrollTop += d.y;
+				}
+			}
+			node = node.parentElement;
+		}
 	}
 
 	/** Branch scope for APIs: filter Centers ∩ selectedBranchAndChildren, else selected scope. */
@@ -478,7 +651,6 @@ export class HallBookingPage extends PageBase {
 
 	private applyResourceTree(bookings: any[]): { resources: any[]; bookings: any[]; hallIdsWithLines: Set<number> } {
 		const visible = this.resolveVisible(bookings);
-		this.visibleHallCount = visible.halls.length;
 		const floorWord = this.translate.instant('Floor') || 'Floor';
 		const resources = buildHallResourceTree({
 			halls: visible.halls,
@@ -498,11 +670,13 @@ export class HallBookingPage extends PageBase {
 	 */
 	private refreshCalendarView() {
 		const { resources, bookings, hallIdsWithLines } = this.applyResourceTree(this.bookingRows);
+		// Pass the same resource tree so ledger column order = calendar row order.
+		this.refreshLedgerView(bookings, resources);
 		const events = this.buildCalendarEvents(bookings, resources, hallIdsWithLines);
 		this.calendarOptions.resources = resources;
 		this.calendarOptions.events = events;
 		const api: any = this.calendarComponent?.getApi?.() || this.fc;
-		if (!api) return;
+		if (!api || this.viewMode !== 'calendar') return;
 		this.suppressDatesSet = true;
 		const apply = () => {
 			api.setOption('resources', resources);
@@ -516,6 +690,33 @@ export class HallBookingPage extends PageBase {
 			requestAnimationFrame(() => {
 				this.suppressDatesSet = false;
 			});
+		}
+	}
+
+	/** Toggle highlight for one ledger day row (Date sticky cell). */
+	toggleLedgerDateHighlight(row: any, ev?: Event) {
+		ev?.stopPropagation?.();
+		if (!row || row.isSubtotal) return;
+		this.highlightedLedgerDateKey = toggleLedgerHighlightKey(this.highlightedLedgerDateKey, row.Id || row.Date);
+	}
+
+	/** Rebuild ledger datatable columns/rows from the same visible halls + bookings. */
+	private refreshLedgerView(bookings?: any[], resources?: any[]) {
+		const visible = this.resolveVisible(bookings ?? this.bookingRows);
+		// Prefer live calendar tree; else rebuild Branch → Floor → Sort → Line.
+		this.ledgerColumns = resources?.length
+			? ledgerColumnsFromResourceTree(resources)
+			: buildLedgerHallColumns(visible.halls, visible.lines, this.branchMeta());
+		// Same Day/Week/Month window as calendar (shared rangeUnit + anchorDate).
+		const { from, to } = ledgerRangeBounds(this.anchorDate, this.rangeUnit, 1);
+		const days = ledgerDayList(from, to);
+		this.ledgerRows = buildLedgerRows(days, this.ledgerColumns, visible.bookings, this.statusColor, {
+			bookingId: this.focusBookingId,
+			opportunityId: this.focusOpportunityId,
+		});
+		if (this.viewMode === 'ledger') {
+			this.scrollFocusEventIntoView();
+			this.beginFocusBlinkCountdown();
 		}
 	}
 
@@ -544,9 +745,10 @@ export class HallBookingPage extends PageBase {
 
 	private buildCalendarEvents(bookings: any[], resources: any[], hallIdsWithLines?: Set<number>) {
 		const getCss = (n: string) => lib.getCssVariableValue(n);
-		const bookingEvents = applyHallEventFocus(eventsFromBookings(bookings, getCss, hallIdsWithLines), {
+		const bookingEvents = applyHallEventFocus(eventsFromBookings(bookings, getCss, hallIdsWithLines, this.statusList), {
 			bookingId: this.focusBookingId,
 			opportunityId: this.focusOpportunityId,
+			blink: this.focusBlinkActive,
 		});
 		const { from, to } = this.visibleRange();
 		const slots = buildTimeSlots(from, to, this.slotUnit());
@@ -585,7 +787,6 @@ export class HallBookingPage extends PageBase {
 	/** Clear grid then reload halls + calendar from API (datatable search pattern). */
 	private async applyFiltersFromApi() {
 		this.bookingRows = [];
-		this.visibleHallCount = 0;
 		this.calendarOptions.events = [];
 		this.calendarOptions.resources = [];
 		const api: any = this.calendarComponent?.getApi?.() || this.fc;
@@ -637,7 +838,24 @@ export class HallBookingPage extends PageBase {
 	}
 
 	onDatesSet() {
-		if (this.suppressDatesSet) return;
+		if (this.suppressDatesSet || this.viewMode !== 'calendar') return;
+		const api = this.calendarComponent?.getApi?.() || this.fc;
+		if (api?.view?.type) {
+			const unit = rangeUnitFromFcView(api.view.type);
+			if (unit !== this.rangeUnit) {
+				this.rangeUnit = unit;
+				writeStoredHallBookingRangeUnit(unit);
+				this.syncHallBookingQuery({ view: unit });
+			}
+		}
+		// Prefer FC active window start so calendar ↔ ledger share the same week/day bounds.
+		const active = api?.view?.activeStart;
+		const cursor = active || api?.getDate?.();
+		if (cursor) {
+			const d = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate());
+			const { from } = ledgerRangeBounds(d, this.rangeUnit, 1);
+			this.anchorDate = new Date(from.getFullYear(), from.getMonth(), from.getDate());
+		}
 		const { from, to } = this.visibleRange();
 		const key = `${from.getTime()}:${to.getTime()}`;
 		if (key === this.lastVisibleRangeKey) return;
@@ -645,13 +863,9 @@ export class HallBookingPage extends PageBase {
 		this.reloadEventsForVisibleRange();
 	}
 
+	/** Shared Day/Week/Month window from anchorDate — same for calendar and ledger. */
 	private visibleRange(): { from: Date; to: Date } {
-		const api = this.calendarComponent?.getApi?.() || this.fc;
-		const start = api?.view?.activeStart ? new Date(api.view.activeStart) : new Date();
-		const end = api?.view?.activeEnd ? new Date(api.view.activeEnd.getTime() - 1) : new Date(start.getTime() + 7 * 86400000);
-		start.setHours(0, 0, 0, 0);
-		end.setHours(23, 59, 59, 999);
-		return { from: start, to: end };
+		return ledgerRangeBounds(this.anchorDate, this.rangeUnit, 1);
 	}
 
 	async reloadEventsForVisibleRange() {
@@ -687,37 +901,11 @@ export class HallBookingPage extends PageBase {
 		this.refreshCalendarView();
 	}
 
-	async clearFilterChip(key: string) {
-		if (key === 'hideUnbooked') {
-			this.hideUnbooked = false;
-			this.refreshCalendarView();
-			return;
-		}
-		if (key === 'Keyword') {
-			this.filterState = { ...this.filterState, Keyword: '' };
-		} else if (key === 'IDBranches') {
-			this.filterState = { ...this.filterState, IDBranches: [] };
-		} else if (key === 'Floors') {
-			this.filterState = { ...this.filterState, Floors: [] };
-		} else if (key === 'HallKinds') {
-			this.filterState = { ...this.filterState, HallKinds: [] };
-		} else if (key === 'Statuses') {
-			this.filterState = { ...this.filterState, Statuses: [] };
-		}
-		await this.applyFiltersFromApi();
-	}
-
-	async clearAllFilters() {
-		this.filterState = emptyHallBookingFilter();
-		this.hideUnbooked = false;
-		await this.applyFiltersFromApi();
-	}
-
 	async openFilter() {
 		const modal = await this.modalController.create({
 			component: HallBookingFilterModalPage,
 			cssClass: 'form-1column',
-			breakpoints: [0, 0.25, 0.5, 0.75, 1],
+			breakpoints: [0, 0.5, 0.75, 1],
 			initialBreakpoint: 0.75,
 			handleBehavior: 'cycle',
 			expandToScroll: false,
@@ -732,10 +920,22 @@ export class HallBookingPage extends PageBase {
 				centers: this.branchMeta(),
 				floors: this.availableFloors(),
 				kinds: this.availableKinds(),
-				statuses: [
-					{ Code: 'Hold', Name: this.translate.instant('Hold') || 'Hold' },
-					{ Code: 'Confirmed', Name: this.translate.instant('Confirmed') || 'Confirmed' },
-				],
+				statuses: (this.statusList?.length
+					? this.statusList.filter((s) =>
+							['Hold', 'Submitted', 'Unapproved', 'Confirmed', 'Canceled'].includes(String(s.Code))
+						)
+					: [
+							{ Code: 'Hold', Name: 'Hold', Color: 'warning' },
+							{ Code: 'Submitted', Name: 'Submitted', Color: 'primary' },
+							{ Code: 'Unapproved', Name: 'Unapproved', Color: 'warning' },
+							{ Code: 'Confirmed', Name: 'Confirmed', Color: 'success' },
+							{ Code: 'Canceled', Name: 'Canceled', Color: 'medium' },
+						]
+				).map((s) => ({
+					Code: s.Code,
+					Name: this.translate.instant(s.Name || s.Code) || s.Name || s.Code,
+					Color: s.Color,
+				})),
 			},
 		});
 		await modal.present();
@@ -746,23 +946,146 @@ export class HallBookingPage extends PageBase {
 		}
 	}
 
-	fcToday() {
-		this.calendarComponent?.getApi()?.today();
+	openPickDate(ev: Event) {
+		this.pickDateEvent = ev;
+		this.isOpenPickDate = true;
 	}
+
+	onPickDate(ev: CustomEvent) {
+		const value = ev?.detail?.value;
+		this.isOpenPickDate = false;
+		if (!value) return;
+		const d = value instanceof Date ? value : new Date(value);
+		if (Number.isNaN(d.getTime())) return;
+		this.gotoAnchorDate(new Date(d.getFullYear(), d.getMonth(), d.getDate()));
+	}
+
+	goToday() {
+		this.isOpenPickDate = false;
+		const now = new Date();
+		this.gotoAnchorDate(new Date(now.getFullYear(), now.getMonth(), now.getDate()));
+	}
+
+	gotoAnchorDate(d: Date) {
+		this.anchorDate = d;
+		this.lastVisibleRangeKey = '';
+		if (this.viewMode === 'calendar') {
+			const api = this.calendarComponent?.getApi?.() || this.fc;
+			if (api) {
+				api.gotoDate(d);
+				return;
+			}
+		}
+		this.reloadEventsForVisibleRange();
+	}
+
 	fcPrev() {
-		this.calendarComponent?.getApi()?.prev();
+		if (this.viewMode === 'calendar') {
+			this.calendarComponent?.getApi()?.prev();
+			return;
+		}
+		this.anchorDate = shiftLedgerAnchor(this.anchorDate, this.rangeUnit, -1);
+		this.lastVisibleRangeKey = '';
+		this.reloadEventsForVisibleRange();
 	}
+
 	fcNext() {
-		this.calendarComponent?.getApi()?.next();
+		if (this.viewMode === 'calendar') {
+			this.calendarComponent?.getApi()?.next();
+			return;
+		}
+		this.anchorDate = shiftLedgerAnchor(this.anchorDate, this.rangeUnit, 1);
+		this.lastVisibleRangeKey = '';
+		this.reloadEventsForVisibleRange();
 	}
-	fcDay() {
-		this.calendarComponent?.getApi()?.changeView('resourceTimelineDay');
+
+	/** Day → Week → Month → Day (icon-only, no popup). Shared by calendar and ledger. */
+	cycleRangeUnit() {
+		const next: HallLedgerRangeUnit = this.rangeUnit === 'day' ? 'week' : this.rangeUnit === 'week' ? 'month' : 'day';
+		this.setRangeUnit(next);
 	}
-	fcWeek() {
-		this.calendarComponent?.getApi()?.changeView('resourceTimelineWeek');
+
+	setRangeUnit(unit: HallLedgerRangeUnit) {
+		if (this.rangeUnit === unit) return;
+		this.rangeUnit = unit;
+		writeStoredHallBookingRangeUnit(unit);
+		this.syncHallBookingQuery({ view: unit });
+		this.lastVisibleRangeKey = '';
+		if (this.viewMode === 'calendar') {
+			const api = this.calendarComponent?.getApi?.() || this.fc;
+			if (api) {
+				api.changeView(fcViewFromRangeUnit(unit));
+				return;
+			}
+		}
+		this.reloadEventsForVisibleRange();
 	}
-	fcMonth() {
-		this.calendarComponent?.getApi()?.changeView('resourceTimelineMonth');
+
+	/**
+	 * Keep ?view= / ?mode= in sync with the UI so F5 preserves the user's range after in-page changes.
+	 * Read from location.path() — not route.snapshot — because replaceState does not update the snapshot.
+	 */
+	private syncHallBookingQuery(patch: { view?: HallLedgerRangeUnit | null; mode?: HallBookingViewMode | null }) {
+		const pathWithQuery = this.location.path() || '';
+		const qIdx = pathWithQuery.indexOf('?');
+		const path = (qIdx >= 0 ? pathWithQuery.slice(0, qIdx) : pathWithQuery) || '/hall-booking';
+		const current: Record<string, string> = {};
+		if (qIdx >= 0) {
+			new URLSearchParams(pathWithQuery.slice(qIdx + 1)).forEach((v, k) => {
+				current[k] = v;
+			});
+		}
+		const merged = mergeHallBookingQueryParams(current, patch);
+		const q = new URLSearchParams(merged).toString();
+		this.location.replaceState(q ? `${path}?${q}` : path);
+	}
+
+	/** Switch calendar ↔ ledger keeping the same anchorDate + Day/Week/Month window. */
+	onViewModeChange(ev: CustomEvent) {
+		const mode = ev?.detail?.value as HallBookingViewMode;
+		if (mode !== 'calendar' && mode !== 'ledger') return;
+		if (mode === this.viewMode) return;
+		this.viewMode = mode;
+		writeStoredHallBookingViewMode(mode);
+		this.syncHallBookingQuery({ mode });
+		if (mode === 'calendar') {
+			setTimeout(() => {
+				this.syncCalendarAfterMount();
+				const { from, to } = this.visibleRange();
+				const key = `${from.getTime()}:${to.getTime()}`;
+				if (key !== this.lastVisibleRangeKey) this.reloadEventsForVisibleRange();
+			}, 50);
+			return;
+		}
+		{
+			const { resources, bookings } = this.applyResourceTree(this.bookingRows);
+			this.refreshLedgerView(bookings, resources);
+		}
+		const { from, to } = this.visibleRange();
+		const key = `${from.getTime()}:${to.getTime()}`;
+		if (key !== this.lastVisibleRangeKey) this.reloadEventsForVisibleRange();
+		else this.refreshLedgerView();
+	}
+
+	trackLedgerCol = (_: number, col: HallLedgerColumn) => col?.Id;
+	formatLedgerTotal = formatLedgerTotal;
+
+	onLedgerBookingClick(cell: HallLedgerCellBooking, col: HallLedgerColumn, ev: Event) {
+		ev?.stopPropagation?.();
+		if (!cell?.raw) return;
+		const booking = cell.raw;
+		this.openBook({ IDHall: booking.IDHall || col.Id, Id: booking.IDHall || col.Id, Name: booking.HallName || col.Name }, booking);
+	}
+
+	onLedgerCellClick(row: any, col: HallLedgerColumn, ev: Event) {
+		ev?.stopPropagation?.();
+		if (row?.isSubtotal) return;
+		const cells: HallLedgerCellBooking[] = row?.[col.property] || [];
+		if (cells.length) return;
+		const day = row?.DateObj instanceof Date ? row.DateObj : parseDateTimeLocal(row?.Date);
+		const from = day ? new Date(day.getFullYear(), day.getMonth(), day.getDate(), 11, 0, 0) : undefined;
+		const to = day ? new Date(day.getFullYear(), day.getMonth(), day.getDate(), 15, 0, 0) : undefined;
+		this.openBook({ IDHall: col.Id, Id: col.Id, Name: col.Name }, null, from, to);
 	}
 
 	/** Sync left label + right lane hover using the same token as app-data-table. */
@@ -810,6 +1133,10 @@ export class HallBookingPage extends PageBase {
 		const modal = await this.modalController.create({
 			component: HallBookingListModalPage,
 			cssClass: 'form-1column',
+			breakpoints: [0, 0.5, 0.75, 1],
+			initialBreakpoint: 0.75,
+			handleBehavior: 'cycle',
+			expandToScroll: false,
 			componentProps: { bookings: this.bookingRows },
 		});
 		await modal.present();
@@ -829,6 +1156,10 @@ export class HallBookingPage extends PageBase {
 			const modal = await this.modalController.create({
 				component: HallBookModalPage,
 				cssClass: 'form-1column',
+				breakpoints: [0, 0.5, 0.75, 1],
+				initialBreakpoint: 0.75,
+				handleBehavior: 'cycle',
+				expandToScroll: false,
 				componentProps: {
 					hall,
 					booking,

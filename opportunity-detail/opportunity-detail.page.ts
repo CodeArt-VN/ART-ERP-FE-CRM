@@ -1,4 +1,4 @@
-import { Component, ChangeDetectorRef, ElementRef, NgZone, OnDestroy, ViewChild } from '@angular/core';
+import { Component, ChangeDetectorRef, ElementRef, NgZone, OnDestroy, ViewChild, inject } from '@angular/core';
 import { FormBuilder, FormControl, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { NavController, LoadingController, AlertController, ModalController } from '@ionic/angular';
@@ -22,6 +22,7 @@ import {
 	CRM_QuotationProvider,
 	HRM_StaffProvider,
 	SALE_OrderProvider,
+	SALE_QuotationProvider,
 } from 'src/app/services/static/services.service';
 import {
 	ActionResult,
@@ -68,7 +69,20 @@ import {
 	nextInfoLevel,
 } from './pipeline-view.util';
 import { hallBookingCalendarUrl, hallBookingDisplayName, isActiveHallBooking, sortOppHallBookings } from './opportunity-hall-booking.util';
+import {
+	canCreateContractFromQuotations,
+	pickDefaultQuotationForContract,
+	canCreateSaleOrderFromContracts,
+	canShowAcceptBanquet,
+	canShowCloseBanquet,
+	canShowCreateARFromBanquet,
+	canShowFinalizeBanquet,
+	hallBookingNeedsAttention,
+	paymentDueClauses,
+	pickDefaultContractForSaleOrder,
+} from './opportunity-flow.util';
 import { resolveOppContactDisplay } from './opportunity-contact.util';
+import { ContractClauseService } from 'src/app/services/crm/contract-clause.service';
 import { opportunityStatus } from '../opportunity/opportunity-list.util';
 import { centerOptions } from '../hall-detail/hall.util';
 import { HallBookModalPage } from '../hall-booking/hall-book-modal.page';
@@ -78,6 +92,8 @@ import { CrmQuotationModalPage } from './modals/crm-quotation-modal.page';
 import { CrmContractModalPage } from './modals/crm-contract-modal.page';
 import { ActivityModalPage } from './modals/activity-modal.page';
 import { OppContactModalPage } from './modals/opp-contact-modal.page';
+import { AllocatePaymentModalPage } from './modals/allocate-payment-modal.page';
+import { canShowAllocatePayment } from './modals/allocate-payment-clauses.util';
 import { APIList } from 'src/app/services/static/global-variable';
 
 @Component({
@@ -111,11 +127,15 @@ export class OpportunityDetailPage extends PageBase {
 	private entityLogsLoading = false;
 
 	quotations: any[] = [];
+	/** True when list comes from SALE_Quotation (canonical); false = CRM_Quotation fallback. */
+	quotationsFromSale = false;
 	contracts: any[] = [];
 	saleOrders: any[] = [];
 	payments: any[] = [];
 	invoices: any[] = [];
 	hallBookings: any[] = [];
+	/** Payment-term clauses with Due/PartiallyPaid for signed contracts (read-only hub strip). */
+	contractPaymentDues: { contractId: number; contractLabel: string; clauses: any[] }[] = [];
 
 	contactPartner: any = null;
 	ownerStaff: any = null;
@@ -124,6 +144,13 @@ export class OpportunityDetailPage extends PageBase {
 
 	hallBookingDisplayName = hallBookingDisplayName;
 	isActiveHallBooking = isActiveHallBooking;
+	hallBookingNeedsAttention = hallBookingNeedsAttention;
+	canShowFinalizeBanquet = canShowFinalizeBanquet;
+	canShowAcceptBanquet = canShowAcceptBanquet;
+	canShowCloseBanquet = canShowCloseBanquet;
+	canShowCreateARFromBanquet = canShowCreateARFromBanquet;
+
+	private contractClauseService = inject(ContractClauseService);
 
 	busy = false;
 	timelineFilter: TimelineFilter = 'all';
@@ -279,6 +306,7 @@ export class OpportunityDetailPage extends PageBase {
 		public historyProvider: CRM_OpportunityStageHistoryProvider,
 		public activityProvider: CRM_ActivityProvider,
 		public quotationProvider: CRM_QuotationProvider,
+		public saleQuotationProvider: SALE_QuotationProvider,
 		public contractProvider: CRM_ContractProvider,
 		public saleOrderProvider: SALE_OrderProvider,
 		public paymentDetailProvider: BANK_IncomingPaymentDetailProvider,
@@ -793,12 +821,17 @@ export class OpportunityDetailPage extends PageBase {
 	async loadDocuments() {
 		if (!this.item?.Id) return;
 		const oppId = this.item.Id;
-		const [qRes, cRes, oRes]: any = await Promise.all([
+		const [saleQRes, crmQRes, cRes, oRes]: any = await Promise.all([
+			this.saleQuotationProvider.read({ IDOpportunity: oppId, Take: 100 }, true).catch(() => ({ data: [] })),
 			this.quotationProvider.read({ IDOpportunity: oppId, Take: 100 }, true).catch(() => ({ data: [] })),
 			this.contractProvider.read({ IDOpportunity: oppId, Take: 100 }, true).catch(() => ({ data: [] })),
 			this.saleOrderProvider.read({ IDOpportunity: oppId, Take: 100 }, true).catch(() => ({ data: [] })),
 		]);
-		this.quotations = qRes?.data || [];
+		const saleQuotes = saleQRes?.data || [];
+		const crmQuotes = crmQRes?.data || [];
+		// Prefer SALE ids for hub list + contract IDQuotation picker; CRM only when SALE empty (transition).
+		this.quotationsFromSale = saleQuotes.length > 0;
+		this.quotations = this.quotationsFromSale ? saleQuotes : crmQuotes;
 		this.contracts = cRes?.data || [];
 		this.saleOrders = oRes?.data || [];
 
@@ -824,9 +857,57 @@ export class OpportunityDetailPage extends PageBase {
 		});
 		this.payments = Array.from(payMap.values());
 		this.invoices = invRes?.data || [];
+		await this.loadContractPaymentDues();
 		this.recomputeDocTotals();
 		this.recomputePreview();
 		this.cdr.detectChanges();
+	}
+
+	canAllocatePayment(payment: any): boolean {
+		return canShowAllocatePayment(payment, this.contracts);
+	}
+
+	async openAllocatePaymentModal(payment: any, event?: Event) {
+		event?.preventDefault();
+		event?.stopPropagation();
+		if (!this.canAllocatePayment(payment)) return;
+		const modal = await this.modalController.create({
+			component: AllocatePaymentModalPage,
+			componentProps: {
+				payment,
+				contracts: this.contracts,
+				idCustomer: this.item?.IDContact || this.item?.IDCustomer,
+				idBranch: this.item?.IDBranch || this.env.selectedBranch,
+			},
+			cssClass: 'form-1column',
+			breakpoints: [0, 0.5, 0.75, 1],
+			initialBreakpoint: 0.75,
+			handleBehavior: 'cycle',
+			expandToScroll: false,
+		});
+		await modal.present();
+		const { role } = await modal.onWillDismiss();
+		if (role === 'saved') {
+			await this.loadDocuments();
+		}
+	}
+
+	private async loadContractPaymentDues() {
+		const signed = (this.contracts || []).filter((c) => c?.Status === 'Signed' && c?.Id > 0);
+		if (!signed.length) {
+			this.contractPaymentDues = [];
+			return;
+		}
+		const lists = await Promise.all(
+			signed.map((c) => this.contractClauseService.listByContract(c.Id).catch(() => []))
+		);
+		this.contractPaymentDues = signed
+			.map((c, i) => ({
+				contractId: c.Id,
+				contractLabel: c.Name || c.Code || '#' + c.Id,
+				clauses: paymentDueClauses(lists[i]),
+			}))
+			.filter((b) => b.clauses.length);
 	}
 
 	async loadHallBookings() {
@@ -862,7 +943,7 @@ export class OpportunityDetailPage extends PageBase {
 		return branchNameById(this.env.branchList, row?.IDBranch) || '';
 	}
 
-	/** Title action: open hall calendar week view and highlight this opp's booking. */
+	/** Title action: open hall calendar on booking day and highlight this opp's booking. */
 	openHallBookingCalendar(booking?: any) {
 		const active = (this.hallBookings || []).find((b) => isActiveHallBooking(b));
 		const row = booking || active || this.hallBookings?.[0];
@@ -886,8 +967,10 @@ export class OpportunityDetailPage extends PageBase {
 					: { IDOpportunity: this.item.Id, OpportunityName: this.item.Name, OpportunityCode: this.item.Code },
 				centers,
 				defaultBranch: booking?.IDBranch || this.item.IDBranch || this.env.selectedBranch,
+				pageConfigCanSubmit: !!this.pageConfig?.canSubmit,
+				pageConfigCanApprove: !!this.pageConfig?.canApprove,
 			},
-			breakpoints: [0, 0.25, 0.5, 0.75, 1],
+			breakpoints: [0, 0.5, 0.75, 1],
 			initialBreakpoint: 0.75,
 			handleBehavior: 'cycle',
 			expandToScroll: false,
@@ -1298,14 +1381,20 @@ export class OpportunityDetailPage extends PageBase {
 
 	async openQuotationModal(quotation?: any) {
 		if (!this.item?.Id) return;
-		const row = quotation
-			? { ...quotation }
-			: {
-					IDOpportunity: this.item.Id,
-					IDContact: this.item.IDContact || null,
-					IDBranch: this.item.IDBranch || this.env.selectedBranch,
-					Name: this.item.Name ? `Quotation - ${this.item.Name}` : '',
-			  };
+		// SALE is canonical: open/create on sale-quotation-detail with IDOpportunity.
+		if (quotation?.Id && this.quotationsFromSale) {
+			this.nav('/sale-quotation/' + quotation.Id, 'forward');
+			return;
+		}
+		if (!quotation?.Id) {
+			const qp: Record<string, string | number> = { IDOpportunity: this.item.Id };
+			if (this.item.IDContact) qp.IDBusinessPartner = this.item.IDContact;
+			if (this.item.Name) qp.Name = `Quotation - ${this.item.Name}`;
+			this.nav('/sale-quotation/0', 'forward', { queryParams: qp });
+			return;
+		}
+		// CRM-only legacy row (read/edit fallback one release while table still exists).
+		const row = { ...quotation };
 		const modal = await this.modalController.create({
 			component: CrmQuotationModalPage,
 			componentProps: {
@@ -1328,13 +1417,17 @@ export class OpportunityDetailPage extends PageBase {
 
 	async openContractModal(contract?: any) {
 		if (!this.item?.Id) return;
+		if (!contract?.Id && !canCreateContractFromQuotations(this.quotations)) {
+			return;
+		}
+		const defaultQuote = pickDefaultQuotationForContract(this.quotations);
 		const row = contract
 			? { ...contract }
 			: {
 					IDOpportunity: this.item.Id,
 					IDContact: this.item.IDContact || null,
 					IDBranch: this.item.IDBranch || this.env.selectedBranch,
-					IDQuotation: this.quotations[0]?.Id || null,
+					IDQuotation: defaultQuote?.Id || null,
 					Name: this.item.Name ? `Contract - ${this.item.Name}` : '',
 					ContractDate: toDateInputValue(new Date()),
 					EventDate: this.item.EventDate || null,
@@ -1348,6 +1441,8 @@ export class OpportunityDetailPage extends PageBase {
 				quotations: this.quotations,
 				canEdit: this.canEditDocuments,
 				canDelete: this.canDeleteDocuments,
+				canSubmit: !!this.pageConfig?.canSubmit,
+				canApprove: !!this.pageConfig?.canApprove,
 			},
 			cssClass: 'form-1column',
 			breakpoints: [0, 0.25, 0.5, 0.75, 1],
@@ -1360,6 +1455,70 @@ export class OpportunityDetailPage extends PageBase {
 		if (role === 'saved') {
 			await Promise.all([this.loadDocuments(), this.refreshProcess()]);
 		}
+	}
+
+	openNewSaleOrder() {
+		if (!this.item?.Id) return;
+		if (!canCreateSaleOrderFromContracts(this.contracts)) {
+			this.env.showMessage('Cannot create a sale order from this opportunity.', 'warning');
+			return;
+		}
+		const qp: Record<string, string | number> = { IDOpportunity: this.item.Id };
+		const contract = pickDefaultContractForSaleOrder(this.contracts);
+		if (contract) {
+			qp.IDContract = contract.Id;
+			if (this.item.IDContact) qp.IDContact = this.item.IDContact;
+			const branch = contract.IDBranch || this.item.IDBranch;
+			if (branch) qp.IDBranch = branch;
+			if (this.item.Name) qp.Name = this.item.Name;
+		} else {
+			if (this.item.IDContact) qp.IDContact = this.item.IDContact;
+			if (this.item.IDBranch) qp.IDBranch = this.item.IDBranch;
+			if (this.item.Name) qp.Name = this.item.Name;
+		}
+		this.nav('/sale-order/0', 'forward', { queryParams: qp });
+	}
+
+	private async postBanquetAction(action: 'FinalizeBanquet' | 'AcceptBanquet' | 'CloseBanquet', order: { Id: number }) {
+		if (!order?.Id || this.busy) return;
+		this.busy = true;
+		try {
+			await this.api('POST', `SALE/Order/${action}/${order.Id}`, {});
+			this.env.showMessage('Saving completed!', 'success');
+			await Promise.all([this.loadDocuments(), this.refreshProcess()]);
+		} catch (err) {
+			this.env.showMessage(this.errorText(err), 'danger');
+		}
+		this.busy = false;
+	}
+
+	finalizeBanquetFromHub(order: any) {
+		return this.postBanquetAction('FinalizeBanquet', order);
+	}
+
+	acceptBanquetFromHub(order: any) {
+		return this.postBanquetAction('AcceptBanquet', order);
+	}
+
+	closeBanquetFromHub(order: any) {
+		return this.postBanquetAction('CloseBanquet', order);
+	}
+
+	async createARFromBanquet(order: any) {
+		if (!order?.Id || this.busy || !canShowCreateARFromBanquet(order)) return;
+		this.busy = true;
+		try {
+			await this.api('POST', `SALE/Order/CreateARFromBanquet/${order.Id}`, {});
+			this.env.showMessage('Saving completed!', 'success');
+			await Promise.all([this.loadDocuments(), this.refreshProcess()]);
+		} catch (err) {
+			this.env.showMessage(this.errorText(err), 'danger');
+		}
+		this.busy = false;
+	}
+
+	paymentDueChipColor(status: string): string {
+		return status === 'PartiallyPaid' ? 'warning' : 'danger';
 	}
 
 	async completeTimelineActivity(ev: TimelineEvent, status: 'Done' | 'Skipped' | 'Open') {

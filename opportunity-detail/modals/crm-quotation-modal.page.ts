@@ -7,6 +7,7 @@ import { PageBase } from 'src/app/page-base';
 import { EnvService } from 'src/app/services/core/env.service';
 import { CRM_QuotationProvider } from 'src/app/services/static/services.service';
 
+/** @deprecated B1: new quotes go to SALE via /sale-quotation/0?IDOpportunity=. Keep for CRM-only read/edit fallback one release. */
 @Component({
 	selector: 'app-crm-quotation-modal',
 	templateUrl: './crm-quotation-modal.page.html',

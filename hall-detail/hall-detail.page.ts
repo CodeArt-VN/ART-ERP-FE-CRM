@@ -11,6 +11,7 @@ import {
 	HALL_FLOORS,
 	HALL_KINDS,
 	MAX_QUICK_LINES,
+	activeSelectedLines,
 	buildQuickLines,
 	centerOptions,
 	defaultCenter,
@@ -210,6 +211,7 @@ export class HallDetailPage extends PageBase {
 		try {
 			const res: any = await this.pageProvider.read(q, true);
 			this.lines = (res.data || []).sort((a, b) => (a.LineNo || 0) - (b.LineNo || 0));
+			this.selectedItems = [];
 		} catch (err: any) {
 			this.env.showMessage(err?.error?.Message || err?.message || 'Cannot extract data', 'danger');
 		}
@@ -238,6 +240,65 @@ export class HallDetailPage extends PageBase {
 
 	editLine(line: any) {
 		return this.openLineModal(line);
+	}
+
+	/** Disable every selected line that is still active. */
+	async disableSelectedLines() {
+		const rows = activeSelectedLines(this.selectedItems);
+		if (!rows.length) {
+			this.env.showMessage('Select lines first', 'warning');
+			return;
+		}
+		try {
+			await this.pageProvider.disable(rows, true);
+			this.env.showMessage('Archived {value} lines!', 'success', rows.length);
+		} catch {
+			this.env.showMessage('Cannot extract data', 'danger');
+		}
+		await this.loadLines();
+	}
+
+	/** Delete every selected line (confirm once). */
+	async deleteSelectedLines() {
+		const rows = [...(this.selectedItems || [])];
+		if (!rows.length) {
+			this.env.showMessage('Select lines first', 'warning');
+			return;
+		}
+		try {
+			await this.env.showPrompt('Do you want to delete?', null, 'Delete', 'Delete', 'Cancel');
+		} catch {
+			return;
+		}
+		let deleted = 0;
+		try {
+			for (const row of rows) {
+				await this.pageProvider.delete({ ...row });
+				deleted++;
+			}
+			this.env.showMessage('Deleted successfully!', 'success');
+		} catch {
+			if (deleted) this.env.showMessage('Deleted successfully!', 'success');
+			this.env.showMessage('This line cannot be deleted. It may be in use.', 'danger', null, 8000, true);
+		}
+		await this.loadLines();
+	}
+
+	/** Delete one line from the row action (confirm). */
+	async deleteLine(line: any) {
+		if (!line?.Id) return;
+		try {
+			await this.env.showPrompt('Do you want to delete?', line.Name, 'Delete', 'Delete', 'Cancel');
+		} catch {
+			return;
+		}
+		try {
+			await this.pageProvider.delete({ ...line });
+			this.env.showMessage('Deleted successfully!', 'success');
+		} catch {
+			this.env.showMessage('This line cannot be deleted. It may be in use.', 'danger', null, 8000, true);
+		}
+		await this.loadLines();
 	}
 
 	/** Ask N, then create LineNo 1..N that are still missing (code `<hall code>-L<k>`, name `Line k`). */

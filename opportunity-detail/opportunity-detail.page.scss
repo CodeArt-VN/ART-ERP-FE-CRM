@@ -1208,6 +1208,68 @@
 	font-size: 0.85rem;
 }
 
+.hall-attention-banner {
+	display: block;
+	margin: 0 0 8px;
+	font-size: 0.85rem;
+	line-height: 1.35;
+}
+
+.sale-order-row {
+	flex-wrap: wrap;
+	cursor: default;
+	&:hover {
+		background: rgba(var(--ion-color-primary-rgb), 0.04);
+	}
+}
+
+.sale-order-link {
+	flex: 1 1 160px;
+	min-width: 0;
+	text-decoration: none;
+	color: inherit;
+}
+
+.sale-order-chevron {
+	flex: 0 0 auto;
+}
+
+.doc-row-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 4px;
+	flex: 1 1 auto;
+}
+
+.payment-due-strip {
+	padding: 4px 8px 8px;
+}
+
+.payment-due-block + .payment-due-block {
+	margin-top: 6px;
+}
+
+.payment-due-contract {
+	display: block;
+	color: var(--ion-color-medium);
+	margin-bottom: 4px;
+}
+
+.payment-due-chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+}
+
+.payment-due-chip {
+	margin: 0;
+	height: auto;
+	min-height: 28px;
+	pointer-events: none;
+}
+
 // ---------------------------------------------------------------- activity journal
 .composer-bar {
 	display: flex;

@@ -4,10 +4,10 @@ import { bookingStatusColor } from '../hall-booking/hall-booking.util';
 
 export { bookingStatusColor };
 
-/** Active = Hold (not past HoldExpiredAt) or Confirmed. */
+/** Active = Hold (not past HoldExpiredAt) / Submitted / Unapproved / Confirmed. */
 export function isActiveHallBooking(row: { Status?: string; HoldExpiredAt?: any }, now = new Date()): boolean {
 	const status = String(row?.Status || '');
-	if (status === 'Confirmed') return true;
+	if (status === 'Confirmed' || status === 'Submitted' || status === 'Unapproved') return true;
 	if (status !== 'Hold') return false;
 	if (!row.HoldExpiredAt) return true;
 	const exp = row.HoldExpiredAt instanceof Date ? row.HoldExpiredAt : new Date(row.HoldExpiredAt);
@@ -15,9 +15,10 @@ export function isActiveHallBooking(row: { Status?: string; HoldExpiredAt?: any 
 	return exp.getTime() > now.getTime();
 }
 
-/** Confirmed first, then Hold, then others; within group newest DateTimeFrom first. */
+/** Confirmed → Submitted → Unapproved → Hold → others; within group newest DateTimeFrom first. */
 export function sortOppHallBookings<T extends { Status?: string; DateTimeFrom?: any; Id?: number }>(rows: T[]): T[] {
-	const rank = (s: string) => (s === 'Confirmed' ? 0 : s === 'Hold' ? 1 : 2);
+	const rank = (s: string) =>
+		s === 'Confirmed' ? 0 : s === 'Submitted' ? 1 : s === 'Unapproved' ? 2 : s === 'Hold' ? 3 : 4;
 	return [...(rows || [])].sort((a, b) => {
 		const ra = rank(String(a.Status || ''));
 		const rb = rank(String(b.Status || ''));
@@ -44,13 +45,15 @@ export function hallBookingDateParam(dateTimeFrom: Date | string | null | undefi
 	return `${y}-${m < 10 ? '0' : ''}${m}-${d < 10 ? '0' : ''}${d}`;
 }
 
-/** Deep-link to hall calendar: week view on booking day + highlight that booking. */
+/**
+ * Deep-link to hall calendar: focus date + booking highlight.
+ * Does not set `view`/`mode` — hall-booking keeps the user's saved Day/Week/Month preference.
+ */
 export function hallBookingCalendarUrl(
 	dateTimeFrom: Date | string | null | undefined,
 	opts?: { bookingId?: number | null; opportunityId?: number | null }
 ): string {
 	const params = new URLSearchParams();
-	params.set('view', 'week');
 	const date = hallBookingDateParam(dateTimeFrom);
 	if (date) params.set('date', date);
 	const bid = Number(opts?.bookingId);

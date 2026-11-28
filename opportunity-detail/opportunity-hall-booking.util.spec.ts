@@ -1,19 +1,21 @@
 import { hallBookingCalendarUrl, hallBookingDateParam, hallBookingDisplayName, isActiveHallBooking, sortOppHallBookings } from './opportunity-hall-booking.util';
 
 describe('opportunity-hall-booking.util', () => {
-	it('isActiveHallBooking: Confirmed always active; Hold respects HoldExpiredAt', () => {
+	it('isActiveHallBooking: Confirmed/Submitted/Unapproved active; Hold respects HoldExpiredAt', () => {
 		const now = new Date('2026-11-22T10:00:00');
 		expect(isActiveHallBooking({ Status: 'Confirmed' }, now)).toBe(true);
+		expect(isActiveHallBooking({ Status: 'Submitted' }, now)).toBe(true);
+		expect(isActiveHallBooking({ Status: 'Unapproved' }, now)).toBe(true);
 		expect(isActiveHallBooking({ Status: 'Hold' }, now)).toBe(true);
 		expect(isActiveHallBooking({ Status: 'Hold', HoldExpiredAt: '2026-11-25T07:45:00' }, now)).toBe(true);
 		expect(isActiveHallBooking({ Status: 'Hold', HoldExpiredAt: '2026-11-21T07:45:00' }, now)).toBe(false);
+		expect(isActiveHallBooking({ Status: 'Canceled' }, now)).toBe(false);
 		expect(isActiveHallBooking({ Status: 'Cancelled' }, now)).toBe(false);
-		expect(isActiveHallBooking({ Status: 'Expired' }, now)).toBe(false);
 	});
 
 	it('sortOppHallBookings: Confirmed then Hold then others; newest first within group', () => {
 		const rows = [
-			{ Id: 1, Status: 'Cancelled', DateTimeFrom: '2027-01-20T17:00:00' },
+			{ Id: 1, Status: 'Canceled', DateTimeFrom: '2027-01-20T17:00:00' },
 			{ Id: 2, Status: 'Hold', DateTimeFrom: '2027-01-10T17:00:00' },
 			{ Id: 3, Status: 'Confirmed', DateTimeFrom: '2027-01-05T17:00:00' },
 			{ Id: 4, Status: 'Hold', DateTimeFrom: '2027-01-30T17:00:00' },
@@ -30,12 +32,13 @@ describe('opportunity-hall-booking.util', () => {
 		expect(hallBookingDisplayName({})).toBe('—');
 	});
 
-	it('hallBookingDateParam / hallBookingCalendarUrl build week deep-link with booking highlight', () => {
+	it('hallBookingDateParam / hallBookingCalendarUrl focus deep-link without view (keeps saved range)', () => {
 		expect(hallBookingDateParam('2027-01-23T17:00:00')).toBe('2027-01-23');
-		expect(hallBookingCalendarUrl('2027-01-23T17:00:00')).toBe('/hall-booking?view=week&date=2027-01-23');
+		expect(hallBookingCalendarUrl('2027-01-23T17:00:00')).toBe('/hall-booking?date=2027-01-23');
 		expect(hallBookingCalendarUrl('2027-01-23T17:00:00', { bookingId: 2562, opportunityId: 7913 })).toBe(
-			'/hall-booking?view=week&date=2027-01-23&booking=2562&idOpportunity=7913'
+			'/hall-booking?date=2027-01-23&booking=2562&idOpportunity=7913'
 		);
-		expect(hallBookingCalendarUrl(null)).toBe('/hall-booking?view=week');
+		expect(hallBookingCalendarUrl(null)).toBe('/hall-booking');
+		expect(hallBookingCalendarUrl(null, { bookingId: 10 })).toBe('/hall-booking?booking=10');
 	});
 });

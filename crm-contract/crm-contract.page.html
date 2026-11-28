@@ -1,0 +1,66 @@
+<ion-header [translucent]="true">
+	<app-toolbar [page]="this"></app-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true" appScrollbarTheme class="left scrollx" forceOverscroll="false">
+	<ion-refresher [disabled]="!pageConfig.refresher" slot="fixed" (ionRefresh)="refresh($event)">
+		<ion-refresher-content></ion-refresher-content>
+	</ion-refresher>
+
+	<app-page-title class="ion-padding safe-max-width" [pageConfig]="pageConfig"></app-page-title>
+
+	<div class="safe-max-width">
+		<div class="contract-kpi-strip" *ngIf="!pageConfig.showSpinner">
+			<button
+				type="button"
+				class="contract-kpi"
+				*ngFor="let b of bucketDefs"
+				[class.contract-kpi-active]="activeBucket === b.code"
+				(click)="selectBucket(b.code)"
+			>
+				<span class="contract-kpi-value">{{ bucketCounts[b.code] }}</span>
+				<span class="contract-kpi-label">{{ b.label | translate }}</span>
+			</button>
+		</div>
+
+		<app-data-table
+			class="box-shadow responsive padding-number-right"
+			[rows]="displayRows"
+			[trackBy]="'Id'"
+			[(selectedRows)]="selectedItems"
+			[showSpinner]="pageConfig.showSpinner"
+			[showFilter]="pageConfig.isShowSearch"
+			[(query)]="query"
+			(dataInfinite)="loadData($event)"
+			(filter)="onDatatableFilter($event)"
+			(sort)="onSort($event)"
+			(selectedRowsChange)="showCommandBySelectedRows($event)"
+		>
+			<datatable-column [checkbox]="true" name=""></datatable-column>
+			<datatable-column class="col-id" name="#" property="Id" [navLink]="pageConfig.pageName"></datatable-column>
+			<datatable-column class="col-code" name="Code" property="Code"></datatable-column>
+			<datatable-column class="col-name" name="Name" property="Name">
+				<ng-template let-i="row" datatable-cell-template>
+					<div class="clickable" [routerLink]="['/' + pageConfig.pageName + '/' + i.Id]">
+						<a class="bold">
+							<ion-text color="dark">{{ i.Name }}</ion-text>
+						</a>
+					</div>
+				</ng-template>
+			</datatable-column>
+			<datatable-column class="col-date" format="yyyy-MM-dd" name="Contract date" property="ContractDate" filterControlType="date"></datatable-column>
+			<datatable-column class="col-date" format="yyyy-MM-dd" name="Event date" property="EventDate" filterControlType="date"></datatable-column>
+			<datatable-column class="col-number bold" format="1.0-0" name="Amount" property="Amount"></datatable-column>
+			<datatable-column class="col-status" name="Status" property="Status" [canSort]="false" [canFilter]="false">
+				<ng-template let-i="row" datatable-cell-template>
+					<ion-chip outline [color]="contractStatusColor(rowStatus(i))">
+						<ion-label>{{ rowStatus(i) | translate }}</ion-label>
+					</ion-chip>
+				</ng-template>
+			</datatable-column>
+			<datatable-column class="col-remark" name="Remark" property="Remark"></datatable-column>
+		</app-data-table>
+	</div>
+
+	<div class="ion-padding"></div>
+</ion-content>

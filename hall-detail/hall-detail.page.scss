@@ -19,7 +19,8 @@ app-data-table ion-chip ion-label {
 	margin: 16px 0 8px;
 }
 
-.empty-actions {
+.empty-actions,
+.line-footer-actions {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 8px;
@@ -27,14 +28,13 @@ app-data-table ion-chip ion-label {
 }
 
 // The line table sits in the tab card: no second inset (see skill fe-data-table, "Table inside a card or tab").
-// Card mode (the theme lays every .col-status / .col-number / .col-icon on the right edge, one on top of the other):
-// one hall line per card: number and name, then status / capacity / area chips below; the edit button keeps the right edge.
+// Card mode: checkbox + line # + name, then status / capacity / area; edit/delete on the right; bulk actions in header.
 @media screen and (max-width: 1164px) {
 	:host ::ng-deep app-data-table.line-table {
 		padding-inline: 0;
 		gap: 0;
 
-		// The theme hides the header in card mode; keep it for the add / quick-create buttons only.
+		// The theme hides the header in card mode; keep it for bulk Disable / Delete when rows are selected.
 		datatable-header.row.header {
 			display: flex !important;
 			width: 100%;
@@ -43,8 +43,13 @@ app-data-table ion-chip ion-label {
 			justify-content: flex-end;
 			border-bottom: 1px solid var(--ion-color-light-shade);
 
-			.cell:not(.col-icon) {
+			.cell:not(.col-icon):not(.col-checkbox) {
 				display: none;
+			}
+
+			.col-checkbox {
+				position: static;
+				margin-right: auto;
 			}
 
 			.col-icon {
@@ -67,13 +72,21 @@ app-data-table ion-chip ion-label {
 
 		.row:not(.header) {
 			position: relative;
-			padding: 8px 48px 8px 35px !important;
+			padding: 8px 72px 8px 40px !important;
 			border-radius: 0;
 			border-bottom: 1px solid var(--ion-color-light-shade);
 
+			.col-checkbox {
+				order: 0;
+				position: absolute;
+				left: 4px;
+				top: 10px;
+				min-width: 0 !important;
+				width: auto;
+			}
+
 			.col-id {
 				order: 1;
-				margin-left: -35px;
 				min-width: 35px !important;
 				max-width: 35px !important;
 				justify-content: center;

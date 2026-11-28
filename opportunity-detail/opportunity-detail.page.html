@@ -529,6 +529,61 @@
 							<p class="info-text info-remark">{{ item.Remark }}</p>
 						</div>
 
+						<!-- Always: Hall information (not buried under Expand) -->
+						<div class="info-section" *ngIf="hallBookings.length || canEditDocuments">
+							<ion-note color="warning" class="hall-attention-banner ion-padding-horizontal" *ngIf="hallBookingNeedsAttention(hallBookings)">
+								{{ 'Review hall bookings: unapproved slots or cascade cancellations may affect this opportunity.' | translate }}
+							</ion-note>
+							<div class="info-section-title">
+								<span class="info-section-heading">
+									<ion-icon name="business-outline"></ion-icon>{{ 'Hall information' | translate }}
+								</span>
+								<button
+									type="button"
+									class="info-section-nav"
+									[attr.title]="'Book hall' | translate"
+									[attr.aria-label]="'Book hall' | translate"
+									*ngIf="canEditDocuments"
+									(click)="openHallBookModal()"
+								>
+									<ion-icon name="add-outline"></ion-icon>
+									<span>{{ 'Book hall' | translate }}</span>
+								</button>
+								<button
+									type="button"
+									class="info-section-nav"
+									[attr.title]="'Choose hall' | translate"
+									[attr.aria-label]="'Choose hall' | translate"
+									(click)="openHallBookingCalendar()"
+								>
+									<ion-icon name="calendar-outline"></ion-icon>
+									<span>{{ 'Choose hall' | translate }}</span>
+								</button>
+							</div>
+							<div class="info-list" *ngFor="let b of hallBookings; trackBy: trackById">
+								<div class="info-row">
+									<span class="info-label">{{ 'Branch' | translate }}</span>
+									<span class="info-value">{{ hallBookingCenterName(b) || '—' }}</span>
+								</div>
+								<div class="info-row">
+									<span class="info-label">{{ 'Hall' | translate }}</span>
+									<span class="info-value">{{ hallBookingDisplayName(b) }}</span>
+								</div>
+								<div class="info-row">
+									<span class="info-label">{{ 'From' | translate }}</span>
+									<span class="info-value">{{ b.DateTimeFrom | date: 'dd/MM/yyyy HH:mm' }}</span>
+								</div>
+								<div class="info-row">
+									<span class="info-label">{{ 'To' | translate }}</span>
+									<span class="info-value">{{ b.DateTimeTo | date: 'dd/MM/yyyy HH:mm' }}</span>
+								</div>
+								<div class="info-row" *ngIf="b.Status">
+									<span class="info-label">{{ 'Status' | translate }}</span>
+									<span class="info-value">{{ b.Status | translate }}</span>
+								</div>
+							</div>
+						</div>
+
 						<!-- Level ≥1: KPI tiles (level 0 peeks with fade on narrow) -->
 						<div class="info-kpis-wrap">
 							<div class="info-kpis">
@@ -570,42 +625,6 @@
 										<div class="info-row">
 											<span class="info-label">{{ 'Predicted closing date' | translate }}</span>
 											<span class="info-value" [class.is-empty]="!item.PredictedClosingDate">{{ item.PredictedClosingDate ? (item.PredictedClosingDate | date: 'dd/MM/yyyy') : '—' }}</span>
-										</div>
-									</div>
-								</div>
-
-								<div class="info-section" *ngIf="hallBookings.length">
-									<div class="info-section-title">
-										<span class="info-section-heading">
-											<ion-icon name="business-outline"></ion-icon>{{ 'Hall information' | translate }}
-										</span>
-										<button
-											type="button"
-											class="info-section-nav"
-											[attr.title]="'Choose hall' | translate"
-											[attr.aria-label]="'Choose hall' | translate"
-											(click)="openHallBookingCalendar()"
-										>
-											<ion-icon name="calendar-outline"></ion-icon>
-											<span>{{ 'Choose hall' | translate }}</span>
-										</button>
-									</div>
-									<div class="info-list" *ngFor="let b of hallBookings; trackBy: trackById" [hidden]="!isActiveHallBooking(b)">
-										<div class="info-row">
-											<span class="info-label">{{ 'Branch' | translate }}</span>
-											<span class="info-value">{{ hallBookingCenterName(b) || '—' }}</span>
-										</div>
-										<div class="info-row">
-											<span class="info-label">{{ 'Hall' | translate }}</span>
-											<span class="info-value">{{ hallBookingDisplayName(b) }}</span>
-										</div>
-										<div class="info-row">
-											<span class="info-label">{{ 'From' | translate }}</span>
-											<span class="info-value">{{ b.DateTimeFrom | date: 'dd/MM/yyyy HH:mm' }}</span>
-										</div>
-										<div class="info-row">
-											<span class="info-label">{{ 'To' | translate }}</span>
-											<span class="info-value">{{ b.DateTimeTo | date: 'dd/MM/yyyy HH:mm' }}</span>
 										</div>
 									</div>
 								</div>
@@ -686,8 +705,13 @@
 							<button type="button" class="doc-row" *ngFor="let q of quotations; trackBy: trackById" (click)="openQuotationModal(q)">
 								<span class="doc-row-main">
 									<strong>{{ q.Name || q.Code || ('#' + q.Id) }}</strong>
-									<small *ngIf="q.Code || q.CreatedDate">{{ q.Code }}<ng-container *ngIf="q.Code && q.CreatedDate"> · </ng-container>{{ q.CreatedDate | date: 'dd/MM/yyyy' }}</small>
+									<small>
+										<span *ngIf="q.Version">v{{ q.Version }}<span *ngIf="q.IsCurrent"> · {{ 'Current' | translate }}</span> · </span>
+										{{ q.Status }}
+										<ng-container *ngIf="q.CreatedDate"> · {{ q.CreatedDate | date: 'dd/MM/yyyy' }}</ng-container>
+									</small>
 								</span>
+								<ion-badge *ngIf="q.Status" color="medium">{{ q.Status }}</ion-badge>
 								<ion-icon name="create-outline" color="medium"></ion-icon>
 							</button>
 							<ion-note class="doc-empty" *ngIf="!quotations.length">{{ 'No quotation yet' | translate }}</ion-note>
@@ -709,6 +733,7 @@
 								<span class="doc-row-main">
 									<strong>{{ c.Name || c.Code || ('#' + c.Id) }}</strong>
 									<small>
+										<ng-container *ngIf="c.Status">{{ c.Status | translate }} · </ng-container>
 										<ng-container *ngIf="c.Code">{{ c.Code }} · </ng-container>{{ (c.Amount || 0) | number: '1.0-0' }}
 										<ng-container *ngIf="c.NumberOfGuests"> · {{ c.NumberOfGuests }} {{ 'Guests' | translate }}</ng-container>
 										<ng-container *ngIf="c.ContractDate"> · {{ c.ContractDate | date: 'dd/MM/yyyy' }}</ng-container>
@@ -726,18 +751,66 @@
 									<ion-icon name="cart-outline" color="warning"></ion-icon>{{ 'Sale orders' | translate }} ({{ saleOrders.length }})
 									<small *ngIf="saleOrders.length">· {{ docTotals.orders | number: '1.0-0' }}</small>
 								</span>
-								<ion-button size="small" fill="clear" [routerLink]="['/sale-order', 0]">
+								<ion-button size="small" fill="clear" (click)="openNewSaleOrder()">
 									<ion-icon [slot]="iconSlot(iconOnlyChrome)" name="add-outline"></ion-icon>
 									<span class="btn-label" *ngIf="!iconOnlyChrome">{{ 'New sale order' | translate }}</span>
 								</ion-button>
 							</div>
-							<a class="doc-row" *ngFor="let o of saleOrders; trackBy: trackById" [routerLink]="['/sale-order', o.Id]">
-								<span class="doc-row-main">
+							<div class="doc-row sale-order-row" *ngFor="let o of saleOrders; trackBy: trackById">
+								<a class="doc-row-main sale-order-link" [routerLink]="['/sale-order', o.Id]">
 									<strong>{{ o.Code || o.Name || ('#' + o.Id) }}</strong>
-									<small>{{ (o.TotalAfterTax || 0) | number: '1.0-0' }}<ng-container *ngIf="o.OrderDate"> · {{ o.OrderDate | date: 'dd/MM/yyyy' }}</ng-container></small>
-								</span>
-								<ion-icon name="open-outline" color="medium"></ion-icon>
-							</a>
+									<small>
+										{{ (o.TotalAfterTax || 0) | number: '1.0-0' }}<ng-container *ngIf="o.OrderDate"> · {{ o.OrderDate | date: 'dd/MM/yyyy' }}</ng-container>
+										<ng-container *ngIf="o.Status"> · {{ o.Status | translate }}</ng-container>
+									</small>
+								</a>
+								<div class="doc-row-actions" *ngIf="o.IDOpportunity == item.Id">
+									<ion-button
+										size="small"
+										fill="outline"
+										color="primary"
+										*ngIf="canShowFinalizeBanquet(o)"
+										[disabled]="busy"
+										(click)="finalizeBanquetFromHub(o); $event.stopPropagation()"
+									>
+										{{ 'Finalize banquet' | translate }}
+									</ion-button>
+									<ion-button
+										size="small"
+										fill="outline"
+										color="secondary"
+										*ngIf="canShowAcceptBanquet(o)"
+										[disabled]="busy"
+										(click)="acceptBanquetFromHub(o); $event.stopPropagation()"
+									>
+										{{ 'Accept banquet' | translate }}
+									</ion-button>
+									<ion-button
+										size="small"
+										fill="outline"
+										color="success"
+										*ngIf="canShowCloseBanquet(o)"
+										[disabled]="busy"
+										(click)="closeBanquetFromHub(o); $event.stopPropagation()"
+									>
+										{{ 'Close banquet order' | translate }}
+									</ion-button>
+									<ion-button size="small" fill="clear" color="medium" *ngIf="canShowCloseBanquet(o)" [routerLink]="['/sale-order/close-order', o.Id]" (click)="$event.stopPropagation()">
+										{{ 'Close order' | translate }}
+									</ion-button>
+									<ion-button
+										size="small"
+										fill="solid"
+										color="tertiary"
+										*ngIf="canShowCreateARFromBanquet(o)"
+										[disabled]="busy"
+										(click)="createARFromBanquet(o); $event.stopPropagation()"
+									>
+										{{ 'Create AR from banquet' | translate }}
+									</ion-button>
+								</div>
+								<ion-icon name="open-outline" color="medium" class="sale-order-chevron" *ngIf="o.IDOpportunity != item.Id"></ion-icon>
+							</div>
 							<ion-note class="doc-empty" *ngIf="!saleOrders.length">{{ 'No sale order yet' | translate }}</ion-note>
 						</div>
 
@@ -749,13 +822,45 @@
 									<small *ngIf="payments.length">· {{ docTotals.payments | number: '1.0-0' }}</small>
 								</span>
 							</div>
-							<a class="doc-row" *ngFor="let p of payments; trackBy: trackById" [routerLink]="['/incoming-payment', p.IDIncomingPayment || p.Id]">
-								<span class="doc-row-main">
+							<div class="payment-due-strip" *ngIf="contractPaymentDues.length">
+								<div class="payment-due-block" *ngFor="let block of contractPaymentDues; trackBy: trackById">
+									<small class="payment-due-contract">{{ block.contractLabel }}</small>
+									<div class="payment-due-chips">
+										<ion-chip
+											class="payment-due-chip"
+											*ngFor="let cl of block.clauses; trackBy: trackById"
+											[color]="paymentDueChipColor(cl.PaymentStatus)"
+											[disabled]="true"
+										>
+											<ion-label class="ion-text-wrap">
+												{{ cl.Name || cl.ClauseNo }}
+												<span *ngIf="cl.Percent != null"> · {{ cl.Percent }}%</span>
+												<span *ngIf="cl.PaymentStatus"> · {{ cl.PaymentStatus | translate }}</span>
+											</ion-label>
+										</ion-chip>
+									</div>
+								</div>
+							</div>
+							<div class="doc-row" *ngFor="let p of payments; trackBy: trackById">
+								<a class="doc-row-main" [routerLink]="['/incoming-payment', p.IDIncomingPayment || p.Id]">
 									<strong>{{ p.Code || p.Name || ('#' + p.Id) }}</strong>
 									<small>{{ (p.Amount || 0) | number: '1.0-0' }} · {{ p.CreatedDate | date: 'dd/MM/yyyy' }}</small>
-								</span>
-								<ion-icon name="open-outline" color="medium"></ion-icon>
-							</a>
+								</a>
+								<div class="doc-row-actions">
+									<ion-button
+										*ngIf="canAllocatePayment(p)"
+										size="small"
+										fill="outline"
+										color="success"
+										(click)="openAllocatePaymentModal(p, $event)"
+									>
+										{{ 'Allocate' | translate }}
+									</ion-button>
+									<a [routerLink]="['/incoming-payment', p.IDIncomingPayment || p.Id]" (click)="$event.stopPropagation()">
+										<ion-icon name="open-outline" color="medium"></ion-icon>
+									</a>
+								</div>
+							</div>
 							<a class="doc-row" *ngFor="let inv of invoices; trackBy: trackById" [routerLink]="['/ar-invoice', inv.Id]">
 								<span class="doc-row-main">
 									<strong>{{ inv.InvoiceNo || inv.Code || inv.Name || ('#' + inv.Id) }}</strong>

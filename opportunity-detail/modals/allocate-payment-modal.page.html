@@ -1,0 +1,60 @@
+<ion-header [translucent]="true" collapse="fade">
+	<ion-toolbar>
+		<ion-title>{{ 'Allocate to clauses' | translate }}</ion-title>
+		<ion-buttons slot="primary">
+			<ion-button title="{{ 'Close' | translate }}" color="secondary" (click)="closeModal()">
+				<ion-icon slot="icon-only" name="close"></ion-icon>
+			</ion-button>
+		</ion-buttons>
+	</ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true" appScrollbarTheme class="ion-padding">
+	<p>
+		<strong>{{ paymentLabel }}</strong>
+		<span *ngIf="paymentAmount"> · {{ paymentAmount | number: '1.0-0' }}</span>
+	</p>
+
+	<ion-item lines="full">
+		<ion-select
+			label="{{ 'Contract' | translate }}"
+			[interfaceOptions]="{ header: ('Contract' | translate) }"
+			[value]="selectedContractId"
+			(ionChange)="onContractChange($event.detail.value)"
+			[disabled]="busy"
+		>
+			<ion-select-option *ngFor="let c of signedContracts" [value]="c.Id">{{ c.Name || c.Code || ('#' + c.Id) }}</ion-select-option>
+		</ion-select>
+	</ion-item>
+
+	<ion-spinner *ngIf="clauseLoading"></ion-spinner>
+	<ion-note *ngIf="!clauseLoading && selectedContractId && !clauseTerms.length">{{ 'No payment term on this contract yet' | translate }}</ion-note>
+
+	<ion-list *ngIf="clauseTerms.length">
+		<ion-item *ngFor="let cl of clauseTerms">
+			<ion-label class="ion-text-wrap">
+				{{ cl.Name || cl.ClauseNo || ('#' + cl.Id) }}
+				<p *ngIf="cl.Percent != null">{{ cl.Percent }}% · {{ cl.PaymentStatus || '—' }}</p>
+			</ion-label>
+			<ion-input
+				slot="end"
+				type="number"
+				inputmode="decimal"
+				placeholder="{{ 'Amount' | translate }}"
+				[(ngModel)]="amountByClauseId[cl.Id]"
+				[disabled]="busy"
+			></ion-input>
+		</ion-item>
+	</ion-list>
+</ion-content>
+
+<ion-footer [translucent]="true" collapse="fade">
+	<ion-toolbar>
+		<div slot="end">
+			<ion-button fill="outline" color="warning" (click)="closeModal()">{{ 'Cancel' | translate }}</ion-button>
+			<ion-button [strong]="true" (click)="submitAllocate()" [disabled]="busy || !selectedContractId || !incomingPaymentId || clauseLoading">
+				{{ 'Allocate payment' | translate }}
+			</ion-button>
+		</div>
+	</ion-toolbar>
+</ion-footer>

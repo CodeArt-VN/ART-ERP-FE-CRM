@@ -8,6 +8,7 @@ import {
 	buildTimeSlots,
 	collectGroupResources,
 	dayCountInclusive,
+	floorSortKey,
 	formatHallCount,
 	groupSlotSubtotalEvents,
 	hallCalendarSlotUnit,
@@ -18,31 +19,85 @@ import {
 } from './hall-booking-calendar.util';
 
 describe('hall-booking-calendar.util', () => {
-	const getCss = (n: string) => (n.includes('danger') ? '#eb445a' : n.includes('warning') ? '#ffc409' : n.includes('dark') ? '#111' : '#ccc');
+	const theme: Record<string, string> = {
+		'--ion-color-warning': 'var-warning',
+		'--ion-color-warning-contrast': 'var-warning-contrast',
+		'--ion-color-success': 'var-success',
+		'--ion-color-success-contrast': 'var-success-contrast',
+		'--ion-color-danger': 'var-danger',
+		'--ion-color-danger-contrast': 'var-danger-contrast',
+		'--ion-color-medium': 'var-medium',
+		'--ion-color-medium-contrast': 'var-medium-contrast',
+		'--ion-color-dark': 'var-dark',
+	};
+	const getCss = (n: string) => theme[n] || '';
+	const statusList = [
+		{ Code: 'Hold', Name: 'Hold', Color: 'warning' },
+		{ Code: 'Confirmed', Name: 'Confirmed', Color: 'success' },
+		{ Code: 'Canceled', Name: 'Canceled', Color: 'medium' },
+	];
 
-	it('bookingToEvent maps resource and colors; hall-with-lines → hall:{id}', () => {
+	it('bookingToEvent maps resource and theme color class; hall-with-lines → hall:{id}', () => {
 		const e = bookingToEvent(
 			{ Id: 9, IDHall: 3, Status: 'Hold', OpportunityName: 'Opp A', DateTimeFrom: '2026-12-01T11:00:00', DateTimeTo: '2026-12-01T15:00:00' },
-			getCss
+			getCss,
+			undefined,
+			statusList
 		);
 		expect(e.resourceId).toBe('3');
-		expect(e.title).toBe('Opp A');
-		expect(e.backgroundColor).toBe('#ffc409');
+		expect(e.title).toBe('11-15h Opp A');
+		expect(e.classNames).toContain('hall-event--warning');
+		expect(e.backgroundColor).toBe('var-warning');
+		expect(e.classNames || []).not.toContain('hall-event-cancelled');
 		expect(bookingResourceId({ IDHall: 2 }, new Set([2]))).toBe('hall:2');
 		expect(hallIdsWithLinesFrom([{ Id: 2 }, { Id: 3 }], [{ Id: 21, IDParent: 2 }]).has(2)).toBe(true);
 	});
 
-	it('applyHallEventFocus marks matching booking / opportunity', () => {
+	it('bookingToEvent Canceled uses medium token + cancelled class only', () => {
+		const e = bookingToEvent(
+			{ Id: 1, IDHall: 3, Status: 'Canceled', OpportunityName: 'X', DateTimeFrom: '2026-12-01T11:00:00', DateTimeTo: '2026-12-01T15:00:00' },
+			getCss,
+			undefined,
+			statusList
+		);
+		expect(e.classNames).toContain('hall-event--medium');
+		expect(e.classNames).toContain('hall-event-cancelled');
+		expect(e.backgroundColor).toBe('var-medium');
+	});
+
+	it('bookingToEvent Confirmed uses success (locked hall)', () => {
+		const e = bookingToEvent(
+			{ Id: 2, IDHall: 3, Status: 'Confirmed', OpportunityName: 'Y', DateTimeFrom: '2026-12-01T11:00:00', DateTimeTo: '2026-12-01T15:00:00' },
+			getCss,
+			undefined,
+			statusList
+		);
+		expect(e.classNames).toContain('hall-event--success');
+		expect(e.classNames || []).not.toContain('hall-event-cancelled');
+	});
+
+	it('applyHallEventFocus marks matching booking / opportunity and optional blink', () => {
 		const base = [
-			bookingToEvent({ Id: 1, IDHall: 3, IDOpportunity: 10, Status: 'Hold', DateTimeFrom: '2027-01-23T17:00:00', DateTimeTo: '2027-01-23T21:00:00' }, getCss),
-			bookingToEvent({ Id: 2, IDHall: 4, IDOpportunity: 11, Status: 'Confirmed', DateTimeFrom: '2027-01-23T17:00:00', DateTimeTo: '2027-01-23T21:00:00' }, getCss),
+			bookingToEvent({ Id: 1, IDHall: 3, IDOpportunity: 10, Status: 'Hold', DateTimeFrom: '2027-01-23T17:00:00', DateTimeTo: '2027-01-23T21:00:00' }, getCss, undefined, statusList),
+			bookingToEvent({ Id: 2, IDHall: 4, IDOpportunity: 11, Status: 'Confirmed', DateTimeFrom: '2027-01-23T17:00:00', DateTimeTo: '2027-01-23T21:00:00' }, getCss, undefined, statusList),
+			bookingToEvent({ Id: 3, IDHall: 5, IDOpportunity: 10, Status: 'Confirmed', DateTimeFrom: '2027-01-24T17:00:00', DateTimeTo: '2027-01-24T21:00:00' }, getCss, undefined, statusList),
 		];
-		const byId = applyHallEventFocus(base, { bookingId: 2 });
+		const byId = applyHallEventFocus(base, { bookingId: 2, blink: true });
 		expect(byId[0].classNames || []).not.toContain('hall-event-focus');
 		expect(byId[1].classNames).toContain('hall-event-focus');
+		expect(byId[1].classNames).toContain('blink');
 		const byOpp = applyHallEventFocus(base, { opportunityId: 10 });
 		expect(byOpp[0].classNames).toContain('hall-event-focus');
+		expect(byOpp[0].classNames || []).not.toContain('blink');
 		expect(byOpp[1].classNames || []).not.toContain('hall-event-focus');
+		expect(byOpp[2].classNames).toContain('hall-event-focus');
+		// From opp + booking: focus ALL opp events; blink only the deep-linked booking.
+		const fromOpp = applyHallEventFocus(base, { bookingId: 1, opportunityId: 10, blink: true });
+		expect(fromOpp[0].classNames).toContain('hall-event-focus');
+		expect(fromOpp[0].classNames).toContain('blink');
+		expect(fromOpp[2].classNames).toContain('hall-event-focus');
+		expect(fromOpp[2].classNames || []).not.toContain('blink');
+		expect(fromOpp[1].classNames || []).not.toContain('hall-event-focus');
 	});
 
 	it('formatHallCount hides zero', () => {
@@ -55,6 +110,27 @@ describe('hall-booking-calendar.util', () => {
 		expect(hallCalendarSlotUnit('resourceTimelineDay')).toBe('hour');
 		expect(hallCalendarSlotUnit('resourceTimelineWeek')).toBe('day');
 		expect(hallCalendarSlotUnit('resourceTimelineMonth')).toBe('day');
+	});
+
+	it('floorSortKey treats G as ground (0) before numbered floors', () => {
+		expect(['2', 'G', '1'].sort((a, b) => floorSortKey(a).localeCompare(floorSortKey(b)))).toEqual(['G', '1', '2']);
+	});
+
+	it('buildHallResourceTree keeps opts.branches order (Adora before Le Dong), not Name sort', () => {
+		const tree = buildHallResourceTree({
+			branches: [
+				{ Id: 25, Name: 'The ADORA Legend' },
+				{ Id: 26, Name: 'Le DONG PHUONG Lũy Bán Bích' },
+			],
+			halls: [
+				{ Id: 10, IDBranch: 26, Name: 'Hall L', Floor: '1' },
+				{ Id: 11, IDBranch: 25, Name: 'Hall A', Floor: '1' },
+			],
+			bookings: [],
+		});
+		expect(tree.map((b) => b.IDBranch)).toEqual([25, 26]);
+		expect(tree.map((b) => b.Name)).toEqual(['The ADORA Legend', 'Le DONG PHUONG Lũy Bán Bích']);
+		expect(tree.map((b) => b.order)).toEqual([0, 1]);
 	});
 
 	it('buildHallResourceTree nests; left Subtotal only on leaf halls/lines when > 0', () => {

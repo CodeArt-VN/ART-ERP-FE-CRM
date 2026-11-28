@@ -177,6 +177,11 @@ export function newLine(hall: { Id: number; Code?: string; IDBranch: number }, e
 	return { Id: 0, IDParent: hall.Id, IDBranch: hall.IDBranch, HallType: 'Line', LineNo: k, Code: lineCode(code, k), Name: `Line ${k}`, Sort: k };
 }
 
+/** Active (not disabled) rows among a selection — used for bulk Disable. */
+export function activeSelectedLines<T extends { IsDisabled?: boolean }>(selected: T[] | null | undefined): T[] {
+	return (selected || []).filter((r) => r && !r.IsDisabled);
+}
+
 /** Strip UI-only fields (leading `_`) and convert numbers before a row is sent to the API. */
 export function toLinePayload(row: any): any {
 	const body: any = {};

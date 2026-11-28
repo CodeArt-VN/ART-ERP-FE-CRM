@@ -1,5 +1,16 @@
 /** Pure helpers for hall availability / booking UI. No Angular, no HTTP. */
 
+import { lib } from 'src/app/services/static/global-functions';
+
+/** Parent Code in SYS_Status — Hold / Submitted / Unapproved / Confirmed / Canceled. */
+export const HALL_BOOKING_STATUS_PARENT = 'HallBookingStatus';
+
+/** Bookable (non-terminal) statuses editable in the book modal. */
+export const HALL_BOOKING_EDITABLE_STATUSES = ['Hold', 'Submitted', 'Unapproved', 'Confirmed'] as const;
+
+/** Terminal + legacy spellings treated as read-only / strikethrough. */
+export const HALL_BOOKING_TERMINAL_STATUSES = ['Canceled', 'Cancelled', 'Expired', 'Released'] as const;
+
 export function pad2(n: number): string {
 	return n < 10 ? `0${n}` : String(n);
 }
@@ -7,17 +18,60 @@ export function pad2(n: number): string {
 /** Local datetime-local input value (yyyy-MM-ddTHH:mm). */
 export function toDateTimeLocalValue(d: Date | string | null | undefined): string {
 	if (!d) return '';
-	const x = d instanceof Date ? d : new Date(d);
-	if (Number.isNaN(x.getTime())) return '';
+	const x = d instanceof Date ? d : parseDateTimeLocal(d);
+	if (!x || Number.isNaN(x.getTime())) return '';
 	return `${x.getFullYear()}-${pad2(x.getMonth() + 1)}-${pad2(x.getDate())}T${pad2(x.getHours())}:${pad2(x.getMinutes())}`;
 }
 
-/** Parse datetime-local / ISO string to Date; null when invalid. */
+/**
+ * Parse datetime-local / ISO / Date → Date (local wall clock for `yyyy-MM-dd[T ]HH:mm`).
+ * Prefer explicit local match so Safari / Chromium do not treat bare `T` as UTC.
+ */
 export function parseDateTimeLocal(v: string | Date | null | undefined): Date | null {
-	if (!v) return null;
+	if (v == null || v === '') return null;
 	if (v instanceof Date) return Number.isNaN(v.getTime()) ? null : v;
-	const x = new Date(v);
+	const s = String(v).trim();
+	if (!s) return null;
+	const local = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?)?$/);
+	if (local) {
+		const y = Number(local[1]);
+		const mo = Number(local[2]) - 1;
+		const d = Number(local[3]);
+		const h = local[4] != null ? Number(local[4]) : 0;
+		const mi = local[5] != null ? Number(local[5]) : 0;
+		const sec = local[6] != null ? Number(local[6]) : 0;
+		const x = new Date(y, mo, d, h, mi, sec, 0);
+		return Number.isNaN(x.getTime()) ? null : x;
+	}
+	const x = new Date(s);
 	return Number.isNaN(x.getTime()) ? null : x;
+}
+
+/** `11:30` when minutes > 0; bare hour when mm=0 (range joins as `11-15h`). */
+function formatBookingClock(d: Date, opts?: { withHSuffix?: boolean }): string {
+	const h = d.getHours();
+	const m = d.getMinutes();
+	if (m !== 0) return `${pad2(h)}:${pad2(m)}`;
+	return opts?.withHSuffix ? `${h}h` : String(h);
+}
+
+/** Calendar + ledger: `11-15h Opp` when both on the hour, else `11:30-15:15 Opp`. */
+export function formatBookingEventLabel(booking: any): string {
+	const name = String(booking?.OpportunityName || booking?.Name || booking?.Status || '').trim();
+	const from = parseDateTimeLocal(booking?.DateTimeFrom);
+	const to = parseDateTimeLocal(booking?.DateTimeTo);
+	if (from && to) {
+		const bothOnHour = from.getMinutes() === 0 && to.getMinutes() === 0;
+		const range = bothOnHour
+			? `${formatBookingClock(from)}-${formatBookingClock(to, { withHSuffix: true })}`
+			: `${formatBookingClock(from)}-${formatBookingClock(to)}`;
+		return name ? `${range} ${name}` : range;
+	}
+	if (from) {
+		const start = formatBookingClock(from, { withHSuffix: from.getMinutes() === 0 });
+		return name ? `${start} ${name}` : start;
+	}
+	return name;
 }
 
 /** Default search window: today 11:00–15:00 (lunch block). */
@@ -32,19 +86,41 @@ export function defaultHoldUntil(now = new Date(), hours = 72): Date {
 	return new Date(now.getTime() + hours * 3600 * 1000);
 }
 
-export function bookingStatusColor(status: string): string {
-	switch (String(status || '')) {
-		case 'Confirmed':
-			return 'success';
-		case 'Hold':
-			return 'warning';
-		case 'Cancelled':
-		case 'Expired':
-		case 'Released':
-			return 'medium';
-		default:
-			return 'medium';
-	}
+/**
+ * Ionic color token from SYS_Status children (env.getStatus('HallBookingStatus')).
+ * Color is stored on the status row — do not hardcode palette here.
+ */
+export function bookingStatusColor(status: string, statusList: any[] = []): string {
+	const canonical = canonicalizeHallBookingStatus(status);
+	const row = lib.findStatusInList(statusList, canonical) || lib.findStatusInList(statusList, status);
+	const token = String(row?.Color || row?.BadgeColor || '').trim();
+	return token || 'medium';
+}
+
+/** Map legacy Cancelled/Expired/Released → Canceled. */
+export function canonicalizeHallBookingStatus(status: string | null | undefined): string {
+	const s = String(status || '').trim();
+	if (!s) return 'Hold';
+	if (['Cancelled', 'Expired', 'Released', 'CANCELED', 'Cancel'].includes(s)) return 'Canceled';
+	return s;
+}
+
+/** Strikethrough only Canceled (and legacy Cancelled/Expired/Released). */
+export function isHallBookingCanceled(status: string): boolean {
+	return canonicalizeHallBookingStatus(status) === 'Canceled';
+}
+
+/** @deprecated Use isHallBookingCanceled — kept for older imports. */
+export function isHallBookingCancelled(status: string): boolean {
+	return isHallBookingCanceled(status);
+}
+
+/**
+ * Popup Status value — normalize legacy terminal → Canceled.
+ * Do NOT coerce non-Confirmed → Hold.
+ */
+export function bookModalStatusValue(status: string | null | undefined): string {
+	return canonicalizeHallBookingStatus(status);
 }
 
 /** Map ?view= query to FullCalendar resourceTimeline view id. */
@@ -54,6 +130,48 @@ export function hallBookingViewFromQuery(view: string | null | undefined): strin
 	if (v === 'day') return 'resourceTimelineDay';
 	if (v === 'month') return 'resourceTimelineMonth';
 	return null;
+}
+
+/** Parse ?date=yyyy-MM-dd (or datetime-local) for deep-link window — before loadData. */
+export function parseHallBookingDeepLinkDate(dateStr: string | null | undefined): Date | null {
+	const s = String(dateStr || '').trim();
+	if (!s) return null;
+	const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+	if (m) {
+		const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+		return Number.isNaN(d.getTime()) ? null : d;
+	}
+	return parseDateTimeLocal(s);
+}
+
+/** Parse ?booking=&idOpportunity= focus ids — apply after data paint (loadedData). */
+export function parseHallBookingDeepLinkFocus(qp: { get: (name: string) => string | null }): {
+	bookingId: number | null;
+	opportunityId: number | null;
+} {
+	const bid = Number(qp?.get?.('booking'));
+	const oid = Number(qp?.get?.('idOpportunity') || qp?.get?.('IDOpportunity'));
+	return {
+		bookingId: Number.isFinite(bid) && bid > 0 ? bid : null,
+		opportunityId: Number.isFinite(oid) && oid > 0 ? oid : null,
+	};
+}
+
+/** Delta to scroll a parent so `el` sits in the center of the parent's viewport. */
+export function scrollDeltaToCenter(
+	el: { left: number; top: number; width: number; height: number },
+	parent: { left: number; top: number; width: number; height: number }
+): { x: number; y: number } {
+	return {
+		x: el.left + el.width / 2 - (parent.left + parent.width / 2),
+		y: el.top + el.height / 2 - (parent.top + parent.height / 2),
+	};
+}
+
+/** Prefer a laid-out focus chip (skip `[hidden]` / zero-size calendar↔ledger siblings). */
+export function pickVisibleFocusElement(nodes: ArrayLike<Element> | null | undefined): HTMLElement | null {
+	const list = Array.from(nodes || []) as HTMLElement[];
+	return list.find((el) => el.getClientRects?.().length > 0) || null;
 }
 
 export function availabilityColor(isAvailable: boolean): string {
@@ -76,14 +194,612 @@ export function bookFormErrors(row: {
 	const to = parseDateTimeLocal(row.DateTimeTo);
 	if (!from || !to) errs.push('From and to date/time are required');
 	else if (!(to > from)) errs.push('End time must be after start time');
-	const status = String(row.Status || 'Hold');
-	if (status !== 'Hold' && status !== 'Confirmed') errs.push('Status must be Hold or Confirmed');
+	const status = canonicalizeHallBookingStatus(row.Status || 'Hold');
+	if (!(HALL_BOOKING_EDITABLE_STATUSES as readonly string[]).includes(status)) {
+		errs.push('Status must be Hold, Submitted, Unapproved, or Confirmed');
+	}
 	if (status === 'Hold') {
 		const hold = parseDateTimeLocal(row.HoldExpiredAt);
 		if (!hold) errs.push('Hold until is required');
 		else if (hold <= new Date()) errs.push('Hold until must be in the future');
 	}
 	return errs;
+}
+
+/**
+ * One event slot in the opp book form.
+ * DateTimeFrom/To are full local datetimes; Tables/Guests/Remark/Status belong to the event
+ * and are copied to each hall detail on save.
+ */
+export type HallEventSlotInput = {
+	dateTimeFrom?: string;
+	dateTimeTo?: string;
+	hallIds?: any[];
+	tables?: number | null;
+	guests?: number | null;
+	remark?: string | null;
+	status?: string;
+	holdExpiredAt?: string | null;
+	/** Existing detail Ids keyed by hall Id (edit cluster). */
+	hallBookingIds?: Record<string, number>;
+	/** @deprecated use dateTimeFrom/dateTimeTo */
+	dateKey?: string;
+	timeFrom?: string;
+	timeTo?: string;
+};
+
+/** @deprecated Use HallEventSlotInput */
+export type HallDaySlotInput = HallEventSlotInput;
+
+/** Shared group code for multi hall-day rows — backend only, never shown in UI. */
+export function newBookingGroupCode(opportunityId: number, now: Date = new Date()): string {
+	const id = Number(opportunityId) || 0;
+	const stamp =
+		`${now.getFullYear()}${pad2(now.getMonth() + 1)}${pad2(now.getDate())}` +
+		`${pad2(now.getHours())}${pad2(now.getMinutes())}${pad2(now.getSeconds())}`;
+	return `OPP-${id}-${stamp}`;
+}
+
+/** Resolve slot start/end as Date (prefers full datetime; falls back to dateKey+time). */
+export function eventSlotDateTimeRange(s: HallEventSlotInput | null | undefined): { from: Date; to: Date } | null {
+	if (!s) return null;
+	const fromDirect = parseDateTimeLocal(s.dateTimeFrom);
+	const toDirect = parseDateTimeLocal(s.dateTimeTo);
+	// Return both sides even when to <= from so callers can distinguish missing vs inverted.
+	if (fromDirect && toDirect) return { from: fromDirect, to: toDirect };
+	if (s.dateKey || s.timeFrom || s.timeTo) {
+		return daySlotDateTimeRange(s.dateKey, s.timeFrom || timeHmFromDateTimeLocal(s.dateTimeFrom), s.timeTo || timeHmFromDateTimeLocal(s.dateTimeTo));
+	}
+	return null;
+}
+
+/**
+ * When From moves and To would be ≤ From, keep previous duration (fallback 4h).
+ * Used after user edits one datetime field so save does not look like “missing date”.
+ */
+export function adjustEventSlotToAfterFrom(
+	fromValue: string | Date | null | undefined,
+	toValue: string | Date | null | undefined,
+	prevFromValue?: string | Date | null,
+	defaultHours = 4
+): string {
+	const from = parseDateTimeLocal(fromValue);
+	if (!from) return toDateTimeLocalValue(toValue) || '';
+	const to = parseDateTimeLocal(toValue);
+	const prevFrom = parseDateTimeLocal(prevFromValue);
+	if (to && to > from) return toDateTimeLocalValue(to);
+	let durationMs = defaultHours * 3600 * 1000;
+	if (to && prevFrom && to > prevFrom) durationMs = to.getTime() - prevFrom.getTime();
+	return toDateTimeLocalValue(new Date(from.getTime() + durationMs));
+}
+
+/** Group key for merging detail rows that share the same event attributes. */
+export function hallEventSlotGroupKey(slot: {
+	dateTimeFrom?: string;
+	dateTimeTo?: string;
+	status?: string;
+	tables?: number | null;
+	guests?: number | null;
+	remark?: string | null;
+	holdExpiredAt?: string | null;
+}): string {
+	return [
+		String(slot.dateTimeFrom || '').trim(),
+		String(slot.dateTimeTo || '').trim(),
+		canonicalizeHallBookingStatus(slot.status || 'Hold'),
+		slot.tables == null || slot.tables === ('' as any) ? '' : String(Number(slot.tables)),
+		slot.guests == null || slot.guests === ('' as any) ? '' : String(Number(slot.guests)),
+		String(slot.remark || '').trim(),
+		String(slot.holdExpiredAt || '').trim(),
+	].join('|');
+}
+
+/**
+ * Collapse opportunity detail rows → event slots (same datetime + status + counts + remark → one event, multi halls).
+ * Skips canceled / terminal rows.
+ */
+export function groupOppBookingsIntoEventSlots(bookings: any[]): HallEventSlotInput[] {
+	const map = new Map<string, HallEventSlotInput>();
+	const order: string[] = [];
+	const now = new Date();
+	(bookings || []).forEach((b) => {
+		if (isHallBookingCanceled(b?.Status)) return;
+		const status = bookModalStatusValue(b?.Status);
+		if (status === 'Hold' && b?.HoldExpiredAt) {
+			const exp = parseDateTimeLocal(b.HoldExpiredAt);
+			if (exp && exp.getTime() <= now.getTime()) return;
+		}
+		let dateTimeFrom = toDateTimeLocalValue(b?.DateTimeFrom) || toDateTimeLocalValue(b?.EventDate);
+		let dateTimeTo = toDateTimeLocalValue(b?.DateTimeTo) || '';
+		if (dateTimeFrom && (!dateTimeTo || !(parseDateTimeLocal(dateTimeTo)! > parseDateTimeLocal(dateTimeFrom)!))) {
+			dateTimeTo = adjustEventSlotToAfterFrom(dateTimeFrom, dateTimeTo, dateTimeFrom);
+		}
+		const tables = b?.Tables == null || b?.Tables === '' ? null : Number(b.Tables);
+		const guests = b?.Guests == null || b?.Guests === '' ? null : Number(b.Guests);
+		const remark = b?.Remark || '';
+		const holdExpiredAt = status === 'Hold' ? toDateTimeLocalValue(b?.HoldExpiredAt) : '';
+		const key = hallEventSlotGroupKey({ dateTimeFrom, dateTimeTo, status, tables, guests, remark, holdExpiredAt });
+		let slot = map.get(key);
+		if (!slot) {
+			slot = {
+				dateTimeFrom,
+				dateTimeTo,
+				hallIds: [],
+				tables: Number.isFinite(tables as number) ? tables : null,
+				guests: Number.isFinite(guests as number) ? guests : null,
+				remark,
+				status,
+				holdExpiredAt,
+				hallBookingIds: {},
+			};
+			map.set(key, slot);
+			order.push(key);
+		}
+		const hallId = Number(b?.IDHall);
+		if (Number.isFinite(hallId) && hallId > 0 && !(slot.hallIds || []).includes(hallId)) {
+			slot.hallIds = [...(slot.hallIds || []), hallId];
+		}
+		const bookingId = Number(b?.Id);
+		if (Number.isFinite(hallId) && hallId > 0 && Number.isFinite(bookingId) && bookingId > 0) {
+			slot.hallBookingIds = { ...(slot.hallBookingIds || {}), [String(hallId)]: bookingId };
+		}
+	});
+	return order
+		.map((k) => map.get(k)!)
+		.sort((a, b) => String(a.dateTimeFrom || '').localeCompare(String(b.dateTimeFrom || '')));
+}
+
+/** Parse `HH:mm` / `H:mm` / datetime-local time tail → { h, m }. */
+export function parseTimeHm(value: string | null | undefined): { h: number; m: number } | null {
+	const s = String(value || '').trim();
+	const m = s.match(/(?:T|^|\s)(\d{1,2}):(\d{2})(?:\D|$)/);
+	if (!m) return null;
+	const h = Number(m[1]);
+	const min = Number(m[2]);
+	if (!Number.isFinite(h) || !Number.isFinite(min) || h < 0 || h > 23 || min < 0 || min > 59) return null;
+	return { h, m: min };
+}
+
+/** Local Date at dateKey (yyyy-MM-dd) + timeHm. */
+export function combineDateAndTime(dateKey: string | null | undefined, timeHm: string | null | undefined): Date | null {
+	const key = String(dateKey || '').trim();
+	const dm = key.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+	const tm = parseTimeHm(timeHm);
+	if (!dm || !tm) return null;
+	const d = new Date(Number(dm[1]), Number(dm[2]) - 1, Number(dm[3]), tm.h, tm.m, 0, 0);
+	return Number.isNaN(d.getTime()) ? null : d;
+}
+
+/** Same-day window; if to ≤ from treat as overnight (+1 day). */
+export function daySlotDateTimeRange(
+	dateKey: string | null | undefined,
+	timeFrom: string | null | undefined,
+	timeTo: string | null | undefined
+): { from: Date; to: Date } | null {
+	const from = combineDateAndTime(dateKey, timeFrom);
+	let to = combineDateAndTime(dateKey, timeTo);
+	if (!from || !to) return null;
+	if (!(to > from)) {
+		to = new Date(to.getTime());
+		to.setDate(to.getDate() + 1);
+	}
+	if (!(to > from)) return null;
+	return { from, to };
+}
+
+/** Validate opp event-slot form; English translate keys. */
+export function multiHallDayBookFormErrors(row: {
+	IDOpportunity?: any;
+	Status?: string;
+	HoldExpiredAt?: any;
+	slots?: HallEventSlotInput[];
+}): string[] {
+	const errs: string[] = [];
+	if (!row.IDOpportunity) errs.push('Opportunity is required');
+	const slots = row.slots || [];
+	if (!slots.length) errs.push('Add at least one schedule');
+	slots.forEach((s, i) => {
+		const n = i + 1;
+		const status = canonicalizeHallBookingStatus(s?.status || row.Status || 'Hold');
+		const from = parseDateTimeLocal(s?.dateTimeFrom);
+		const to = parseDateTimeLocal(s?.dateTimeTo);
+		if (!from || !to) errs.push(`Schedule ${n}: from and to date/time are required`);
+		else if (!(to > from)) errs.push(`Schedule ${n}: end must be after start`);
+		if (!(HALL_BOOKING_EDITABLE_STATUSES as readonly string[]).includes(status)) {
+			errs.push(`Schedule ${n}: status must be Hold, Submitted, Unapproved, or Confirmed`);
+		}
+		if (status === 'Hold') {
+			const hold = parseDateTimeLocal(s?.holdExpiredAt ?? row.HoldExpiredAt);
+			if (!hold) errs.push(`Schedule ${n}: hold until is required`);
+			else if (hold <= new Date()) errs.push(`Schedule ${n}: hold until must be in the future`);
+		}
+		const ids = (s?.hallIds || []).map(Number).filter((id) => Number.isFinite(id) && id > 0);
+		if (!ids.length) errs.push(`Schedule ${n}: select at least one hall`);
+	});
+	return errs;
+}
+
+function slotNullableInt(v: any): number | null {
+	if (v === '' || v == null) return null;
+	const n = Number(v);
+	return Number.isFinite(n) ? n : null;
+}
+
+function buildEventBookBodyBase(
+	opp: number,
+	groupCode: string,
+	s: HallEventSlotInput,
+	fallback?: { Status?: string; HoldExpiredAt?: string | null; Tables?: number | null; Guests?: number | null; Remark?: string | null }
+): any | null {
+	const range = eventSlotDateTimeRange(s);
+	if (!range || !(range.to > range.from)) return null;
+	const status = canonicalizeHallBookingStatus(s.status || fallback?.Status || 'Hold');
+	const tables = slotNullableInt(s.tables != null ? s.tables : fallback?.Tables);
+	const guests = slotNullableInt(s.guests != null ? s.guests : fallback?.Guests);
+	const remark = (s.remark != null ? s.remark : fallback?.Remark) || null;
+	const body: any = {
+		IDOpportunity: opp,
+		DateTimeFrom: range.from.toISOString(),
+		DateTimeTo: range.to.toISOString(),
+		Status: status,
+		Tables: tables,
+		Guests: guests,
+		Remark: remark ? String(remark) : null,
+		BookingGroupCode: groupCode,
+	};
+	if (status === 'Hold') {
+		const hold = parseDateTimeLocal(s.holdExpiredAt ?? fallback?.HoldExpiredAt);
+		if (hold) body.HoldExpiredAt = hold.toISOString();
+	}
+	return body;
+}
+
+/**
+ * Explode opp event slots → Book bodies.
+ * Existing hall→Id map → one update body per hall; new halls share one insert body (IDHalls).
+ */
+export function explodeHallDayBookBodies(opts: {
+	IDOpportunity: number;
+	/** @deprecated header fields — used only as fallback when slot omits them */
+	Status?: string;
+	HoldExpiredAt?: string | null;
+	Tables?: number | null;
+	Guests?: number | null;
+	Remark?: string | null;
+	TimeFrom?: string;
+	TimeTo?: string;
+	slots: HallEventSlotInput[];
+	BookingGroupCode: string;
+}): any[] {
+	const opp = Number(opts.IDOpportunity);
+	const bodies: any[] = [];
+	(opts.slots || []).forEach((s) => {
+		const hallIds = [...new Set((s.hallIds || []).map(Number).filter((id) => Number.isFinite(id) && id > 0))];
+		const base = buildEventBookBodyBase(opp, opts.BookingGroupCode, s, opts);
+		if (!hallIds.length || !base) return;
+		const idMap = s.hallBookingIds || {};
+		const insertHalls: number[] = [];
+		hallIds.forEach((hid) => {
+			const bid = Number(idMap[String(hid)] ?? idMap[hid as any]);
+			if (Number.isFinite(bid) && bid > 0) {
+				bodies.push({ ...base, Id: bid, IDHall: hid, IDHalls: [hid] });
+			} else {
+				insertHalls.push(hid);
+			}
+		});
+		if (insertHalls.length) {
+			bodies.push({ ...base, IDHalls: insertHalls });
+		}
+	});
+	return bodies;
+}
+
+/** Slot field → Book DirtyFields name. */
+export const HALL_BOOK_SLOT_DIRTY_KEYS = [
+	'DateTimeFrom',
+	'DateTimeTo',
+	'Status',
+	'HoldExpiredAt',
+	'Tables',
+	'Guests',
+	'Remark',
+	'IDHalls',
+] as const;
+
+export type HallBookSlotDirtyKey = (typeof HALL_BOOK_SLOT_DIRTY_KEYS)[number];
+
+/** True when edit Save should stay disabled (nothing to cancel/patch/insert). */
+export function hallBookModalCanSave(opts: {
+	busy?: boolean;
+	readOnly?: boolean;
+	oppLocked?: boolean;
+	isEdit?: boolean;
+	formDirty?: boolean;
+}): boolean {
+	if (opts.busy || opts.readOnly || !opts.oppLocked) return false;
+	if (opts.isEdit && !opts.formDirty) return false;
+	return true;
+}
+
+/**
+ * One Book POST: CancelIds + Items (Id + DirtyFields for updates; full body for inserts).
+ * Only include slots marked dirty (or all slots when !isEdit).
+ */
+export function buildHallBookBatchPayload(opts: {
+	IDOpportunity: number;
+	BookingGroupCode: string;
+	slots: HallEventSlotInput[];
+	slotDirtyFlags: boolean[];
+	slotDirtyKeys: string[][];
+	loadedBookingIds: number[];
+	isEdit: boolean;
+}): {
+	IDOpportunity: number;
+	BookingGroupCode: string;
+	ExcludeIds: number[];
+	CancelIds: number[];
+	Items: any[];
+} | null {
+	const opp = Number(opts.IDOpportunity);
+	if (!Number.isFinite(opp) || opp <= 0) return null;
+	const slots = opts.slots || [];
+	const excludeIds = keptHallBookingIds(slots);
+	const cancelIds = orphanHallBookingIds(opts.loadedBookingIds || [], slots);
+	const items: any[] = [];
+
+	slots.forEach((s, i) => {
+		const dirty = opts.isEdit ? !!opts.slotDirtyFlags?.[i] : true;
+		if (!dirty) return;
+		let dirtyKeys = [
+			...new Set(
+				(opts.isEdit ? opts.slotDirtyKeys?.[i] || [] : [...HALL_BOOK_SLOT_DIRTY_KEYS])
+					.map((k) => String(k || '').trim())
+					.filter(Boolean)
+			),
+		];
+		// Slot marked dirty but no control keys (e.g. only structural) → full replace for that row.
+		if (opts.isEdit && !dirtyKeys.length) dirtyKeys = [...HALL_BOOK_SLOT_DIRTY_KEYS];
+		const hallIds = [...new Set((s.hallIds || []).map(Number).filter((id) => Number.isFinite(id) && id > 0))];
+		const idMap = s.hallBookingIds || {};
+		const insertHalls: number[] = [];
+		const patchKeys = dirtyKeys.filter((k) => k !== 'IDHalls');
+
+		hallIds.forEach((hid) => {
+			const bid = Number(idMap[String(hid)] ?? idMap[hid as any]);
+			if (Number.isFinite(bid) && bid > 0) {
+				const patch: any = { Id: bid, IDHall: hid, DirtyFields: patchKeys };
+				applyDirtySlotFields(patch, s, patchKeys);
+				items.push(patch);
+			} else {
+				insertHalls.push(hid);
+			}
+		});
+
+		if (insertHalls.length) {
+			const base = buildEventBookBodyBase(opp, opts.BookingGroupCode, s);
+			if (base) items.push({ ...base, IDHalls: insertHalls });
+		}
+	});
+
+	if (!items.length && !cancelIds.length) return null;
+	return {
+		IDOpportunity: opp,
+		BookingGroupCode: opts.BookingGroupCode,
+		ExcludeIds: excludeIds,
+		CancelIds: cancelIds,
+		Items: items,
+	};
+}
+
+function applyDirtySlotFields(target: any, s: HallEventSlotInput, dirtyFields: string[]): void {
+	const keys = new Set((dirtyFields || []).map((k) => k.toLowerCase()));
+	const want = (name: string) => !dirtyFields?.length || keys.has(name.toLowerCase());
+	const range = eventSlotDateTimeRange(s);
+	if (want('DateTimeFrom') && range) target.DateTimeFrom = range.from.toISOString();
+	if (want('DateTimeTo') && range) target.DateTimeTo = range.to.toISOString();
+	if (want('Status')) target.Status = canonicalizeHallBookingStatus(s.status || 'Hold');
+	if (want('HoldExpiredAt')) {
+		const hold = parseDateTimeLocal(s.holdExpiredAt);
+		if (hold) target.HoldExpiredAt = hold.toISOString();
+		else if (target.Status === 'Hold' || canonicalizeHallBookingStatus(s.status || '') === 'Hold') {
+			/* leave undefined — BE validates Hold */
+		} else target.HoldExpiredAt = null;
+	}
+	if (want('Tables')) target.Tables = slotNullableInt(s.tables);
+	if (want('Guests')) target.Guests = slotNullableInt(s.guests);
+	if (want('Remark')) target.Remark = s.remark ? String(s.remark) : null;
+}
+
+/**
+ * When editing one booking then expanding to multi halls/days:
+ * - keep `Id` on the body that still includes the original hall (and only that hall for BE update path)
+ * - other halls/days stay inserts under the same BookingGroupCode
+ */
+export function attachEditIdToBookBodies(
+	bodies: any[],
+	editId: number | null | undefined,
+	editHallId: number | null | undefined
+): any[] {
+	const id = Number(editId);
+	const hallId = Number(editHallId);
+	if (!Number.isFinite(id) || id <= 0 || !Number.isFinite(hallId) || hallId <= 0) return bodies || [];
+	const out: any[] = [];
+	(bodies || []).forEach((body) => {
+		if (body?.Id) {
+			out.push(body);
+			return;
+		}
+		const halls = [...new Set((body.IDHalls || []).map(Number).filter((n) => Number.isFinite(n) && n > 0))];
+		if (!halls.includes(hallId)) {
+			out.push(body);
+			return;
+		}
+		const others = halls.filter((h) => h !== hallId);
+		out.push({ ...body, Id: id, IDHall: hallId, IDHalls: [hallId] });
+		if (others.length) out.push({ ...body, Id: undefined, IDHall: undefined, IDHalls: others });
+	});
+	return out;
+}
+
+/** Booking Ids present in slots before edit but missing after save → should cancel. */
+export function orphanHallBookingIds(loadedIds: number[], slots: HallEventSlotInput[]): number[] {
+	const keep = new Set<number>();
+	(slots || []).forEach((s) => {
+		const halls = new Set((s.hallIds || []).map(Number).filter((n) => Number.isFinite(n) && n > 0));
+		Object.keys(s.hallBookingIds || {}).forEach((k) => {
+			const hid = Number(k);
+			const bid = Number((s.hallBookingIds || {})[k]);
+			if (halls.has(hid) && Number.isFinite(bid) && bid > 0) keep.add(bid);
+		});
+	});
+	return [...new Set((loadedIds || []).map(Number).filter((id) => Number.isFinite(id) && id > 0 && !keep.has(id)))];
+}
+
+/** Booking Ids still attached to halls in the form (surviving edits). */
+export function keptHallBookingIds(slots: HallEventSlotInput[]): number[] {
+	const keep = new Set<number>();
+	(slots || []).forEach((s) => {
+		const halls = new Set((s.hallIds || []).map(Number).filter((n) => Number.isFinite(n) && n > 0));
+		Object.keys(s.hallBookingIds || {}).forEach((k) => {
+			const hid = Number(k);
+			const bid = Number((s.hallBookingIds || {})[k]);
+			if (halls.has(hid) && Number.isFinite(bid) && bid > 0) keep.add(bid);
+		});
+	});
+	return [...keep];
+}
+
+/** Toggle one schedule index in the expanded set (sale-order3 cart-line pattern). */
+export function toggleExpandedSlotIndex(expandedIndexes: number[], index: number): number[] {
+	const i = Number(index);
+	if (!Number.isFinite(i) || i < 0) return [...(expandedIndexes || [])];
+	const cur = expandedIndexes || [];
+	return cur.includes(i) ? cur.filter((x) => x !== i) : [...cur, i];
+}
+
+/** After removing a schedule at `removed`, drop that index and shift higher ones down. */
+export function shiftExpandedSlotIndexesAfterRemove(expandedIndexes: number[], removed: number): number[] {
+	const r = Number(removed);
+	if (!Number.isFinite(r) || r < 0) return [...(expandedIndexes || [])];
+	return (expandedIndexes || [])
+		.filter((i) => i !== r)
+		.map((i) => (i > r ? i - 1 : i));
+}
+
+/** Collapsed item title: hall names (or fallback). */
+export function hallScheduleItemTitle(hallNames: string[] | null | undefined, fallback = 'Book schedule'): string {
+	const names = (hallNames || []).map((n) => String(n || '').trim()).filter(Boolean);
+	return names.length ? names.join(', ') : fallback;
+}
+
+/** Collapsed item subtitle: `11-15h · Confirmed` / `11:30-15:15 · Hold`. */
+export function hallScheduleItemSubtitle(
+	dateTimeFrom: string | Date | null | undefined,
+	dateTimeTo: string | Date | null | undefined,
+	status?: string | null
+): string {
+	const range = formatBookingEventLabel({
+		OpportunityName: '',
+		DateTimeFrom: dateTimeFrom,
+		DateTimeTo: dateTimeTo,
+	}).trim();
+	const st = canonicalizeHallBookingStatus(status || '');
+	if (range && st) return `${range} · ${st}`;
+	return range || st || '';
+}
+
+/** `dd/MM/yyyy HH:mm` wall clock (same style as booking list modal). */
+function formatScheduleDateTime(d: Date): string {
+	return `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}/${d.getFullYear()} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
+
+/**
+ * Collapsed ion-item when-label: full date+time so it stands alone (not calendar HH-HHh).
+ * Same day: `07/11/2026 11:00 – 15:00`
+ * Cross day: `07/11/2026 22:00 – 08/11/2026 02:00`
+ */
+export function hallScheduleItemWhenLabel(
+	dateTimeFrom: string | Date | null | undefined,
+	dateTimeTo: string | Date | null | undefined
+): string {
+	const from = parseDateTimeLocal(dateTimeFrom);
+	const to = parseDateTimeLocal(dateTimeTo);
+	if (!from && !to) return '';
+	if (from && !to) return formatScheduleDateTime(from);
+	if (!from && to) return formatScheduleDateTime(to);
+	const sameDay =
+		from.getFullYear() === to.getFullYear() &&
+		from.getMonth() === to.getMonth() &&
+		from.getDate() === to.getDate();
+	if (sameDay) {
+		return `${formatScheduleDateTime(from)} – ${pad2(to.getHours())}:${pad2(to.getMinutes())}`;
+	}
+	return `${formatScheduleDateTime(from)} – ${formatScheduleDateTime(to)}`;
+}
+
+/** @deprecated Prefer hallScheduleItemWhenLabel — date alone is incomplete on ion-item. */
+export function hallScheduleItemDateLabel(
+	dateTimeFrom: string | Date | null | undefined,
+	dateTimeTo: string | Date | null | undefined
+): string {
+	const when = hallScheduleItemWhenLabel(dateTimeFrom, dateTimeTo);
+	return when.split(' – ')[0]?.split(' ')[0] || '';
+}
+
+/** @deprecated Prefer hallScheduleItemWhenLabel — clock-only has no meaning off calendar. */
+export function hallScheduleItemTimeLabel(
+	dateTimeFrom: string | Date | null | undefined,
+	dateTimeTo: string | Date | null | undefined
+): string {
+	const from = parseDateTimeLocal(dateTimeFrom);
+	const to = parseDateTimeLocal(dateTimeTo);
+	if (!from || !to) return '';
+	return `${pad2(from.getHours())}:${pad2(from.getMinutes())} – ${pad2(to.getHours())}:${pad2(to.getMinutes())}`;
+}
+
+/**
+ * Same-hall overlapping ranges across event slots in one form (half-open: touching ends OK).
+ * English translate keys.
+ */
+export function scheduleHallOverlapErrors(slots: HallEventSlotInput[]): string[] {
+	const errs: string[] = [];
+	const rows: { index: number; hallId: number; from: Date; to: Date }[] = [];
+	(slots || []).forEach((s, i) => {
+		const range = eventSlotDateTimeRange(s);
+		if (!range || !(range.to > range.from)) return;
+		(s.hallIds || []).map(Number).forEach((hallId) => {
+			if (!Number.isFinite(hallId) || hallId <= 0) return;
+			rows.push({ index: i + 1, hallId, from: range.from, to: range.to });
+		});
+	});
+	for (let a = 0; a < rows.length; a++) {
+		for (let b = a + 1; b < rows.length; b++) {
+			if (rows[a].hallId !== rows[b].hallId) continue;
+			if (rows[a].from < rows[b].to && rows[b].from < rows[a].to) {
+				errs.push(`Schedule ${rows[a].index} and ${rows[b].index}: hall time ranges overlap`);
+			}
+		}
+	}
+	return errs;
+}
+
+/** HH:mm from datetime-local / Date. */
+export function timeHmFromDateTimeLocal(value: string | Date | null | undefined): string {
+	if (value instanceof Date && !Number.isNaN(value.getTime())) {
+		return `${pad2(value.getHours())}:${pad2(value.getMinutes())}`;
+	}
+	const tm = parseTimeHm(String(value || ''));
+	return tm ? `${pad2(tm.h)}:${pad2(tm.m)}` : '';
+}
+
+/** yyyy-MM-dd from datetime-local / Date. */
+export function dateKeyFromDateTimeLocal(value: string | Date | null | undefined): string {
+	if (value instanceof Date && !Number.isNaN(value.getTime())) {
+		return `${value.getFullYear()}-${pad2(value.getMonth() + 1)}-${pad2(value.getDate())}`;
+	}
+	const s = String(value || '').trim();
+	const m = s.match(/^(\d{4}-\d{2}-\d{2})/);
+	return m ? m[1] : '';
 }
 
 /** Sort halls: available first, then by Floor, Name. */
