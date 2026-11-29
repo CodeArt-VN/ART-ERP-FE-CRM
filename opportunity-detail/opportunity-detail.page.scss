@@ -17,7 +17,7 @@
 	padding: 10px 12px 12px;
 	background: var(--table-row-background);
 	border-radius: 6px;
-	border: 1px solid var(--ion-color-light-shade);
+	border: 1px solid var(--menu-right-border-color);
 	overflow: hidden;
 }
 
@@ -461,7 +461,7 @@
 	--background: var(--table-row-background);
 	background: var(--table-row-background);
 	border-radius: 6px;
-	border: 1px solid var(--ion-color-light-shade);
+	border: 1px solid var(--menu-right-border-color);
 	box-shadow: none;
 }
 
@@ -519,7 +519,7 @@
 .lost-block {
 	margin-top: 12px;
 	padding-top: 12px;
-	border-top: 1px solid var(--ion-color-light-shade);
+	border-top: 1px solid var(--menu-right-border-color);
 }
 
 .lost-body {
@@ -577,7 +577,7 @@
 }
 
 .candidate {
-	border: 1px solid var(--ion-color-light-shade);
+	border: 1px solid var(--menu-right-border-color);
 	border-radius: 8px;
 	padding: 8px 12px;
 	margin-bottom: 8px;
@@ -1140,7 +1140,7 @@
 .doc-group + .doc-group {
 	margin-top: 12px;
 	padding-top: 8px;
-	border-top: 1px solid var(--ion-color-light-shade);
+	border-top: 1px solid var(--menu-right-border-color);
 }
 
 .doc-group-head {
@@ -1318,7 +1318,7 @@
 		min-height: 32px;
 		max-width: 100%;
 		padding: 0 12px;
-		border: 1px solid var(--ion-color-light-shade);
+		border: 1px solid var(--menu-right-border-color);
 		border-radius: 16px;
 		font-size: 0.85rem;
 	}
@@ -1543,7 +1543,7 @@
 .activity-card .composer {
 	padding-bottom: 12px;
 	margin-bottom: 12px;
-	border-bottom: 1px solid var(--ion-color-light-shade);
+	border-bottom: 1px solid var(--menu-right-border-color);
 }
 
 @media (max-width: 600px) {
