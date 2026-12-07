@@ -1,73 +1,3 @@
-/* Deep-link focus ring: fixed border, chasing light. Dark tokens default; light overrides below. */
-@mixin hall-event-focus-ring {
-	position: relative;
-	overflow: visible !important;
-	isolation: isolate;
-	filter: brightness(1.06) saturate(1.12);
-	--hall-border-angle: 0deg;
-	--hall-focus-track: rgba(var(--ion-color-primary-rgb), 0.35);
-	--hall-focus-mid: var(--ion-color-primary);
-	--hall-focus-hot: #fff;
-	--hall-focus-ring: 2px;
-	box-shadow:
-		0 0 0 1px rgba(var(--ion-color-primary-rgb), 0.55),
-		0 0 12px rgba(var(--ion-color-primary-rgb), 0.45);
-
-	&::before {
-		content: '';
-		position: absolute;
-		inset: -3px;
-		border-radius: 5px;
-		padding: var(--hall-focus-ring);
-		box-sizing: border-box;
-		background: conic-gradient(
-			from var(--hall-border-angle),
-			var(--hall-focus-track) 0deg,
-			var(--hall-focus-track) 300deg,
-			var(--hall-focus-mid) 328deg,
-			var(--hall-focus-hot) 342deg,
-			var(--hall-focus-mid) 355deg,
-			var(--hall-focus-track) 360deg
-		);
-		-webkit-mask:
-			linear-gradient(#fff 0 0) content-box,
-			linear-gradient(#fff 0 0);
-		-webkit-mask-composite: xor;
-		mask-composite: exclude;
-		animation: hall-border-light 1.8s linear infinite;
-		pointer-events: none;
-		z-index: -1;
-	}
-}
-
-/* Light: same idea as dark, quieter — soft slate track + primary chase, no dual neon rings. */
-@mixin hall-event-focus-ring-light {
-	--hall-focus-track: rgba(15, 23, 42, 0.22);
-	--hall-focus-mid: rgba(var(--ion-color-primary-rgb), 0.75);
-	--hall-focus-hot: var(--ion-color-primary);
-	--hall-focus-ring: 2px;
-	filter: none;
-	outline: none;
-	box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.18);
-
-	&::after {
-		content: none;
-		animation: none;
-	}
-}
-
-@property --hall-border-angle {
-	syntax: '<angle>';
-	inherits: false;
-	initial-value: 0deg;
-}
-
-@keyframes hall-border-light {
-	to {
-		--hall-border-angle: 360deg;
-	}
-}
-
 .split {
 	opacity: 0.45;
 	margin: 0 4px;
@@ -522,9 +452,8 @@
 		text-decoration: line-through;
 	}
 
-	/* Deep-link: fixed ring; light spot runs the edge. */
+	/* Deep-link focus: `.shine` from common.scss (class added in applyHallEventFocus). */
 	.fc-event.hall-event-focus {
-		@include hall-event-focus-ring;
 		z-index: 6 !important;
 	}
 }
@@ -689,13 +618,6 @@
 		max-width: 100%;
 	}
 
-	/* Let the spinning focus ring paint outside the chip. */
-	.hall-ledger-cell:has(.hall-event-focus),
-	.hall-ledger-cell p:has(.hall-event-focus),
-	.hall-ledger-hall-col .cell:has(.hall-event-focus) {
-		overflow: visible;
-	}
-
 	.hall-ledger-cell p {
 		margin: 8px 0;
 		min-width: 0;
@@ -739,48 +661,6 @@
 	}
 
 	.hall-ledger-cell .hall-ledger-event.hall-event-focus {
-		@include hall-event-focus-ring;
 		z-index: 2;
-	}
-}
-
-/* Light / system light: dual-tone ring + dark chase (see mixin). */
-:host-context(.light) ::ng-deep .fc-event.hall-event-focus,
-:host-context(.light) ::ng-deep .hall-ledger-event.hall-event-focus {
-	@include hall-event-focus-ring-light;
-}
-
-@media (prefers-color-scheme: light) {
-	:host ::ng-deep .fc-event.hall-event-focus,
-	:host ::ng-deep .hall-ledger-event.hall-event-focus {
-		@include hall-event-focus-ring-light;
-	}
-}
-
-/* Forced dark wins over OS light preference. */
-:host-context(.dark) ::ng-deep .fc-event.hall-event-focus,
-:host-context(.dark) ::ng-deep .hall-ledger-event.hall-event-focus {
-	--hall-focus-track: rgba(var(--ion-color-primary-rgb), 0.35);
-	--hall-focus-mid: var(--ion-color-primary);
-	--hall-focus-hot: #fff;
-	--hall-focus-ring: 2px;
-	outline: none;
-	filter: brightness(1.06) saturate(1.12);
-	box-shadow:
-		0 0 0 1px rgba(var(--ion-color-primary-rgb), 0.55),
-		0 0 12px rgba(var(--ion-color-primary-rgb), 0.45);
-
-	&::after {
-		content: none;
-		animation: none;
-	}
-}
-
-@media (prefers-reduced-motion: reduce) {
-	:host ::ng-deep .fc-event.hall-event-focus::before,
-	:host ::ng-deep .fc-event.hall-event-focus::after,
-	:host ::ng-deep .hall-ledger-event.hall-event-focus::before,
-	:host ::ng-deep .hall-ledger-event.hall-event-focus::after {
-		animation: none;
 	}
 }

@@ -84,18 +84,24 @@ describe('hall-booking-calendar.util', () => {
 		];
 		const byId = applyHallEventFocus(base, { bookingId: 2, blink: true });
 		expect(byId[0].classNames || []).not.toContain('hall-event-focus');
+		expect(byId[0].classNames || []).not.toContain('shine');
 		expect(byId[1].classNames).toContain('hall-event-focus');
+		expect(byId[1].classNames).toContain('shine');
 		expect(byId[1].classNames).toContain('blink');
 		const byOpp = applyHallEventFocus(base, { opportunityId: 10 });
 		expect(byOpp[0].classNames).toContain('hall-event-focus');
+		expect(byOpp[0].classNames).toContain('shine');
 		expect(byOpp[0].classNames || []).not.toContain('blink');
 		expect(byOpp[1].classNames || []).not.toContain('hall-event-focus');
 		expect(byOpp[2].classNames).toContain('hall-event-focus');
+		expect(byOpp[2].classNames).toContain('shine');
 		// From opp + booking: focus ALL opp events; blink only the deep-linked booking.
 		const fromOpp = applyHallEventFocus(base, { bookingId: 1, opportunityId: 10, blink: true });
 		expect(fromOpp[0].classNames).toContain('hall-event-focus');
+		expect(fromOpp[0].classNames).toContain('shine');
 		expect(fromOpp[0].classNames).toContain('blink');
 		expect(fromOpp[2].classNames).toContain('hall-event-focus');
+		expect(fromOpp[2].classNames).toContain('shine');
 		expect(fromOpp[2].classNames || []).not.toContain('blink');
 		expect(fromOpp[1].classNames || []).not.toContain('hall-event-focus');
 	});

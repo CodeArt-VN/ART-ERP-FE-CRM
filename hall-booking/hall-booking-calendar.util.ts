@@ -91,7 +91,7 @@ export function isHallEventFocusMatch(
 }
 
 /**
- * Mark focused booking(s) with `hall-event-focus`.
+ * Mark focused booking(s) with `hall-event-focus` + `shine` (common.scss).
  * With idOpportunity: all opp events. `blink` only on ?booking= when both are present; else all focused.
  */
 export function applyHallEventFocus(
@@ -109,7 +109,11 @@ export function applyHallEventFocus(
 		const b = ev?.extendedProps?.booking || {};
 		if (!isHallEventFocusMatch(b, focus)) return ev;
 		const base = [...(Array.isArray(ev.classNames) ? ev.classNames : ev.classNames ? [ev.classNames] : [])];
-		const classNames = [...base.filter((c) => c !== 'hall-event-focus' && c !== 'blink'), 'hall-event-focus'];
+		const classNames = [
+			...base.filter((c) => c !== 'hall-event-focus' && c !== 'shine' && c !== 'blink'),
+			'hall-event-focus',
+			'shine',
+		];
 		if (focus?.blink) {
 			if (!blinkOnlyOne || Number(b.Id) === blinkId) classNames.push('blink');
 		}
