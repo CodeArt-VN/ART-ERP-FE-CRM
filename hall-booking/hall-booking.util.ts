@@ -1,6 +1,7 @@
 /** Pure helpers for hall availability / booking UI. No Angular, no HTTP. */
 
 import { lib } from 'src/app/services/static/global-functions';
+import { toolbarCommandRules } from 'src/app/services/static/toolbar-command-rules';
 
 /** Parent Code in SYS_Status — Hold / Submitted / Unapproved / Confirmed / Canceled. */
 export const HALL_BOOKING_STATUS_PARENT = 'HallBookingStatus';
@@ -1059,16 +1060,23 @@ export function bookableHallSelectOptions(halls: any[], lines: any[]): BookableH
 	return out;
 }
 
+/** Statuses where `toolbarCommandRules.CRM_HallBooking` enables Show{Submit|Approve|…}. Config-driven — edit the matrix, not this. */
+export function hallBookingStatusesForCommand(btn: 'Submit' | 'Approve' | 'Disapprove' | 'Cancel' | 'Delete'): string[] {
+	const rules = toolbarCommandRules.getRules('CRM_HallBooking') || [];
+	const key = `Show${btn}`;
+	return rules.filter((r: any) => (r.ShowBtns || []).includes(key)).map((r: any) => String(r.Status));
+}
+
 /**
- * Detail / book-modal footer + toolbar Show* by status (mirrors toolbar-command-rules.CRM_HallBooking).
- * Status is never free-edited — only Submit / Approve / Disapprove / Cancel APIs.
- * Header Cancel is always off; footer Cancel booking stays for Hold / Unapproved / Confirmed.
+ * Detail / book-modal footer + toolbar Show* from `toolbarCommandRules.CRM_HallBooking`.
+ * Delete → GenCode soft-delete (IsDeleted). Cancel → Cancel API when matrix enables ShowCancel.
  */
 export function hallBookingDetailActionFlags(opts: {
 	status?: string | null;
 	bookingId?: number | null;
 	canSubmit?: boolean;
 	canApprove?: boolean;
+	canCancel?: boolean;
 	canDelete?: boolean;
 	hasSavedBooking?: boolean;
 }): {
@@ -1081,13 +1089,14 @@ export function hallBookingDetailActionFlags(opts: {
 	const id = Number(opts.bookingId || 0);
 	const hasId = Number.isFinite(id) && id > 0;
 	const st = canonicalizeHallBookingStatus(opts.status || '');
-	const saved = opts.hasSavedBooking != null ? !!opts.hasSavedBooking : hasId;
+	const allow = (btn: 'Submit' | 'Approve' | 'Disapprove' | 'Cancel' | 'Delete') =>
+		hasId && hallBookingStatusesForCommand(btn).includes(st);
 	return {
-		showSubmit: hasId && ['Hold', 'Unapproved'].includes(st) && !!opts.canSubmit,
-		showApprove: hasId && st === 'Submitted' && !!opts.canApprove,
-		showDisapprove: hasId && ['Submitted', 'Confirmed'].includes(st) && !!opts.canApprove,
-		showCancel: saved && ['Hold', 'Unapproved', 'Confirmed'].includes(st),
-		showDelete: hasId && ['Hold', 'Unapproved'].includes(st) && !!opts.canDelete,
+		showSubmit: allow('Submit') && !!opts.canSubmit,
+		showApprove: allow('Approve') && !!opts.canApprove,
+		showDisapprove: allow('Disapprove') && !!opts.canApprove,
+		showCancel: allow('Cancel') && (opts.canCancel != null ? !!opts.canCancel : true),
+		showDelete: allow('Delete') && !!opts.canDelete,
 	};
 }
 
@@ -1105,6 +1114,7 @@ export function hallBookingGroupActionFlags(opts: {
 	slots?: HallBookingGroupSlotRef[] | null;
 	canSubmit?: boolean;
 	canApprove?: boolean;
+	canCancel?: boolean;
 	canDelete?: boolean;
 }): {
 	showSubmit: boolean;
@@ -1127,6 +1137,7 @@ export function hallBookingGroupActionFlags(opts: {
 			bookingId: ids[0],
 			canSubmit: opts.canSubmit,
 			canApprove: opts.canApprove,
+			canCancel: opts.canCancel,
 			canDelete: opts.canDelete,
 			hasSavedBooking: true,
 		});
@@ -1139,19 +1150,19 @@ export function hallBookingGroupActionFlags(opts: {
 	return { showSubmit, showApprove, showDisapprove, showCancel, showDelete };
 }
 
-/** Ids in the group that match Submit / Approve / Disapprove / Cancel / Delete status sets. */
+/** Ids in the group that match Submit / Approve / Disapprove / Cancel / Delete per toolbar matrix. */
 export function hallBookingIdsForGroupAction(
 	slots: HallBookingGroupSlotRef[] | null | undefined,
 	action: 'submit' | 'approve' | 'disapprove' | 'cancel' | 'delete'
 ): number[] {
-	const allow: Record<string, string[]> = {
-		submit: ['Hold', 'Unapproved'],
-		approve: ['Submitted'],
-		disapprove: ['Submitted', 'Confirmed'],
-		cancel: ['Hold', 'Unapproved', 'Confirmed'],
-		delete: ['Hold', 'Unapproved'],
+	const btn: Record<typeof action, 'Submit' | 'Approve' | 'Disapprove' | 'Cancel' | 'Delete'> = {
+		submit: 'Submit',
+		approve: 'Approve',
+		disapprove: 'Disapprove',
+		cancel: 'Cancel',
+		delete: 'Delete',
 	};
-	const want = allow[action] || [];
+	const want = hallBookingStatusesForCommand(btn[action]);
 	const out: number[] = [];
 	(slots || []).forEach((slot) => {
 		const st = canonicalizeHallBookingStatus(slot?.status || '');

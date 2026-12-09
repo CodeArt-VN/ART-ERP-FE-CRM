@@ -17,8 +17,8 @@
 		[ShowSubmit]="pageConfig.ShowSubmit"
 		[ShowApprove]="pageConfig.ShowApprove"
 		[ShowDisapprove]="pageConfig.ShowDisapprove"
-		[ShowDelete]="false"
-		[ShowCancel]="false"
+		[ShowDelete]="pageConfig.ShowDelete"
+		[ShowCancel]="pageConfig.ShowCancel"
 	>
 		<ion-button endSlot title="{{ 'Close' | translate }}" color="secondary" (click)="closeModal()">
 			<ion-icon slot="icon-only" name="close"></ion-icon>
@@ -210,6 +210,9 @@
 		<div slot="start">
 			<ion-button *ngIf="showCancelBooking" fill="clear" color="danger" (click)="cancel()" [disabled]="busy">
 				{{ 'Cancel booking' | translate }}
+			</ion-button>
+			<ion-button *ngIf="showDeleteBooking" fill="clear" color="danger" (click)="delete()" [disabled]="busy || submitAttempt">
+				{{ 'Delete' | translate }}
 			</ion-button>
 		</div>
 		<div slot="end">

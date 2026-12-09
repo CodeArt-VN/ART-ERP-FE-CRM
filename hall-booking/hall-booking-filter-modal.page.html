@@ -9,14 +9,18 @@
 	</ion-toolbar>
 </ion-header>
 
-<ion-content [fullscreen]="true" appScrollbarTheme>
+<ion-content
+	[fullscreen]="true"
+	appScrollbarTheme
+	style="--padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px))"
+>
 	<div id="hall-booking-filter-modal" style="position: absolute; z-index: 30005"></div>
 	<form [formGroup]="formGroup" (ngSubmit)="apply()">
 		<div class="edit-box">
 			<ion-grid fixed>
 				<ion-row>
 					<ion-col size="12">
-						<app-form-control [field]="{ id: 'Keyword', label: 'Search', type: 'text', form: formGroup }"></app-form-control>
+						<app-form-control [field]="{ id: 'Keyword', label: 'Deal / Customer', type: 'text', form: formGroup }"></app-form-control>
 						<app-form-control
 							[field]="{
 								id: 'IDBranches',

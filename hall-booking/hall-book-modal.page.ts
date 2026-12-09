@@ -228,6 +228,7 @@ export class HallBookModalPage extends PageBase {
 			slots: this.groupSlotRefs(),
 			canSubmit: !!this.pageConfig?.canSubmit,
 			canApprove: !!this.pageConfig?.canApprove,
+			canCancel: !!this.pageConfig?.canCancel,
 			canDelete: !!this.pageConfig?.canDelete,
 		});
 	}
@@ -287,14 +288,28 @@ export class HallBookModalPage extends PageBase {
 		this.pageConfig.ShowSubmit = flags.showSubmit;
 		this.pageConfig.ShowApprove = flags.showApprove;
 		this.pageConfig.ShowDisapprove = flags.showDisapprove;
-		// Header Delete off — cancel Hold/Unapproved via footer Cancel booking.
-		this.pageConfig.ShowDelete = false;
-		this.pageConfig.ShowCancel = false;
+		// Driven by toolbarCommandRules.CRM_HallBooking (edit matrix freely).
+		this.pageConfig.ShowDelete = flags.showDelete;
+		this.pageConfig.ShowCancel = flags.showCancel;
 	}
 
-	/** Header Delete stays hidden; keep override so PageBase toolbar cannot delete. */
+	/** Soft-delete (IsDeleted) when matrix ShowDelete — not Cancel API. */
 	delete() {
-		return;
+		const targets = this.approvalTargets('delete');
+		if (!this.showDeleteBooking || !targets.length || this.busy || this.submitAttempt) return;
+		this.env
+			.actionConfirm('delete', targets.length, this.confirmLabel('delete'), this.pageConfig.pageTitle, () =>
+				this.pageProvider.delete(targets)
+			)
+			.then(() => {
+				this.env.showMessage('DELETE_RESULT_SUCCESS', 'success');
+				this.submitAttempt = false;
+				this.bookingsMutated = true;
+				this.closeModal({ saved: true, deleted: true });
+			})
+			.catch((err: any) => {
+				if (err != 'User abort action') this.env.showMessage('DELETE_RESULT_FAIL', 'danger');
+			});
 	}
 
 	submitForApproval() {
@@ -348,9 +363,11 @@ export class HallBookModalPage extends PageBase {
 			});
 	}
 
+	/** Cancel API when matrix ShowCancel — nút Hủy. */
 	cancel() {
-		if (!this.showCancelBooking || this.busy) return;
-		return this.runCancelOnIds(this.approvalTargets('cancel').map((t) => t.Id), 'cancel');
+		const ids = this.approvalTargets('cancel').map((t) => t.Id);
+		if (!this.showCancelBooking || this.busy || !ids.length) return;
+		return this.runCancelOnIds(ids);
 	}
 
 	get canSave(): boolean {
@@ -832,7 +849,7 @@ export class HallBookModalPage extends PageBase {
 		});
 	}
 
-	/** Remove one schedule row; saved hall bookings are canceled immediately via Cancel API. */
+	/** Remove one schedule row; saved Hold/Unapproved soft-delete (IsDeleted), not Cancel API. */
 	async removeDaySlot(index: number) {
 		if (this.busy) return;
 		const g = this.daySlotGroups[index];
@@ -841,26 +858,20 @@ export class HallBookModalPage extends PageBase {
 
 		if (ids.length) {
 			try {
-				await this.env.showPrompt('Do you want to cancel this booking?', null, 'Remove schedule');
+				await this.env.showPrompt('Do you want to delete?', null, 'Delete');
 			} catch {
 				return;
 			}
 			this.busy = true;
 			try {
-				for (const id of ids) {
-					const res: any = await this.postCancel(id);
-					if (res && res.Success === false) {
-						this.env.showMessage(res.Message || 'Cannot save', 'danger');
-						return;
-					}
-				}
+				await this.pageProvider.delete(ids.map((Id) => ({ Id })));
 				const drop = new Set(ids);
 				this.loadedBookingIds = (this.loadedBookingIds || []).filter((id) => !drop.has(id));
 				this.bookingsMutated = true;
-				this.env.showMessage('Canceled successfully!', 'success');
+				this.env.showMessage('DELETE_RESULT_SUCCESS', 'success');
 			} catch (err: any) {
 				const bodyErr = err?.error;
-				this.env.showMessage(bodyErr?.Message || bodyErr?.message || err?.message || 'Cannot save', 'danger');
+				this.env.showMessage(bodyErr?.Message || bodyErr?.message || err?.message || 'DELETE_RESULT_FAIL', 'danger');
 				return;
 			} finally {
 				this.busy = false;
@@ -978,6 +989,37 @@ export class HallBookModalPage extends PageBase {
 
 	private async postCancel(id: number): Promise<any> {
 		return this.pageProvider.cancelBooking({ Id: id });
+	}
+
+	/** Cancel API for ids that match ShowCancel statuses in the toolbar matrix. */
+	private async runCancelOnIds(ids: number[]) {
+		const list = [...new Set((ids || []).map(Number).filter((id) => Number.isFinite(id) && id > 0))];
+		if (this.busy || !list.length) return;
+		const prompt =
+			list.length === 1 ? 'Do you want to cancel this booking?' : 'Do you want to cancel the selected hall bookings?';
+		try {
+			await this.env.showPrompt(prompt, null, 'Cancel booking');
+		} catch {
+			return;
+		}
+		this.busy = true;
+		try {
+			for (const id of list) {
+				const res: any = await this.postCancel(id);
+				if (res && res.Success === false) {
+					this.env.showMessage(res.Message || 'Cannot save', 'danger');
+					return;
+				}
+			}
+			this.bookingsMutated = true;
+			this.env.showMessage('Canceled successfully!', 'success');
+			this.closeModal({ saved: true, cancelled: true });
+		} catch (err: any) {
+			const bodyErr = err?.error;
+			this.env.showMessage(bodyErr?.Message || bodyErr?.message || err?.message || 'Cannot save', 'danger');
+		} finally {
+			this.busy = false;
+		}
 	}
 
 	private slotsFromForm(): HallEventSlotInput[] {
@@ -1099,41 +1141,4 @@ export class HallBookModalPage extends PageBase {
 		return fallback;
 	}
 
-	async cancelBooking() {
-		return this.runCancelOnIds(this.approvalTargets('cancel').map((t) => t.Id), 'cancel');
-	}
-
-	/** Cancel only the ids that match the action (not every row in the group). */
-	private async runCancelOnIds(ids: number[], _mode: 'cancel' | 'delete' = 'cancel') {
-		const list = [...new Set((ids || []).map(Number).filter((id) => Number.isFinite(id) && id > 0))];
-		if (this.busy || !list.length) return;
-		const prompt =
-			list.length === 1
-				? 'Do you want to cancel this booking?'
-				: 'Do you want to cancel the selected hall bookings?';
-		try {
-			await this.env.showPrompt(prompt, null, 'Cancel booking');
-		} catch {
-			return;
-		}
-		this.busy = true;
-		try {
-			for (const id of list) {
-				const res: any = await this.postCancel(id);
-				if (res && res.Success === false) {
-					this.env.showMessage(res.Message || 'Cannot save', 'danger');
-					return;
-				}
-			}
-			this.bookingsMutated = true;
-			this.env.showMessage('Canceled successfully!', 'success');
-			this.closeModal({ saved: true, cancelled: true });
-		} catch (err: any) {
-			const bodyErr = err?.error;
-			const msg = bodyErr?.Message || bodyErr?.message || err?.message || 'Cannot save';
-			this.env.showMessage(msg, 'danger');
-		} finally {
-			this.busy = false;
-		}
-	}
 }

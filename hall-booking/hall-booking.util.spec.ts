@@ -24,6 +24,7 @@ import {
 	groupOppBookingsIntoEventSlots,
 	hallBookModalCanSave,
 	canRemoveHallBookSchedule,
+	hallBookingStatusesForCommand,
 	hallBookingCreateSeedFromOpportunity,
 	hallBookingActionConfirmLabel,
 	hallBookingDetailActionFlags,
@@ -520,71 +521,36 @@ describe('hall-booking.util', () => {
 		expect(defaultHallBookingListStatusSegment(-1)).toBe('All');
 	});
 
-	it('hallBookingDetailActionFlags by status + permissions', () => {
-		expect(
-			hallBookingDetailActionFlags({
-				status: 'Hold',
-				bookingId: 1,
-				canSubmit: true,
-				canApprove: true,
-				canDelete: true,
-				hasSavedBooking: true,
-			})
-		).toEqual({
-			showSubmit: true,
-			showApprove: false,
-			showDisapprove: false,
-			showCancel: true,
-			showDelete: true,
+	it('hallBookingDetailActionFlags follows toolbarCommandRules matrix + permissions', () => {
+		const allow = (btn: 'Submit' | 'Approve' | 'Disapprove' | 'Cancel' | 'Delete', st: string) =>
+			hallBookingStatusesForCommand(btn).includes(st);
+		const hold = hallBookingDetailActionFlags({
+			status: 'Hold',
+			bookingId: 1,
+			canSubmit: true,
+			canApprove: true,
+			canCancel: true,
+			canDelete: true,
 		});
-		expect(
-			hallBookingDetailActionFlags({
-				status: 'Submitted',
-				bookingId: 2,
-				canSubmit: true,
-				canApprove: true,
-				canDelete: true,
-				hasSavedBooking: true,
-			})
-		).toEqual({
-			showSubmit: false,
-			showApprove: true,
-			showDisapprove: true,
-			showCancel: false,
-			showDelete: false,
+		expect(hold).toEqual({
+			showSubmit: allow('Submit', 'Hold'),
+			showApprove: allow('Approve', 'Hold'),
+			showDisapprove: allow('Disapprove', 'Hold'),
+			showCancel: allow('Cancel', 'Hold'),
+			showDelete: allow('Delete', 'Hold'),
 		});
-		expect(
-			hallBookingDetailActionFlags({
-				status: 'Confirmed',
-				bookingId: 3,
-				canSubmit: true,
-				canApprove: true,
-				canDelete: true,
-				hasSavedBooking: true,
-			})
-		).toEqual({
-			showSubmit: false,
-			showApprove: false,
-			showDisapprove: true,
-			showCancel: true,
-			showDelete: false,
+		const submitted = hallBookingDetailActionFlags({
+			status: 'Submitted',
+			bookingId: 2,
+			canSubmit: true,
+			canApprove: true,
+			canCancel: true,
+			canDelete: true,
 		});
-		expect(
-			hallBookingDetailActionFlags({
-				status: 'Canceled',
-				bookingId: 4,
-				canSubmit: true,
-				canApprove: true,
-				canDelete: true,
-				hasSavedBooking: true,
-			})
-		).toEqual({
-			showSubmit: false,
-			showApprove: false,
-			showDisapprove: false,
-			showCancel: false,
-			showDelete: false,
-		});
+		expect(submitted.showApprove).toBe(allow('Approve', 'Submitted'));
+		expect(submitted.showDisapprove).toBe(allow('Disapprove', 'Submitted'));
+		expect(submitted.showDelete).toBe(allow('Delete', 'Submitted'));
+		expect(submitted.showCancel).toBe(allow('Cancel', 'Submitted'));
 		expect(
 			hallBookingDetailActionFlags({
 				status: 'Hold',
@@ -592,23 +558,16 @@ describe('hall-booking.util', () => {
 				canSubmit: true,
 				canApprove: true,
 				canDelete: true,
-				hasSavedBooking: false,
-			})
-		).toEqual({
-			showSubmit: false,
-			showApprove: false,
-			showDisapprove: false,
-			showCancel: false,
-			showDelete: false,
-		});
+			}).showDelete
+		).toBe(false);
 		expect(
 			hallBookingDetailActionFlags({
 				status: 'Submitted',
 				bookingId: 5,
 				canSubmit: false,
 				canApprove: false,
+				canCancel: false,
 				canDelete: false,
-				hasSavedBooking: true,
 			})
 		).toEqual({
 			showSubmit: false,
@@ -674,17 +633,28 @@ describe('hall-booking.util', () => {
 			],
 			canSubmit: true,
 			canApprove: true,
+			canCancel: true,
 			canDelete: true,
 		});
-		expect(flags).toEqual({
-			showSubmit: true,
-			showApprove: true,
-			showDisapprove: true,
-			showCancel: true,
-			showDelete: true,
-		});
-		expect(hallBookingIdsForGroupAction([{ status: 'Hold', bookingIds: [1] }, { status: 'Submitted', bookingIds: [2, 2] }], 'submit')).toEqual([1]);
-		expect(hallBookingIdsForGroupAction([{ status: 'Hold', bookingIds: [1] }, { status: 'Submitted', bookingIds: [2] }], 'approve')).toEqual([2]);
+		expect(flags.showSubmit).toBe(hallBookingStatusesForCommand('Submit').includes('Hold'));
+		expect(flags.showApprove).toBe(hallBookingStatusesForCommand('Approve').includes('Submitted'));
+		expect(flags.showDisapprove).toBe(
+			hallBookingStatusesForCommand('Disapprove').includes('Submitted') ||
+				hallBookingStatusesForCommand('Disapprove').includes('Confirmed')
+		);
+		expect(flags.showCancel).toBe(
+			['Hold', 'Submitted', 'Confirmed'].some((st) => hallBookingStatusesForCommand('Cancel').includes(st))
+		);
+		expect(flags.showDelete).toBe(hallBookingStatusesForCommand('Delete').includes('Hold'));
+		expect(hallBookingIdsForGroupAction([{ status: 'Hold', bookingIds: [1] }, { status: 'Submitted', bookingIds: [2, 2] }], 'submit')).toEqual(
+			hallBookingStatusesForCommand('Submit').includes('Hold') ? [1] : []
+		);
+		expect(hallBookingIdsForGroupAction([{ status: 'Hold', bookingIds: [1] }, { status: 'Submitted', bookingIds: [2] }], 'approve')).toEqual(
+			hallBookingStatusesForCommand('Approve').includes('Submitted') ? [2] : []
+		);
+		expect(hallBookingIdsForGroupAction([{ status: 'Hold', bookingIds: [1] }, { status: 'Confirmed', bookingIds: [3] }], 'delete')).toEqual(
+			hallBookingStatusesForCommand('Delete').includes('Hold') ? [1] : []
+		);
 	});
 
 	it('hallBookingActionConfirmLabel uses hall names for matching action rows', () => {

@@ -30,11 +30,12 @@ describe('hall-booking-filter.util', () => {
 		expect(isHallBookingFilterActive({ ...emptyHallBookingFilter(), Keyword: 'ruby' })).toBe(true);
 	});
 
-	it('filterHallRows by keyword / floor / kind / branch', () => {
-		expect(filterHallRows(halls, { ...emptyHallBookingFilter(), Keyword: 'ruby' }).map((h) => h.Id)).toEqual([1]);
+	it('filterHallRows by center / floor / kind; Keyword ignored for halls', () => {
+		expect(filterHallRows(halls, { ...emptyHallBookingFilter(), Keyword: 'ruby' }).map((h) => h.Id).sort()).toEqual([1, 2, 3]);
 		expect(filterHallRows(halls, { ...emptyHallBookingFilter(), Floors: ['G'] }).map((h) => h.Id)).toEqual([2]);
 		expect(filterHallRows(halls, { ...emptyHallBookingFilter(), HallKinds: ['VIP'] }).map((h) => h.Id)).toEqual([2]);
 		expect(filterHallRows(halls, { ...emptyHallBookingFilter(), IDBranches: [25] }).map((h) => h.Id)).toEqual([3]);
+		expect(filterHallRows(halls, { ...emptyHallBookingFilter(), IDBranches: [24] }).map((h) => h.Id).sort()).toEqual([1, 2]);
 	});
 
 	it('filterLineRows follows halls; hideUnbooked drops empty', () => {
@@ -58,16 +59,15 @@ describe('hall-booking-filter.util', () => {
 		expect(filterBookingRows(bookings, [])).toEqual([]);
 	});
 
-	it('applyKeywordFilter finds booking guest "chị ánh" and keeps parent hall', () => {
+	it('applyKeywordFilter finds booking guest and keeps all halls', () => {
 		expect(matchBookingKeyword(bookings[0], 'chị ánh')).toBe(true);
 		const keyed = applyKeywordFilter(halls, lines, bookings, 'chị ánh');
-		expect(keyed.halls.map((h) => h.Id)).toEqual([1]);
-		// Guest search: only the line that has the match — not empty siblings (avoids FC hang).
-		expect(keyed.lines.map((l) => l.Id)).toEqual([21]);
+		expect(keyed.halls.map((h) => h.Id)).toEqual([1, 2, 3]);
+		expect(keyed.lines.map((l) => l.Id)).toEqual([21, 22]);
 		expect(keyed.bookings.map((b) => b.Id)).toEqual([100]);
 	});
 
-	it('guest keyword keeps only matching bookings on a busy hall', () => {
+	it('guest keyword keeps only matching bookings — halls stay', () => {
 		const busy = [
 			...bookings,
 			{ Id: 102, IDHall: 21, Status: 'Hold', OpportunityName: 'Khách khác' },
@@ -75,13 +75,16 @@ describe('hall-booking-filter.util', () => {
 		];
 		const keyed = applyKeywordFilter(halls, lines, busy, 'chị ánh');
 		expect(keyed.bookings.map((b) => b.Id)).toEqual([100]);
-		expect(keyed.lines.map((l) => l.Id)).toEqual([21]);
+		expect(keyed.halls.map((h) => h.Id)).toEqual([1, 2, 3]);
+		expect(keyed.lines.map((l) => l.Id)).toEqual([21, 22]);
 	});
 
-	it('applyKeywordFilter by hall name keeps hall bookings', () => {
+	it('applyKeywordFilter ignores hall name and never drops halls', () => {
 		const keyed = applyKeywordFilter(halls, lines, bookings, 'amber');
-		expect(keyed.halls.map((h) => h.Id)).toEqual([3]);
-		expect(keyed.bookings.map((b) => b.Id)).toEqual([101]);
+		expect(keyed.halls.map((h) => h.Id)).toEqual([1, 2, 3]);
+		expect(keyed.bookings).toEqual([]);
+		expect(matchBookingKeyword({ OpportunityName: 'Deal A', HallName: 'Amber' }, 'amber')).toBe(false);
+		expect(matchBookingKeyword({ OpportunityName: 'Amber wedding', HallName: 'Ruby' }, 'amber')).toBe(true);
 	});
 
 	it('search by branch / floor / kind / status / guest keyword', () => {
@@ -93,9 +96,9 @@ describe('hall-booking-filter.util', () => {
 		expect(filterBookingRows(bookings, ids, ['Confirmed']).map((b) => b.Id)).toEqual([100]);
 		const guest = applyKeywordFilter(halls, lines, bookings, 'ánh linh');
 		expect(guest.bookings.map((b) => b.Id)).toEqual([100]);
-		expect(guest.halls.map((h) => h.Id)).toEqual([1]);
+		expect(guest.halls.map((h) => h.Id)).toEqual([1, 2, 3]);
 		const miss = applyKeywordFilter(halls, lines, bookings, 'không-có-ai');
-		expect(miss.halls).toEqual([]);
+		expect(miss.halls.map((h) => h.Id)).toEqual([1, 2, 3]);
 		expect(miss.bookings).toEqual([]);
 	});
 

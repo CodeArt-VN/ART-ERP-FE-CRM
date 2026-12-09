@@ -34,7 +34,6 @@ import {
 	hideUnbookedHallsAndLines,
 	isHallBookingFilterActive,
 	leafIdsForHalls,
-	applyKeywordFilter,
 } from './hall-booking-filter.util';
 import {
 	buildLedgerHallColumns,
@@ -521,14 +520,16 @@ export class HallBookingPage extends PageBase {
 		}
 	}
 
-	/** Branch scope for APIs: filter Centers ∩ selectedBranchAndChildren, else selected scope. */
+	/** Visible hall scope: Centers ∩ page branch, else page selectedBranchAndChildren. */
 	private effectiveBranchQuery(): any {
 		const centers = (this.filterState.IDBranches || []).map(Number).filter((n) => Number.isFinite(n) && n > 0);
 		if (centers.length) return JSON.stringify(centers);
 		return this.branchQuery;
 	}
 
-	/** Datatable-style query params pushed to HallBooking/Calendar (and hall list where applicable). */
+	/**
+	 * Calendar query: Center/Floor/Kind clip halls; Keyword/Status clip bookings only.
+	 */
 	private calendarFilterQuery(): Record<string, any> {
 		const f = this.filterState || emptyHallBookingFilter();
 		const q: Record<string, any> = {};
@@ -543,11 +544,14 @@ export class HallBookingPage extends PageBase {
 		return q;
 	}
 
+	/**
+	 * Load halls. Center/Floor/Kind shrink visible rows; catalogue* stays full for filter chips.
+	 * Keyword must not drop empty halls (handled on Calendar bookings only).
+	 */
 	async loadHallResources() {
 		const branch = this.effectiveBranchQuery();
 		const hq: any = { HallType: 'Hall', Take: 500, IsDisabled: false };
 		if (branch != null) hq.IDBranch = branch;
-		// Catalogue dims on hall list API (GenCode Floor_in / HallKind_in). Keyword stays on Calendar (guest text).
 		const f = this.filterState || emptyHallBookingFilter();
 		if (f.Floors?.length) hq.Floor_in = JSON.stringify(f.Floors.map(String));
 		if (f.HallKinds?.length) hq.HallKind_in = JSON.stringify(f.HallKinds.map(String));
@@ -768,22 +772,12 @@ export class HallBookingPage extends PageBase {
 		return res?.ActiveBookings || [];
 	}
 
-	/** When filters active, visible halls = Calendar.Halls (API already applied Keyword/Floor/…). */
-	private syncHallsFromCalendar(res: any) {
-		if (!this.filterActive) return;
-		const halls = res?.Halls || [];
-		const ids = new Set(halls.map((h: any) => Number(h.IDHall ?? h.Id)).filter((n: number) => Number.isFinite(n) && n > 0));
-		const source = this.catalogueHallRows.length ? this.catalogueHallRows : this.hallRows;
-		this.hallRows = (source || []).filter((h) => ids.has(Number(h.Id)));
-		const lineSource = this.catalogueLineRows.length ? this.catalogueLineRows : this.lineRows;
-		this.lineRows = filterLineRows(lineSource || [], this.hallRows);
-		// Guest keyword: drop empty sibling lines (API kept parent hall only).
-		const kw = (this.filterState.Keyword || '').trim();
-		if (kw) {
-			const keyed = applyKeywordFilter(this.hallRows, this.lineRows, res?.ActiveBookings || [], kw);
-			this.hallRows = keyed.halls;
-			this.lineRows = keyed.lines;
-		}
+	/**
+	 * Hall rows already set by loadHallResources (Center/Floor/Kind).
+	 * Do not shrink further by Keyword — empty halls stay visible.
+	 */
+	private syncHallsFromCalendar(_res?: any) {
+		/* no-op */
 	}
 
 	/** Clear grid then reload halls + calendar from API (datatable search pattern). */
@@ -908,7 +902,7 @@ export class HallBookingPage extends PageBase {
 			component: HallBookingFilterModalPage,
 			cssClass: 'form-1column',
 			breakpoints: [0, 0.5, 0.75, 1],
-			initialBreakpoint: 0.75,
+			initialBreakpoint: 0.5,
 			handleBehavior: 'cycle',
 			expandToScroll: false,
 			componentProps: {
@@ -1149,6 +1143,8 @@ export class HallBookingPage extends PageBase {
 				statusList: this.statusList,
 				pageConfigCanSubmit: !!this.pageConfig?.canSubmit,
 				pageConfigCanApprove: !!this.pageConfig?.canApprove,
+				pageConfigCanDelete: !!this.pageConfig?.canDelete,
+				pageConfigCanCancel: !!this.pageConfig?.canCancel,
 			},
 		});
 		await modal.present();

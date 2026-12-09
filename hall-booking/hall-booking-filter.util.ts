@@ -23,33 +23,27 @@ export function isHallBookingFilterActive(f: HallBookingFilterState | null | und
 	);
 }
 
-function matchKeyword(row: any, keyword: string): boolean {
-	const k = String(keyword || '')
-		.trim()
-		.toLowerCase();
-	if (!k) return true;
-	const hay = `${row?.Name || ''} ${row?.Code || ''}`.toLowerCase();
-	return hay.includes(k);
-}
-
-/** Guest / opportunity text on a booking row. */
+/** Deal / guest text on a booking row — never hall name/code. */
 export function matchBookingKeyword(booking: any, keyword: string): boolean {
 	const k = String(keyword || '')
 		.trim()
 		.toLowerCase();
 	if (!k) return true;
-	const hay = `${booking?.OpportunityName || ''} ${booking?.Name || ''} ${booking?.OpportunityCode || ''} ${booking?.Remark || ''} ${booking?.HallName || ''}`.toLowerCase();
+	const hay =
+		`${booking?.OpportunityName || ''} ${booking?.OpportunityCode || ''} ${booking?.Name || ''} ${booking?.Remark || ''} ${booking?.ContactName || ''} ${booking?.CustomerName || ''}`.toLowerCase();
 	return hay.includes(k);
 }
 
-/** Filter top-level halls by catalogue fields. */
+/**
+ * Catalogue dims only: Center / Floor / HallKind.
+ * Keyword is deal/guest — never used to drop halls here.
+ */
 export function filterHallRows(halls: any[], filter: HallBookingFilterState): any[] {
 	const f = filter || emptyHallBookingFilter();
 	const branches = new Set((f.IDBranches || []).map(Number));
 	const floors = new Set((f.Floors || []).map((x) => String(x)));
 	const kinds = new Set((f.HallKinds || []).map((x) => String(x)));
 	return (halls || []).filter((h) => {
-		if (!matchKeyword(h, f.Keyword)) return false;
 		if (branches.size && !branches.has(Number(h.IDBranch))) return false;
 		if (floors.size) {
 			const floor = String(h.Floor ?? '').trim();
@@ -101,10 +95,8 @@ export function leafIdsForHalls(halls: any[], lines: any[]): Set<string> {
 }
 
 /**
- * Keyword across hall name/code OR booking guest/opportunity.
- * - Hall name match → keep that hall + its lines + all its bookings.
- * - Guest/booking match only → keep parent hall + only matching bookings (and only lines those
- *   bookings sit on). Keeping every booking on the hall made FullCalendar overlap-pack hang.
+ * Keyword = deal / guest text only (never hall name/code).
+ * Never drop halls/lines — only filter bookings.
  */
 export function applyKeywordFilter(
 	halls: any[],
@@ -113,47 +105,11 @@ export function applyKeywordFilter(
 	keyword: string
 ): { halls: any[]; lines: any[]; bookings: any[] } {
 	const k = String(keyword || '').trim();
-	if (!k) return { halls: halls || [], lines: lines || [], bookings: bookings || [] };
-
-	const hallById = new Map((halls || []).map((h) => [Number(h.Id), h]));
-	const lineById = new Map((lines || []).map((l) => [Number(l.Id), l]));
-	const hallIdForLeaf = (leafId: any): number => {
-		const id = Number(leafId);
-		if (hallById.has(id)) return id;
-		const line = lineById.get(id);
-		return line ? Number(line.IDParent) : id;
-	};
-
-	const hallsMatchedByName = new Set<number>();
-	(halls || []).forEach((h) => {
-		if (matchKeyword(h, k)) hallsMatchedByName.add(Number(h.Id));
-	});
-
-	const hallsFromBookings = new Set<number>();
-	const matchingBookingIds = new Set<number>();
-	const leafIdsFromMatchingBookings = new Set<string>();
-	(bookings || []).forEach((b) => {
-		if (!matchBookingKeyword(b, k)) return;
-		hallsFromBookings.add(hallIdForLeaf(b.IDHall));
-		matchingBookingIds.add(Number(b.Id));
-		leafIdsFromMatchingBookings.add(String(b.IDHall));
-	});
-
-	const keptHalls = (halls || []).filter((h) => hallsMatchedByName.has(Number(h.Id)) || hallsFromBookings.has(Number(h.Id)));
-	const allLinesOfKept = filterLineRows(lines || [], keptHalls);
-	// Guest-only halls: drop empty sibling lines so the tree stays small.
-	const keptLines = allLinesOfKept.filter((l) => {
-		const parent = Number(l.IDParent);
-		if (hallsMatchedByName.has(parent)) return true;
-		return leafIdsFromMatchingBookings.has(String(l.Id));
-	});
-	const leafIds = leafIdsForHalls(keptHalls, keptLines);
-	const keptBookings = filterBookingRows(bookings || [], leafIds).filter((b) => {
-		const parentHall = hallIdForLeaf(b.IDHall);
-		if (hallsMatchedByName.has(parentHall)) return true;
-		return matchingBookingIds.has(Number(b.Id));
-	});
-	return { halls: keptHalls, lines: keptLines, bookings: keptBookings };
+	const allHalls = halls || [];
+	const allLines = lines || [];
+	if (!k) return { halls: allHalls, lines: allLines, bookings: bookings || [] };
+	const keptBookings = (bookings || []).filter((b) => matchBookingKeyword(b, k));
+	return { halls: allHalls, lines: allLines, bookings: keptBookings };
 }
 
 /**
