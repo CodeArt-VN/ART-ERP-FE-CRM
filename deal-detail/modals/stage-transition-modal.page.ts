@@ -1,3 +1,4 @@
+import { CRM_OpportunityService } from '../../.services/opportunity.service';
 import { ChangeDetectorRef, Component, Input } from '@angular/core';
 import { FormBuilder } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
@@ -5,8 +6,7 @@ import { AlertController, LoadingController, ModalController, NavController } fr
 
 import { PageBase } from 'src/app/page-base';
 import { EnvService } from 'src/app/services/core/env.service';
-import { ApiSetting } from 'src/app/services/static/api-setting';
-import { CRM_OpportunityProvider } from 'src/app/services/static/services.service';
+
 import { MoveStageResponse, PlanStage } from '../pipeline.models';
 import { gateMessages, isTaskFinished, missingRequiredFields } from '../pipeline-view.util';
 
@@ -28,7 +28,7 @@ export class StageTransitionModalPage extends PageBase {
 	serverGateMessages: string[] = [];
 
 	constructor(
-		public pageProvider: CRM_OpportunityProvider,
+		public pageProvider: CRM_OpportunityService,
 		public env: EnvService,
 		public navCtrl: NavController,
 		public route: ActivatedRoute,
@@ -80,16 +80,14 @@ export class StageTransitionModalPage extends PageBase {
 		this.busy = true;
 		this.serverGateMessages = [];
 		try {
-			const res = (await this.pageProvider.commonService
-				.connect('POST', ApiSetting.apiDomain('CRM/Opportunity/MoveStage'), {
-					IDOpportunity: this.opportunity.Id,
-					IDStage: this.targetStage.Id,
-					IDLostReason: v.IDLostReason || null,
-					LostRemark: (v.LostRemark || '').trim() || null,
-					Note: (v.Note || '').trim() || null,
-					Force: !!v.Force,
-				})
-				.toPromise()) as unknown as MoveStageResponse;
+			const res = (await this.pageProvider.moveStage({
+				IDOpportunity: this.opportunity.Id,
+				IDStage: this.targetStage.Id,
+				IDLostReason: v.IDLostReason || null,
+				LostRemark: (v.LostRemark || '').trim() || null,
+				Note: (v.Note || '').trim() || null,
+				Force: !!v.Force,
+			})) as unknown as MoveStageResponse;
 
 			if (!res?.Success) {
 				this.serverGateMessages = gateMessages(res?.Errors, res?.MissingFields, res?.PendingTasks);

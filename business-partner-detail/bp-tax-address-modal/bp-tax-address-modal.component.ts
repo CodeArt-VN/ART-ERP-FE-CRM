@@ -5,6 +5,7 @@ import { TranslateService } from '@ngx-translate/core';
 import { PageBase } from 'src/app/page-base';
 import { EnvService } from 'src/app/services/core/env.service';
 import { CRM_PartnerTaxInfoProvider } from 'src/app/services/static/services.service';
+import { CRM_ContactService } from '../../.services/contact.service';
 
 @Component({
 	selector: 'app-bp-tax-address-modal',
@@ -23,6 +24,7 @@ export class BpTaxAddressModal extends PageBase {
 
 	constructor(
 		public pageProvider: CRM_PartnerTaxInfoProvider,
+		public contactService: CRM_ContactService,
 		public modalController: ModalController,
 		public env: EnvService,
 		public alertCtrl: AlertController,
@@ -78,13 +80,11 @@ export class BpTaxAddressModal extends PageBase {
 
 	changeIsDefault(form: FormGroup) {
 		if (!this.canEdit) return;
-		this.pageProvider.commonService
-			.connect('GET', 'CRM/Contact/ChangeIsDefaultTaxAddresses', {
+		this.contactService.changeIsDefaultTaxAddresses({
 				Id: form.get('Id').value,
 				Value: form.get('IsDefault').value,
 				IDPartner: this.IDPartner,
 			})
-			.toPromise()
 			.then(() => {
 				this.latestSavedItem = {
 					...this.item,
@@ -180,11 +180,9 @@ export class BpTaxAddressModal extends PageBase {
 		}
 
 		this.showSpinner = true;
-		this.pageProvider.commonService
-			.connect('GET', 'CRM/Contact/SearchUnitInforByTaxCode', {
+		this.contactService.searchUnitInforByTaxCode({
 				TaxCode: value,
 			})
-			.toPromise()
 			.then((result: any) => {
 				this.showSpinner = false;
 				if (result?.TenChinhThuc) {

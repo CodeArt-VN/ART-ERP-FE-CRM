@@ -2,15 +2,14 @@ import { Component, Renderer2 } from '@angular/core';
 import { NavController, ModalController, AlertController, LoadingController, PopoverController } from '@ionic/angular';
 import { EnvService } from 'src/app/services/core/env.service';
 import { PageBase } from 'src/app/page-base';
-import { BRA_BranchProvider, CRM_ContactProvider } from 'src/app/services/static/services.service';
+import { BRA_BranchProvider } from 'src/app/services/static/services.service';
 import { Location } from '@angular/common';
 import { lib } from 'src/app/services/static/global-functions';
-import { ApiSetting } from 'src/app/services/static/api-setting';
 import { FormBuilder } from '@angular/forms';
 import { AddressService } from 'src/app/services/custom/custom.service';
-import { APIList } from 'src/app/services/static/global-variable';
 import { SYS_ConfigService } from 'src/app/services/custom/system-config.service';
 import { MergeContactModalComponent } from './merge-contact-modal/merge-contact-modal.component';
+import { CRM_ContactService } from '../.services/contact.service';
 
 @Component({
 	selector: 'app-business-partner',
@@ -31,7 +30,7 @@ export class BusinessPartnerPage extends PageBase {
 
 	constructor(
 		private renderer: Renderer2,
-		public pageProvider: CRM_ContactProvider,
+		public pageProvider: CRM_ContactService,
 		public branchProvider: BRA_BranchProvider,
 		public modalController: ModalController,
 		public sysConfigService: SYS_ConfigService,
@@ -152,13 +151,8 @@ export class BusinessPartnerPage extends PageBase {
 		this.mergeFunction.items = [];
 		this.mergeFunction.showSpinner = true;
 
-		const apiPath = {
-			method: 'GET',
-			url: () => ApiSetting.apiDomain('CRM/Contact/FindDuplicates'),
-		};
-		this.pageProvider.commonService
-			.connect(apiPath.method, apiPath.url(), q)
-			.toPromise()
+		(this.pageProvider as CRM_ContactService)
+			.findDuplicates(q)
 			.then((data: any) => {
 				this.mergeFunction.items = Array.isArray(data) ? data : [];
 			})
@@ -202,12 +196,12 @@ export class BusinessPartnerPage extends PageBase {
 
 	async export() {
 		if (this.pageConfig.pageName == 'vendor') {
-			APIList.CRM_Contact.getExport.url = () => {
-				return ApiSetting.apiDomain('CRM/Contact/VendorExport/');
-			};
-			let apiPath = APIList.CRM_Contact.getExport.url;
-			await super.export();
-			APIList.CRM_Contact.getExport.url = apiPath;
+			this.submitAttempt = true;
+			try {
+				await (this.pageProvider as CRM_ContactService).exportVendors(this.query);
+			} finally {
+				this.submitAttempt = false;
+			}
 			return;
 		}
 		super.export();
@@ -215,12 +209,15 @@ export class BusinessPartnerPage extends PageBase {
 
 	async import(event) {
 		if (this.pageConfig.pageName == 'vendor') {
-			APIList.CRM_Contact.postImport.url = () => {
-				return ApiSetting.apiDomain('CRM/Contact/VendorImport/');
-			};
-			let apiPath = APIList.CRM_Contact.postImport.url;
-			await super.import(event);
-			APIList.CRM_Contact.postImport.url = apiPath;
+			const file = event?.target?.files?.[0];
+			if (!file) return;
+			this.submitAttempt = true;
+			try {
+				await (this.pageProvider as CRM_ContactService).importVendors(file);
+				this.refresh();
+			} finally {
+				this.submitAttempt = false;
+			}
 			return;
 		}
 		super.import(event);

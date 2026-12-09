@@ -2,9 +2,9 @@ import { Component } from '@angular/core';
 import { NavController, ModalController, AlertController, LoadingController, PopoverController } from '@ionic/angular';
 import { EnvService } from 'src/app/services/core/env.service';
 import { PageBase } from 'src/app/page-base';
-import { CRM_PolLoyaltyProvider } from 'src/app/services/static/services.service';
+
+import { CRM_PolLoyaltyService } from '../.services/pol-loyalty.service';
 import { Location } from '@angular/common';
-import { ApiSetting } from 'src/app/services/static/api-setting';
 
 @Component({
 	selector: 'app-loyalty-policy',
@@ -15,7 +15,7 @@ import { ApiSetting } from 'src/app/services/static/api-setting';
 export class LoyaltyPolicyPage extends PageBase {
 	statusList = [];
 	constructor(
-		public pageProvider: CRM_PolLoyaltyProvider,
+		public pageProvider: CRM_PolLoyaltyService,
 		public modalController: ModalController,
 		public popoverCtrl: PopoverController,
 		public alertCtrl: AlertController,
@@ -71,22 +71,13 @@ export class LoyaltyPolicyPage extends PageBase {
 						cssClass: 'danger-btn',
 						handler: () => {
 							let publishEventCode = this.pageConfig.pageName;
-							let apiPath = {
-								method: 'POST',
-								url: function () {
-									return ApiSetting.apiDomain('CRM/PolLoyalty/ChangeStatus/');
-								},
-							};
-
 							if (this.submitAttempt == false) {
 								this.submitAttempt = true;
 								let postDTO = {
 									Ids: this.selectedItems.map((e) => e.Id),
 									Status: Status,
 								};
-								this.pageProvider.commonService
-									.connect(apiPath.method, apiPath.url(), postDTO)
-									.toPromise()
+								this.pageProvider.changeStatus(postDTO)
 									.then((savedItem: any) => {
 										if (publishEventCode) {
 											this.env.publishEvent({

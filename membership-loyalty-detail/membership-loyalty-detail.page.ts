@@ -3,7 +3,8 @@ import { NavController, LoadingController, AlertController } from '@ionic/angula
 import { PageBase } from 'src/app/page-base';
 import { ActivatedRoute } from '@angular/router';
 import { EnvService } from 'src/app/services/core/env.service';
-import { CRM_ContactProvider, CRM_MembershipLoyaltyProvider, CRM_PolLevelProvider } from 'src/app/services/static/services.service';
+import { CRM_ContactProvider, CRM_PolLevelProvider } from 'src/app/services/static/services.service';
+import { CRM_MembershipLoyaltyService } from '../.services/membership-loyalty.service';
 import { FormBuilder, Validators, FormControl } from '@angular/forms';
 import { CommonService } from 'src/app/services/core/common.service';
 
@@ -27,7 +28,7 @@ export class MembershipLoyaltyDetailPage extends PageBase {
 		});
 	});
 	constructor(
-		public pageProvider: CRM_MembershipLoyaltyProvider,
+		public pageProvider: CRM_MembershipLoyaltyService,
 		public polLevelProvider: CRM_PolLevelProvider,
 		public contactProvider: CRM_ContactProvider,
 		public env: EnvService,
@@ -90,7 +91,7 @@ export class MembershipLoyaltyDetailPage extends PageBase {
 		const postDTO = { IDsMembershipLoyalty: [this.id],  IDsContact: [this.item?._Contact.Id],force: true };
 
 		this.env
-			.showLoading('Evaluating levels...', this.pageProvider.commonService.connect('POST', 'CRM/MembershipLoyalty/LevelEvaluation', postDTO).toPromise())
+			.showLoading('Evaluating levels...', this.pageProvider.levelEvaluation(postDTO))
 			.then((res: any) => {
 				this.env.showMessage('Level evaluation completed', 'success');
 				this.refresh();

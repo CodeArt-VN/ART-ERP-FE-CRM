@@ -1,9 +1,9 @@
+import { CRM_ContractService } from '../../.services/contract.service';
 import { ChangeDetectorRef, Component, Input, inject } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
 import { AlertController, LoadingController, ModalController, NavController } from '@ionic/angular';
 import { PageBase } from 'src/app/page-base';
 import { EnvService } from 'src/app/services/core/env.service';
-import { ApiSetting } from 'src/app/services/static/api-setting';
 import { CRM_ContractProvider, LIST_ContractTemplateProvider } from 'src/app/services/static/services.service';
 import { ContractClauseService } from 'src/app/services/crm/contract-clause.service';
 import { mergeDateWithOriginalTime, toDateInputValue } from '../pipeline-view.util';
@@ -36,7 +36,7 @@ export class CrmContractModalPage extends PageBase {
 	public contractClauseService = inject(ContractClauseService);
 
 	constructor(
-		public pageProvider: CRM_ContractProvider,
+		public pageProvider: CRM_ContractService,
 		public contractTemplateProvider: LIST_ContractTemplateProvider,
 		public env: EnvService,
 		public navCtrl: NavController,
@@ -189,7 +189,7 @@ export class CrmContractModalPage extends PageBase {
 	}
 
 	private approvalPost(path: string): Promise<unknown> {
-		return this.pageProvider.commonService.connect('POST', ApiSetting.apiDomain(path), { Ids: [this.contractId] }).toPromise();
+		return this.pageProvider.runContractAction(path.replace('CRM/Contract/',''), { Ids: [this.contractId] });
 	}
 
 	/** Local save (not PageBase.saveChange) — keep header open after save by default. */
@@ -438,9 +438,7 @@ export class CrmContractModalPage extends PageBase {
 		}
 		this.busy = true;
 		try {
-			const res: any = await this.pageProvider.commonService
-				.connect('POST', ApiSetting.apiDomain('CRM/Contract/Sign'), { IDContract: this.contractId, ForceSign: force })
-				.toPromise();
+			const res: any = await this.pageProvider.sign({ IDContract: this.contractId, ForceSign: force });
 			if (res?.Success === false) {
 				this.env.showMessage(res.Message || 'Error', 'danger');
 				return;
@@ -482,9 +480,7 @@ export class CrmContractModalPage extends PageBase {
 		if (!this.contractId || this.busy) return;
 		this.busy = true;
 		try {
-			const data: any = await this.pageProvider.commonService
-				.connect('GET', ApiSetting.apiDomain('CRM/Contract/Print/' + this.contractId), null)
-				.toPromise();
+			const data: any = await this.pageProvider.print(this.contractId);
 			const w = window.open('', '_blank');
 			if (!w) {
 				this.env.showMessage('Cannot open print window', 'warning');
@@ -521,9 +517,7 @@ export class CrmContractModalPage extends PageBase {
 		}
 		this.busy = true;
 		try {
-			const res: any = await this.pageProvider.commonService
-				.connect('POST', ApiSetting.apiDomain('CRM/Contract/Amendment'), { IDContract: this.contractId })
-				.toPromise();
+			const res: any = await this.pageProvider.amendment({ IDContract: this.contractId });
 			if (res?.Success === false) {
 				this.env.showMessage(res.Message || 'Error', 'danger');
 				return;
@@ -546,9 +540,7 @@ export class CrmContractModalPage extends PageBase {
 		}
 		this.busy = true;
 		try {
-			const res: any = await this.pageProvider.commonService
-				.connect('POST', ApiSetting.apiDomain('CRM/Contract/Liquidate'), { IDContract: this.contractId })
-				.toPromise();
+			const res: any = await this.pageProvider.liquidate({ IDContract: this.contractId });
 			if (res?.Success === false) {
 				this.env.showMessage(res.Message || 'Error', 'danger');
 				return;

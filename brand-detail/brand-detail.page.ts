@@ -1,3 +1,4 @@
+import { CRM_BrandService } from 'src/app/pages/CRM/.services/brand.service';
 import { Component, ChangeDetectorRef, ViewChild, ElementRef, QueryList, ViewChildren } from '@angular/core';
 import { NavController, LoadingController, AlertController } from '@ionic/angular';
 import { PageBase } from 'src/app/page-base';
@@ -6,7 +7,6 @@ import { EnvService } from 'src/app/services/core/env.service';
 import { FormBuilder, Validators, FormControl, FormArray } from '@angular/forms';
 import { CommonService } from 'src/app/services/core/common.service';
 import { CRM_BrandProvider } from 'src/app/services/static/services.service';
-import { ApiSetting } from 'src/app/services/static/api-setting';
 import { environment } from 'src/environments/environment';
 import { DynamicScriptLoaderService } from 'src/app/services/custom/custom.service';
 import { thirdPartyLibs } from 'src/app/services/static/thirdPartyLibs';
@@ -33,6 +33,7 @@ export class BrandDetailPage extends PageBase {
 	@ViewChildren('quillEditor') quillElement: QueryList<ElementRef>;
 
 	constructor(
+		public brandService: CRM_BrandService,
 		public pageProvider: CRM_BrandProvider,
 		public env: EnvService,
 		public navCtrl: NavController,
@@ -98,15 +99,7 @@ export class BrandDetailPage extends PageBase {
 		if (event.target.files.length == 0) {
 			return;
 		}
-		let apiDomain = 'CRM/Brand/UploadImage/';
-		let apiPath = {
-			method: 'UPLOAD',
-			url: function () {
-				return ApiSetting.apiDomain(apiDomain);
-			},
-		};
-
-		this.commonService.upload(apiPath, event.target.files[0]).then((result: any) => {
+		this.brandService.uploadImage(event.target.files[0]).then((result: any) => {
 			if (result != null) {
 				this.env.showMessage('Upload success', 'success');
 				const envImage = result; // environment.posImagesServer +
@@ -150,9 +143,8 @@ export class BrandDetailPage extends PageBase {
 		}
 
 		this.isLoadingPolLevelGroups = true;
-		this.commonService
-			.connect('GET', 'CRM/PolLevelGroupBrand/OptionsByBrand/' + this.item.Id, null)
-			.toPromise()
+		this.brandService
+			.optionsByBrand(this.item.Id)
 			.then((resp: any) => {
 				this.polLevelGroupList = resp || [];
 				this.selectedPolLevelGroupIds = this.polLevelGroupList.filter((d) => d.Selected).map((d) => d.Id);
@@ -190,12 +182,11 @@ export class BrandDetailPage extends PageBase {
 
 	syncPolLevelGroups(ids: number[]) {
 		this.isSyncingPolLevelGroups = true;
-		this.commonService
-			.connect('POST', 'CRM/PolLevelGroupBrand/SetByBrand', {
+		this.brandService
+			.setByBrand({
 				IDBrand: this.item.Id,
 				IDsPolLevelGroup: ids,
 			})
-			.toPromise()
 			.then((resp: any) => {
 				this.polLevelGroupList = resp?.Items || this.polLevelGroupList;
 				this.selectedPolLevelGroupIds = resp?.IDsPolLevelGroup || ids;

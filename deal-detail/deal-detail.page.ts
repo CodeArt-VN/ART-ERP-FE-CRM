@@ -1,3 +1,4 @@
+import { CRM_OpportunityService } from '../.services/opportunity.service';
 import { Component, ChangeDetectorRef, ElementRef, NgZone, OnDestroy, ViewChild, inject } from '@angular/core';
 import { FormBuilder, FormControl, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
@@ -6,7 +7,6 @@ import { NavController, LoadingController, AlertController, ModalController } fr
 import { PageBase } from 'src/app/page-base';
 import { CommonService } from 'src/app/services/core/common.service';
 import { EnvService } from 'src/app/services/core/env.service';
-import { ApiSetting } from 'src/app/services/static/api-setting';
 import {
 	AC_ARInvoiceProvider,
 	BANK_IncomingPaymentDetailProvider,
@@ -15,7 +15,6 @@ import {
 	CRM_CampaignProvider,
 	CRM_ContactProvider,
 	CRM_ContractProvider,
-	CRM_HallBookingProvider,
 	CRM_OpportunityProvider,
 	CRM_OpportunityStageHistoryProvider,
 	CRM_PipelineProvider,
@@ -93,7 +92,8 @@ import { ActivityModalPage } from './modals/activity-modal.page';
 import { OppContactModalPage } from './modals/opp-contact-modal.page';
 import { AllocatePaymentModalPage } from './modals/allocate-payment-modal.page';
 import { canShowAllocatePayment } from './modals/allocate-payment-clauses.util';
-import { APIList } from 'src/app/services/static/global-variable';
+import { CRM_HallBookingService } from '../.services/hall-booking.service';
+import { CRM_OpportunityContactService } from '../.services/opportunity-contact.service';
 
 @Component({
 	selector: 'app-deal-detail',
@@ -303,7 +303,7 @@ export class DealDetailPage extends PageBase {
 	isTaskFinished = isTaskFinished;
 
 	constructor(
-		public pageProvider: CRM_OpportunityProvider,
+		public pageProvider: CRM_OpportunityService,
 		public pipelineProvider: CRM_PipelineProvider,
 		public historyProvider: CRM_OpportunityStageHistoryProvider,
 		public activityProvider: CRM_ActivityProvider,
@@ -313,7 +313,8 @@ export class DealDetailPage extends PageBase {
 		public saleOrderProvider: SALE_OrderProvider,
 		public paymentDetailProvider: BANK_IncomingPaymentDetailProvider,
 		public arInvoiceProvider: AC_ARInvoiceProvider,
-		public hallBookingProvider: CRM_HallBookingProvider,
+		public hallBookingProvider: CRM_HallBookingService,
+		public opportunityContactService: CRM_OpportunityContactService,
 		public contactProvider: CRM_ContactProvider,
 		public staffProvider: HRM_StaffProvider,
 		public campaignProvider: CRM_CampaignProvider,
@@ -496,8 +497,7 @@ export class DealDetailPage extends PageBase {
 			return;
 		}
 		try {
-			const api = APIList.CRM_OpportunityContact.getList;
-			const rows: any = await this.pageProvider.commonService.connect(api.method, api.url(), { IDOpportunity: this.item.Id }).toPromise();
+			const rows: any = await this.opportunityContactService.getList({ IDOpportunity: this.item.Id });
 			this.oppContacts = Array.isArray(rows) ? rows : rows?.data || [];
 		} catch {
 			this.oppContacts = [];
@@ -750,7 +750,7 @@ export class DealDetailPage extends PageBase {
 	// ---------------------------------------------------------------- data loaders
 
 	private api<T>(method: 'GET' | 'POST', path: string, data?: any): Promise<T> {
-		return this.pageProvider.commonService.connect(method, ApiSetting.apiDomain(path), data).toPromise() as Promise<T>;
+		return this.pageProvider.connectRelative(method, path, data) as Promise<T>;
 	}
 
 	private errorText(err: any): string {
@@ -921,8 +921,7 @@ export class DealDetailPage extends PageBase {
 			this.hallBookingStatusList = (await this.env.getStatus(HALL_BOOKING_STATUS_PARENT)) || [];
 		}
 		try {
-			const api = APIList.CRM_HallBooking.getByOpportunity;
-			const rows: any = await this.hallBookingProvider.commonService.connect(api.method, api.url(), { IDOpportunity: this.item.Id }).toPromise();
+			const rows: any = await this.hallBookingProvider.getByOpportunity({ IDOpportunity: this.item.Id });
 			this.hallBookings = sortOppHallBookings(Array.isArray(rows) ? rows : rows?.data || []);
 		} catch {
 			// Fallback when ByOpportunity is not on the server yet (GenCode list lacks DateTimeFrom/To).

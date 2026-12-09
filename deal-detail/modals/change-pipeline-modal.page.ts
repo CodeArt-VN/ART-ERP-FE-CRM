@@ -5,8 +5,8 @@ import { AlertController, LoadingController, ModalController, NavController } fr
 
 import { PageBase } from 'src/app/page-base';
 import { EnvService } from 'src/app/services/core/env.service';
-import { ApiSetting } from 'src/app/services/static/api-setting';
 import { CRM_PipelineProvider } from 'src/app/services/static/services.service';
+import { CRM_OpportunityService } from '../../.services/opportunity.service';
 import { TASK_ICONS, buildStageRowsFromPlan, outcomeColor } from '../../pipeline-detail/pipeline-config.util';
 import { PipelinePlan, QualifyResponse } from '../pipeline.models';
 import { PipelineOption, buildPipelineOptions } from '../pipeline-view.util';
@@ -42,6 +42,7 @@ export class ChangePipelineModalPage extends PageBase {
 
 	constructor(
 		public pageProvider: CRM_PipelineProvider,
+		public opportunityService: CRM_OpportunityService,
 		public env: EnvService,
 		public navCtrl: NavController,
 		public route: ActivatedRoute,
@@ -64,7 +65,7 @@ export class ChangePipelineModalPage extends PageBase {
 	}
 
 	private api<T>(method: 'GET' | 'POST', path: string, data?: any): Promise<T> {
-		return this.pageProvider.commonService.connect(method, ApiSetting.apiDomain(path), data).toPromise() as unknown as Promise<T>;
+		return this.opportunityService.connectRelative(method, path, data) as unknown as Promise<T>;
 	}
 
 	private async load() {

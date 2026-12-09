@@ -5,8 +5,8 @@ import { AlertController, LoadingController, ModalController, NavController } fr
 
 import { PageBase } from 'src/app/page-base';
 import { EnvService } from 'src/app/services/core/env.service';
-import { APIList } from 'src/app/services/static/global-variable';
 import { CRM_ContactProvider } from 'src/app/services/static/services.service';
+import { CRM_OpportunityContactService } from '../../.services/opportunity-contact.service';
 
 @Component({
 	selector: 'app-opp-contact-modal',
@@ -32,6 +32,7 @@ export class OppContactModalPage extends PageBase {
 
 	constructor(
 		public pageProvider: CRM_ContactProvider,
+		public opportunityContactService: CRM_OpportunityContactService,
 		public contactProvider: CRM_ContactProvider,
 		public env: EnvService,
 		public navCtrl: NavController,
@@ -136,16 +137,13 @@ export class OppContactModalPage extends PageBase {
 				if (!contactId) throw new Error('Cannot create contact');
 			}
 
-			const api = APIList.CRM_OpportunityContact.save;
-			const res: any = await this.pageProvider.commonService
-				.connect(api.method, api.url(), {
-					Id: v.Id || undefined,
-					IDOpportunity: this.opportunity.Id,
-					IDContact: contactId,
-					Role: (v.Role || '').trim() || null,
-					IsPrimary: !!v.IsPrimary,
-				})
-				.toPromise();
+			const res: any = await this.opportunityContactService.save({
+				Id: v.Id || undefined,
+				IDOpportunity: this.opportunity.Id,
+				IDContact: contactId,
+				Role: (v.Role || '').trim() || null,
+				IsPrimary: !!v.IsPrimary,
+			});
 			this.env.showMessage('Saving completed!', 'success');
 			await this.closeModal('saved', res?.Item || res);
 		} catch (err: any) {
@@ -163,8 +161,7 @@ export class OppContactModalPage extends PageBase {
 			.then(async () => {
 				this.busy = true;
 				try {
-					const api = APIList.CRM_OpportunityContact.delete;
-					await this.pageProvider.commonService.connect(api.method, api.url(this.item.Id), null).toPromise();
+					await this.opportunityContactService.delete(this.item.Id);
 					this.env.showMessage('Deleted!', 'success');
 					await this.closeModal('saved');
 				} catch (err: any) {

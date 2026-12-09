@@ -8,9 +8,9 @@ import resourceTimelinePlugin from '@fullcalendar/resource-timeline';
 import interactionPlugin from '@fullcalendar/interaction';
 import { PageBase } from 'src/app/page-base';
 import { EnvService } from 'src/app/services/core/env.service';
-import { APIList } from 'src/app/services/static/global-variable';
 import { lib } from 'src/app/services/static/global-functions';
-import { CRM_HallBookingProvider, CRM_HallProvider, CRM_OpportunityProvider, SYS_StatusProvider } from 'src/app/services/static/services.service';
+import { CRM_HallProvider, CRM_OpportunityProvider, SYS_StatusProvider } from 'src/app/services/static/services.service';
+import { CRM_HallBookingService } from '../.services/hall-booking.service';
 import { centerOptions } from '../hall-detail/hall.util';
 import {
 	applyHallCalendarRowHover,
@@ -278,7 +278,7 @@ export class HallBookingPage extends PageBase {
 	};
 
 	constructor(
-		public pageProvider: CRM_HallBookingProvider,
+		public pageProvider: CRM_HallBookingService,
 		public hallProvider: CRM_HallProvider,
 		public opportunityProvider: CRM_OpportunityProvider,
 		public modalController: ModalController,
@@ -762,9 +762,8 @@ export class HallBookingPage extends PageBase {
 
 	/** Calendar API with datatable-style filters; syncs hall rows from response Halls when searching. */
 	private async fetchCalendarBookings(baseQ: any): Promise<any[]> {
-		const apiPath = APIList.CRM_HallBooking.getCalendar;
 		const q: any = { ...baseQ, ...this.calendarFilterQuery() };
-		const res: any = await this.pageProvider.commonService.connect(apiPath.method, apiPath.url(), q).toPromise();
+		const res: any = await this.pageProvider.getCalendar(q);
 		this.syncHallsFromCalendar(res);
 		return res?.ActiveBookings || [];
 	}

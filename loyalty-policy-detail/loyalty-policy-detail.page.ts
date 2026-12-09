@@ -3,10 +3,13 @@ import { NavController, LoadingController, AlertController } from '@ionic/angula
 import { PageBase } from 'src/app/page-base';
 import { ActivatedRoute } from '@angular/router';
 import { EnvService } from 'src/app/services/core/env.service';
-import { BRA_BranchProvider, CRM_PolLevelProvider, CRM_PolLoyaltyProvider } from 'src/app/services/static/services.service';
+import {
+	BRA_BranchProvider,
+	CRM_PolLevelProvider,
+} from 'src/app/services/static/services.service';
+import { CRM_PolLoyaltyService } from '../.services/pol-loyalty.service';
 import { FormBuilder, Validators, FormControl } from '@angular/forms';
 import { CommonService } from 'src/app/services/core/common.service';
-import { ApiSetting } from 'src/app/services/static/api-setting';
 
 @Component({
 	selector: 'app-loyalty-policy-detail',
@@ -25,7 +28,7 @@ export class LoyaltyPolicyDetailPage extends PageBase {
 	_isConversionRate = true;
 	conversionRateValue = 0;
 	constructor(
-		public pageProvider: CRM_PolLoyaltyProvider,
+		public pageProvider: CRM_PolLoyaltyService,
 		public polLevelProvider: CRM_PolLevelProvider,
 		public branchProvider: BRA_BranchProvider,
 		public env: EnvService,
@@ -173,22 +176,13 @@ export class LoyaltyPolicyDetailPage extends PageBase {
 						cssClass: 'danger-btn',
 						handler: () => {
 							let publishEventCode = this.pageConfig.pageName;
-							let apiPath = {
-								method: 'POST',
-								url: function () {
-									return ApiSetting.apiDomain('CRM/PolLoyalty/ChangeStatus/');
-								},
-							};
-
 							if (this.submitAttempt == false) {
 								this.submitAttempt = true;
 								let postDTO = {
 									Ids: [this.id],
 									Status: Status,
 								};
-								this.pageProvider.commonService
-									.connect(apiPath.method, apiPath.url(), postDTO)
-									.toPromise()
+								this.pageProvider.changeStatus(postDTO)
 									.then((savedItem: any) => {
 										if (publishEventCode) {
 											this.env.publishEvent({

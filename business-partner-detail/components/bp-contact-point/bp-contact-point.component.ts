@@ -4,10 +4,10 @@ import { ActivatedRoute } from '@angular/router';
 import { AlertController, LoadingController, NavController } from '@ionic/angular';
 import { PageBase } from 'src/app/page-base';
 import { EnvService } from 'src/app/services/core/env.service';
-import { CRM_ContactProvider, CRM_PersonInfoProvider } from 'src/app/services/static/services.service';
+import { CRM_PersonInfoProvider } from 'src/app/services/static/services.service';
+import { CRM_ContactService } from '../../../.services/contact.service';
 
 import { CommonService } from 'src/app/services/core/common.service';
-import { ApiSetting } from 'src/app/services/static/api-setting';
 import { concat, of, Subject } from 'rxjs';
 import { catchError, distinctUntilChanged, mergeMap, switchMap, tap } from 'rxjs/operators';
 import { lib } from 'src/app/services/static/global-functions';
@@ -26,7 +26,7 @@ export class BpContactPointComponent extends PageBase {
 	}
 
 	constructor(
-		public pageProvider: CRM_ContactProvider,
+		public contactService: CRM_ContactService,
 		public personInfoProvider: CRM_PersonInfoProvider,
 		public env: EnvService,
 		public route: ActivatedRoute,
@@ -104,7 +104,7 @@ export class BpContactPointComponent extends PageBase {
 			Id: groups.controls[index]['controls'].Id.value,
 		};
 		if (submitItem.Id)
-			this.pageProvider.save(submitItem).then((resp) => {
+			this.contactService.save(submitItem).then((resp) => {
 				this.items = this.items.filter((d) => d.Id != submitItem.Id);
 				groups.removeAt(index);
 				this.env.showMessage('Contacts deleted', 'success');
@@ -163,7 +163,7 @@ export class BpContactPointComponent extends PageBase {
 	}
 
 	searchConnect(query) {
-		return this.pageProvider.commonService.connect('GET', ApiSetting.apiDomain('CRM/Contact'), query);
+		return this.contactService.searchContacts(query);
 	}
 
 	addContactLine(name) {

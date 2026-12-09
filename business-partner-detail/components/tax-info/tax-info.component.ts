@@ -7,6 +7,7 @@ import { PageBase } from 'src/app/page-base';
 import { EnvService } from 'src/app/services/core/env.service';
 import { DynamicScriptLoaderService } from 'src/app/services/custom/custom.service';
 import { CRM_PartnerTaxInfoProvider } from 'src/app/services/static/services.service';
+import { CRM_ContactService } from '../../../.services/contact.service';
 
 @Component({
 	selector: 'app-tax-info',
@@ -36,6 +37,7 @@ export class TaxInfoComponent extends PageBase {
 
 	constructor(
 		public pageProvider: CRM_PartnerTaxInfoProvider,
+		public contactService: CRM_ContactService,
 		public env: EnvService,
 		public route: ActivatedRoute,
 		public alertCtrl: AlertController,
@@ -105,11 +107,10 @@ export class TaxInfoComponent extends PageBase {
 
 		let value = event.target.value;
 		if (value.length > 9) {
-			this.pageProvider.commonService
-				.connect('GET', 'CRM/Contact/SearchUnitInforByTaxCode', {
+			this.contactService
+				.searchUnitInforByTaxCode({
 					TaxCode: value,
 				})
-				.toPromise()
 				.then((result: any) => {
 					if (result.TenChinhThuc) {
 						this.formGroup.controls.CompanyName.setValue(result.TenChinhThuc);

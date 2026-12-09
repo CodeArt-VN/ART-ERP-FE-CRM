@@ -4,13 +4,12 @@ import { ActivatedRoute } from '@angular/router';
 import { AlertController, LoadingController, ModalController, NavController } from '@ionic/angular';
 import { PageBase } from 'src/app/page-base';
 import { EnvService } from 'src/app/services/core/env.service';
-import { APIList } from 'src/app/services/static/global-variable';
 import {
 	CRM_ContactProvider,
-	CRM_HallBookingProvider,
 	CRM_HallProvider,
 	CRM_OpportunityProvider,
 } from 'src/app/services/static/services.service';
+import { CRM_HallBookingService } from '../.services/hall-booking.service';
 import {
 	HallEventSlotInput,
 	bookableHallSelectOptions,
@@ -111,7 +110,7 @@ export class HallBookModalPage extends PageBase {
 	);
 
 	constructor(
-		public pageProvider: CRM_HallBookingProvider,
+		public pageProvider: CRM_HallBookingService,
 		public hallProvider: CRM_HallProvider,
 		public opportunityProvider: CRM_OpportunityProvider,
 		public contactProvider: CRM_ContactProvider,
@@ -713,8 +712,7 @@ export class HallBookModalPage extends PageBase {
 
 	private async loadOppBookings(opportunityId: number): Promise<any[]> {
 		try {
-			const api = APIList.CRM_HallBooking.getByOpportunity;
-			const rows: any = await this.pageProvider.commonService.connect(api.method, api.url(), { IDOpportunity: opportunityId }).toPromise();
+			const rows: any = await this.pageProvider.getByOpportunity({ IDOpportunity: opportunityId });
 			return Array.isArray(rows) ? rows : rows?.data || [];
 		} catch {
 			try {
@@ -975,13 +973,11 @@ export class HallBookModalPage extends PageBase {
 	}
 
 	private async postBook(body: any): Promise<any> {
-		const api = APIList.CRM_HallBooking.book;
-		return this.pageProvider.commonService.connect(api.method, api.url(), body).toPromise();
+		return this.pageProvider.book(body);
 	}
 
 	private async postCancel(id: number): Promise<any> {
-		const api = APIList.CRM_HallBooking.cancelBooking;
-		return this.pageProvider.commonService.connect(api.method, api.url(), { Id: id }).toPromise();
+		return this.pageProvider.cancelBooking({ Id: id });
 	}
 
 	private slotsFromForm(): HallEventSlotInput[] {

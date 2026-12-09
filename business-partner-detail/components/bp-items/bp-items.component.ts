@@ -4,7 +4,8 @@ import { ActivatedRoute } from '@angular/router';
 import { AlertController, LoadingController, ModalController, NavController } from '@ionic/angular';
 import { PageBase } from 'src/app/page-base';
 import { EnvService } from 'src/app/services/core/env.service';
-import { PROD_ItemInVendorProvider, WMS_ItemProvider } from 'src/app/services/static/services.service';
+import { WMS_ItemProvider } from 'src/app/services/static/services.service';
+import { PROD_ItemInVendorService } from 'src/app/pages/PROD/.services/prod-item-in-vendor.service';
 
 import { concat, of, Subject } from 'rxjs';
 import { catchError, distinctUntilChanged, mergeMap, switchMap, tap } from 'rxjs/operators';
@@ -26,7 +27,7 @@ export class BPItemsComponent extends PageBase {
 	}
 	AcceptFile = '.xlsx';
 	constructor(
-		public pageProvider: PROD_ItemInVendorProvider,
+		public pageProvider: PROD_ItemInVendorService,
 		public itemProvider: WMS_ItemProvider,
 		public env: EnvService,
 		public route: ActivatedRoute,
@@ -163,7 +164,7 @@ export class BPItemsComponent extends PageBase {
 		this.env
 			.showLoading(
 				'Please wait for a few moments',
-				this.pageProvider.commonService.connect('UPLOAD', 'PROD/ItemInVendor/ImportItemInVendor/' + this.id, formData).toPromise()
+				this.pageProvider.importItemInVendor(this.id, formData)
 			)
 			.then((resp: any) => {
 				this.refresh();

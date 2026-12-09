@@ -3,15 +3,12 @@ import { NavController, ModalController, AlertController, LoadingController, Pop
 import { EnvService } from 'src/app/services/core/env.service';
 import { PageBase } from 'src/app/page-base';
 import {
-	BRA_BranchProvider,
-	CRM_MembershipLoyaltyProvider,
 	CRM_PolLevelProvider,
-	SYS_ActionProvider,
-	SYS_IntegrationProviderProvider,
 } from 'src/app/services/static/services.service';
 import { Location } from '@angular/common';
 import { SortConfig } from 'src/app/interfaces/options-interface';
 import { CRM_PolLevel } from 'src/app/models/model-list-interface';
+import { CRM_MembershipLoyaltyService } from '../.services/membership-loyalty.service';
 
 @Component({
 	selector: 'app-membership-loyalty',
@@ -22,7 +19,7 @@ import { CRM_PolLevel } from 'src/app/models/model-list-interface';
 export class MembershipLoyaltyPage extends PageBase {
 	polLevelList = [];
 	constructor(
-		public pageProvider: CRM_MembershipLoyaltyProvider,
+		public pageProvider: CRM_MembershipLoyaltyService,
 		public polLevelProvider: CRM_PolLevelProvider,
 		public modalController: ModalController,
 		public popoverCtrl: PopoverController,
@@ -51,13 +48,7 @@ export class MembershipLoyaltyPage extends PageBase {
 		this.env
 			.showLoading(
 				'Evaluating levels...',
-				this.pageProvider.commonService
-					.connect(
-						'POST',
-						'CRM/MembershipLoyalty/LevelEvaluation',
-						postDTO
-					)
-					.toPromise()
+				this.pageProvider.levelEvaluation(postDTO)
 			)
 			.then((res: any) => {
 				this.env.showMessage('Level evaluation completed','success' );

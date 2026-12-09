@@ -4,7 +4,7 @@ import { ActivatedRoute } from '@angular/router';
 import { FormBuilder } from '@angular/forms';
 import { PageBase } from 'src/app/page-base';
 import { EnvService } from 'src/app/services/core/env.service';
-import { CRM_HallBookingProvider } from 'src/app/services/static/services.service';
+import { CRM_HallBookingService } from '../.services/hall-booking.service';
 import {
 	bookingStatusColor,
 	canonicalizeHallBookingStatus,
@@ -34,7 +34,7 @@ export class HallBookingListModalPage extends PageBase {
 	private dirty = false;
 
 	constructor(
-		public pageProvider: CRM_HallBookingProvider,
+		public pageProvider: CRM_HallBookingService,
 		public modalController: ModalController,
 		public alertCtrl: AlertController,
 		public loadingController: LoadingController,

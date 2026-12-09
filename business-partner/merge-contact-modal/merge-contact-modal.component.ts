@@ -2,8 +2,7 @@ import { Component, Input, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup } from '@angular/forms';
 import { ModalController } from '@ionic/angular';
 import { EnvService } from 'src/app/services/core/env.service';
-import { CRM_ContactProvider } from 'src/app/services/static/services.service';
-import { ApiSetting } from 'src/app/services/static/api-setting';
+import { CRM_ContactService } from 'src/app/pages/CRM/.services/contact.service';
 
 @Component({
 	selector: 'app-merge-contact-modal',
@@ -75,7 +74,7 @@ export class MergeContactModalComponent implements OnInit {
 
 	constructor(
 		public modalController: ModalController,
-		public pageProvider: CRM_ContactProvider,
+		public pageProvider: CRM_ContactService,
 		public env: EnvService,
 		public formBuilder: FormBuilder
 	) {
@@ -134,9 +133,8 @@ export class MergeContactModalComponent implements OnInit {
 		this.mergeShowAllFields = false;
 		this.clearMergeViewCache();
 
-		this.pageProvider.commonService
-			.connect('POST', ApiSetting.apiDomain('CRM/Contact/MergePreview'), { Ids: ids })
-			.toPromise()
+		this.pageProvider
+			.mergePreview(ids)
 			.then((data: any) => {
 				this.mergePreview = data;
 				this.mergeMasterId = Number(data?.SuggestedMasterId || ids[0]);
@@ -690,9 +688,8 @@ export class MergeContactModalComponent implements OnInit {
 		};
 
 		this.mergeSubmitting = true;
-		this.pageProvider.commonService
-			.connect('POST', ApiSetting.apiDomain('CRM/Contact/Merge'), payload)
-			.toPromise()
+		this.pageProvider
+			.merge(payload)
 			.then((result: any) => {
 				this.env.showMessage(result?.Message || 'Merged successfully', 'success');
 				this.dismiss('merged', result);

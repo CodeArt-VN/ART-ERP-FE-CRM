@@ -1,3 +1,4 @@
+import { CRM_RewardService } from 'src/app/pages/CRM/.services/reward.service';
 import { Component, ChangeDetectorRef, ViewChild, ElementRef, QueryList, ViewChildren } from '@angular/core';
 import { NavController, LoadingController, AlertController } from '@ionic/angular';
 import { PageBase } from 'src/app/page-base';
@@ -6,7 +7,6 @@ import { EnvService } from 'src/app/services/core/env.service';
 import { FormBuilder, Validators, FormControl } from '@angular/forms';
 import { CommonService } from 'src/app/services/core/common.service';
 import { CRM_BrandProvider, CRM_RewardCategoryProvider, CRM_RewardProvider, PR_ProgramProvider } from 'src/app/services/static/services.service';
-import { ApiSetting } from 'src/app/services/static/api-setting';
 import { environment } from 'src/environments/environment';
 import { DynamicScriptLoaderService } from 'src/app/services/custom/custom.service';
 import { thirdPartyLibs } from 'src/app/services/static/thirdPartyLibs';
@@ -35,6 +35,7 @@ export class RewardDetailPage extends PageBase {
 	_content = '';
 	@ViewChildren('quillEditor') quillElement: QueryList<ElementRef>;
 	constructor(
+		public rewardService: CRM_RewardService,
 		public pageProvider: CRM_RewardProvider,
 		public brandProvider: CRM_BrandProvider,
 		public programProvider: PR_ProgramProvider,
@@ -119,15 +120,7 @@ export class RewardDetailPage extends PageBase {
 		if (event.target.files.length == 0) {
 			return;
 		}
-		let apiDomain = 'CRM/Reward/UploadImage/';
-		let apiPath = {
-			method: 'UPLOAD',
-			url: function () {
-				return ApiSetting.apiDomain(apiDomain) + 'Reward';
-			},
-		};
-
-		this.commonService.upload(apiPath, event.target.files[0]).then((result: any) => {
+		this.rewardService.uploadRewardImage(event.target.files[0]).then((result: any) => {
 			if (result != null) {
 				this.env.showMessage('Upload success', 'success');
 				const envImage = result; // environment.posImagesServer +
