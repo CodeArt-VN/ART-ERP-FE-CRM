@@ -8,16 +8,20 @@ import {
 } from './crm-contract-detail.util';
 
 describe('crm-contract-detail.util', () => {
-	it('builds progress steps for Signed', () => {
-		const steps = buildContractProgressSteps('Signed', null);
-		expect(steps.find((s) => s.Code === 'Signed')?.Current).toBe(true);
-		expect(steps.find((s) => s.Code === 'Draft')?.Done).toBe(true);
-		expect(steps.find((s) => s.Code === 'Submitted')?.Done).toBe(true);
+	it('builds progress steps from L1 IsTask clauses', () => {
+		const steps = buildContractProgressSteps([
+			{ Id: 1, Name: 'Setup', IsTask: true, IsIncluded: true, IDParent: null, Sort: 10, TaskStatus: 'Done' },
+			{ Id: 2, Name: 'Deposit', IsTask: false, IsIncluded: true, IDParent: null, Sort: 20 },
+			{ Id: 3, Name: 'Rehearsal', IsTask: true, IsIncluded: true, IDParent: null, Sort: 30, TaskStatus: 'Open' },
+		]);
+		expect(steps.map((s) => s.Name)).toEqual(['Setup', 'Rehearsal']);
+		expect(steps.find((s) => s.Name === 'Setup')?.Done).toBe(true);
+		expect(steps.find((s) => s.Name === 'Rehearsal')?.Current).toBe(true);
 	});
 
-	it('marks Closed when liquidated', () => {
-		const steps = buildContractProgressSteps('Liquidated', null);
-		expect(steps.find((s) => s.Code === 'Closed')?.Current).toBe(true);
+	it('returns empty progress when there are no L1 tasks', () => {
+		expect(buildContractProgressSteps([{ Id: 1, Name: 'Pay', IsTask: false, IsIncluded: true, IDParent: null }])).toEqual([]);
+		expect(buildContractProgressSteps([])).toEqual([]);
 	});
 
 	it('collects open issues from payment and party gaps', () => {
@@ -26,7 +30,7 @@ describe('crm-contract-detail.util', () => {
 			hasAmount: true,
 			clauses: [
 				{ Id: 1, Name: 'Deposit', IsPaymentTerm: true, IsIncluded: true, Percent: 40, PaymentStatus: 'Due' },
-				{ Id: 2, Name: 'Setup', IsTask: true, IsIncluded: true },
+				{ Id: 2, Name: 'Setup', IsTask: true, IsIncluded: true, IDParent: null },
 			],
 		});
 		expect(issues.some((i) => i.Code === 'NO_CONTACT')).toBe(true);

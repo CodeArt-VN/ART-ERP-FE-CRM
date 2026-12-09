@@ -1,44 +1,163 @@
-.contract-kpi-strip {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 8px;
-	padding: 0 4px 12px;
-}
-
-.contract-kpi {
-	display: flex;
-	flex-direction: column;
-	align-items: flex-start;
-	gap: 2px;
-	min-width: 88px;
-	padding: 10px 12px;
-	border: 1px solid rgba(var(--ion-color-medium-rgb), 0.28);
-	border-radius: 8px;
-	background: var(--ion-background-color, #fff);
-	cursor: pointer;
-	font: inherit;
-	color: inherit;
-	text-align: left;
-
-	&:hover {
-		border-color: rgba(var(--ion-color-primary-rgb), 0.45);
+// Card layout mirrors opportunity list (2×2 with merged bottom row).
+:host ::ng-deep app-data-table.padding-number-right .row:not(.header) {
+	display: flow-root !important;
+	padding-right: 16px !important;
+	--bar-width: 10px;
+	@media (min-width: 600px) {
+		--bar-width: 13px;
 	}
 
-	&.contract-kpi-active {
-		border-color: var(--ion-color-primary);
-		box-shadow: inset 0 0 0 1px var(--ion-color-primary);
-		background: rgba(var(--ion-color-primary-rgb), 0.06);
+	.col-checkbox {
+		position: absolute !important;
+		left: 0;
+		top: 16px;
+		margin-left: 0 !important;
 	}
-}
 
-.contract-kpi-value {
-	font-size: 20px;
-	font-weight: 650;
-	line-height: 1.1;
-	color: var(--ion-color-dark);
-}
+	.cell {
+		min-width: 0 !important;
+		max-width: 100% !important;
+	}
 
-.contract-kpi-label {
-	font-size: 12px;
-	color: var(--ion-color-medium-shade);
+	.col-id,
+	.col-chip.col-date,
+	.col-chip.col-guests,
+	.col-chip.col-code {
+		float: left;
+		margin: 0 6px 2px 0;
+		order: 0;
+		padding-top: 0 !important;
+		padding-bottom: 0 !important;
+		padding-right: 0 !important;
+		max-width: 100% !important;
+
+		ion-chip {
+			margin: 0;
+			max-width: 100%;
+		}
+	}
+
+	.col-id {
+		display: flex;
+		align-items: center;
+		height: 24px;
+	}
+
+	.col-status {
+		float: right;
+		position: static !important;
+		box-sizing: border-box;
+		width: min-content;
+		height: 78px;
+		margin: 0 0 0 8px !important;
+		padding: 0 !important;
+	}
+
+	.col-number {
+		position: absolute !important;
+		top: 76px;
+		right: 16px;
+		box-sizing: border-box;
+		width: auto;
+		height: 26px;
+		min-width: 0 !important;
+		max-width: none !important;
+		margin: 0 !important;
+		padding: 0 !important;
+		overflow: visible;
+		white-space: nowrap;
+		text-align: right;
+		line-height: 26px;
+	}
+
+	.col-customer {
+		float: left;
+		clear: left;
+		margin: 5px 6px 4px 0;
+		padding-right: 0 !important;
+	}
+
+	.col-status-chip {
+		float: left;
+		margin: 4px 0 4px 0;
+		padding-right: 0 !important;
+
+		ion-chip {
+			margin: 0;
+			height: 20px;
+			min-height: 20px;
+			padding: 0 6px;
+			background: rgba(var(--ion-color-base-rgb), 0.12);
+		}
+	}
+
+	.col-deal,
+	.col-remark {
+		display: block;
+		clear: left;
+	}
+
+	.col-remark {
+		min-width: 0 !important;
+		max-width: none !important;
+		white-space: pre-line;
+	}
+
+	.col-status .bar-holder {
+		display: grid;
+		column-gap: 1px;
+		justify-content: end;
+		align-items: end;
+		height: auto;
+
+		.bar {
+			grid-row: 1;
+			min-width: 0;
+			width: var(--bar-width);
+			height: 12px;
+			border-radius: 2px;
+			background: rgba(var(--ion-color-medium-rgb), 0.45);
+
+			&:hover {
+				height: 14px;
+			}
+
+			&.done {
+				background: var(--ion-color-success);
+				opacity: 0.75;
+			}
+
+			&.active {
+				height: 16px;
+				background: var(--ion-color-primary);
+				opacity: 0.95;
+			}
+		}
+
+		.bar-title {
+			grid-row: 2;
+			grid-column: 1 / -1;
+			width: 0;
+			min-width: 100%;
+			max-width: 200px;
+			margin-top: 2px;
+			font-size: 90%;
+			line-height: 1.2;
+			white-space: nowrap;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			text-align: right;
+		}
+	}
+
+	@media (min-width: 600px) {
+		.col-status .bar-holder {
+			min-width: 180px;
+		}
+
+		.col-status .bar-holder .bar-title {
+			width: auto;
+			min-width: 0;
+		}
+	}
 }

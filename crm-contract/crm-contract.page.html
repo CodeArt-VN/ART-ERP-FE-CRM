@@ -10,54 +10,109 @@
 	<app-page-title class="ion-padding safe-max-width" [pageConfig]="pageConfig"></app-page-title>
 
 	<div class="safe-max-width">
-		<div class="contract-kpi-strip" *ngIf="!pageConfig.showSpinner">
-			<button
-				type="button"
-				class="contract-kpi"
-				*ngFor="let b of bucketDefs"
-				[class.contract-kpi-active]="activeBucket === b.code"
-				(click)="selectBucket(b.code)"
-			>
-				<span class="contract-kpi-value">{{ bucketCounts[b.code] }}</span>
-				<span class="contract-kpi-label">{{ b.label | translate }}</span>
-			</button>
-		</div>
-
 		<app-data-table
-			class="box-shadow responsive padding-number-right"
-			[rows]="displayRows"
+			class="box-shadow responsive small-width padding-number-right"
+			[rows]="items"
 			[trackBy]="'Id'"
 			[(selectedRows)]="selectedItems"
 			[showSpinner]="pageConfig.showSpinner"
 			[showFilter]="pageConfig.isShowSearch"
+			[IsShowFilterPopup]="true"
 			[(query)]="query"
 			(dataInfinite)="loadData($event)"
 			(filter)="onDatatableFilter($event)"
 			(sort)="onSort($event)"
 			(selectedRowsChange)="showCommandBySelectedRows($event)"
 		>
+			<!-- Card layout mirrors opportunity list: task bar top-right, chips top-left, status + name bottom. -->
+
 			<datatable-column [checkbox]="true" name=""></datatable-column>
-			<datatable-column class="col-id" name="#" property="Id" [navLink]="pageConfig.pageName"></datatable-column>
-			<datatable-column class="col-code" name="Code" property="Code"></datatable-column>
-			<datatable-column class="col-name" name="Name" property="Name">
+
+			<!-- Block 2 (top right): L1 task progress bar -->
+			<datatable-column class="col-status" name="Tasks" property="Id" [canSort]="false" [canFilter]="false">
 				<ng-template let-i="row" datatable-cell-template>
-					<div class="clickable" [routerLink]="['/' + pageConfig.pageName + '/' + i.Id]">
-						<a class="bold">
-							<ion-text color="dark">{{ i.Name }}</ion-text>
-						</a>
-					</div>
+					<span class="bar-holder" [style.grid-template-columns]="'1fr repeat(' + (i._Tasks?.length || 1) + ', var(--bar-width))'">
+						<span
+							class="bar"
+							[ngClass]="{ active: t.Current, done: t.Done && !t.Current }"
+							*ngFor="let t of i._Tasks; let k = index"
+							[style.grid-column]="k + 2"
+							[title]="t.Name"
+						></span>
+						<ion-text class="bar-title" [color]="i._Task ? (i._Task.Done ? 'success' : 'primary') : 'medium'">
+							{{ i._Task ? i._Task.Name : ('No tasks yet' | translate) }}
+						</ion-text>
+					</span>
 				</ng-template>
 			</datatable-column>
-			<datatable-column class="col-date" format="yyyy-MM-dd" name="Contract date" property="ContractDate" filterControlType="date"></datatable-column>
-			<datatable-column class="col-date" format="yyyy-MM-dd" name="Event date" property="EventDate" filterControlType="date"></datatable-column>
+
+			<!-- Block 1 (top left): id, event date, guests -->
+			<datatable-column class="col-id" name="#" property="Id">
+				<ng-template let-i="row" datatable-cell-template>
+					<a class="clickable" [routerLink]="['/' + pageConfig.pageName + '/' + i.Id]">{{ i.Id }}</a>
+				</ng-template>
+			</datatable-column>
+
+			<datatable-column class="col-chip col-date" name="Event date" property="EventDate" filterControlType="date">
+				<ng-template let-i="row" datatable-cell-template>
+					<ion-chip class="date-chip" outline [color]="isContractOverdue(i) ? 'danger' : 'medium'" [title]="(isContractOverdue(i) ? 'Overdue' : 'Event date') | translate">
+						<ion-icon name="calendar-outline"></ion-icon>
+						<ion-label>{{ i.EventDate | date: 'dd/MM/yyyy' }}</ion-label>
+					</ion-chip>
+				</ng-template>
+			</datatable-column>
+
+			<datatable-column class="col-chip col-guests" name="Guests" property="NumberOfGuests" filterControlType="number">
+				<ng-template let-i="row" datatable-cell-template>
+					<ion-chip outline color="medium" *ngIf="i.NumberOfGuests" [title]="'Guests' | translate">
+						<ion-icon name="people-outline"></ion-icon>
+						<ion-label>{{ i.NumberOfGuests | number: '1.0-0' }}</ion-label>
+					</ion-chip>
+				</ng-template>
+			</datatable-column>
+
+			<datatable-column class="col-chip col-code" name="Code" property="Code">
+				<ng-template let-i="row" datatable-cell-template>
+					<ion-chip outline color="medium" *ngIf="i.Code" [title]="'Code' | translate">
+						<ion-label>{{ i.Code }}</ion-label>
+					</ion-chip>
+				</ng-template>
+			</datatable-column>
+
+			<!-- Amount under the task bar -->
 			<datatable-column class="col-number bold" format="1.0-0" name="Amount" property="Amount"></datatable-column>
-			<datatable-column class="col-status" name="Status" property="Status" [canSort]="false" [canFilter]="false">
+
+			<!-- Block 3: customer + status, name, remark -->
+			<datatable-column class="col-name col-customer" name="Customer" property="IDContact" [canSort]="false">
+				<ng-template let-i="row" datatable-cell-template>
+					<a class="clickable bold" [routerLink]="['/' + pageConfig.pageName + '/' + i.Id]">
+						<ion-text color="dark">{{ i._Customer || i.Name }}</ion-text>
+					</a>
+				</ng-template>
+			</datatable-column>
+
+			<datatable-column
+				class="col-chip col-status-chip"
+				name="Status"
+				property="Status"
+				filterControlType="ng-select"
+				[filterDataSource]="statusFilterList"
+				[filterBindValue]="'Id'"
+				[canSort]="false"
+			>
 				<ng-template let-i="row" datatable-cell-template>
 					<ion-chip outline [color]="contractStatusColor(rowStatus(i))">
 						<ion-label>{{ rowStatus(i) | translate }}</ion-label>
 					</ion-chip>
 				</ng-template>
 			</datatable-column>
+
+			<datatable-column class="col-name col-deal" name="Name" property="Name">
+				<ng-template let-i="row" datatable-cell-template>
+					<span>{{ i.Name }}</span>
+				</ng-template>
+			</datatable-column>
+
 			<datatable-column class="col-remark" name="Remark" property="Remark"></datatable-column>
 		</app-data-table>
 	</div>

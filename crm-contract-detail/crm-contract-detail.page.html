@@ -22,25 +22,13 @@
 			<ion-button size="small" fill="outline" (click)="preLoadData()">{{ 'Reload' | translate }}</ion-button>
 		</div>
 
-		<!-- One box: progress chain + health/status on top (like Opp stage-chain-shell). No tabs. -->
+		<!-- Status + L1 IsTask chain (deal-style UI; data from contract task list, not Status). -->
 		<div class="safe-max-width contract-chain-shell" *ngIf="item.Id">
 			<div class="contract-chain-head">
 				<div class="contract-chain-title">
-					<div class="health-ring" [attr.data-color]="intelHealth.color">
-						<span class="health-score">{{ intelHealth.score }}</span>
-					</div>
-					<div class="contract-chain-health">
-						<b>{{ intelHealth.label | translate }}</b>
-						<ion-note *ngIf="isLocked" color="warning">{{ 'Contract is locked' | translate }}</ion-note>
-					</div>
+					<ion-note *ngIf="isLocked" color="warning">{{ 'Contract is locked' | translate }}</ion-note>
 				</div>
 				<div class="contract-chain-actions">
-					<ion-chip outline [color]="paymentPercentOk ? 'success' : 'warning'">
-						<ion-label>{{ 'Payment %' | translate }}: {{ paymentPercentTotal }}%</ion-label>
-					</ion-chip>
-					<ion-chip outline [color]="intelIssues.length ? 'danger' : 'success'">
-						<ion-label>{{ 'Open issues' | translate }}: {{ intelIssues.length }}</ion-label>
-					</ion-chip>
 					<ion-chip outline class="status-chip" [color]="contractStatusColor(contractStatus)">
 						<ion-label>
 							<span class="status-prefix">{{ 'Status' | translate }}: </span>{{ contractStatus | translate }}
@@ -49,18 +37,24 @@
 				</div>
 			</div>
 
-			<div class="contract-chain" role="list">
+			<div class="contract-chain" role="list" *ngIf="intelSteps?.length; else noTasks">
 				<div
 					role="listitem"
 					*ngFor="let step of intelSteps; let i = index"
 					class="contract-step"
 					[class.is-done]="step.Done"
 					[class.is-current]="step.Current"
+					[attr.title]="step.Name"
 				>
 					<span class="step-num">{{ i + 1 }}</span>
-					<span class="step-label">{{ step.Name | translate }}</span>
+					<span class="step-label">{{ step.Name }}</span>
 				</div>
 			</div>
+			<ng-template #noTasks>
+				<div class="contract-chain-empty">
+					<ion-note color="medium">{{ 'No tasks yet' | translate }}</ion-note>
+				</div>
+			</ng-template>
 			<div class="contract-chain-line" aria-hidden="true"></div>
 		</div>
 

@@ -3,13 +3,14 @@ import { Location } from '@angular/common';
 import { NavController, ModalController, AlertController, LoadingController, PopoverController } from '@ionic/angular';
 import { PageBase } from 'src/app/page-base';
 import { EnvService } from 'src/app/services/core/env.service';
-import { CRM_ContractProvider } from 'src/app/services/static/services.service';
+import { CRM_ContactProvider, CRM_ContractProvider } from 'src/app/services/static/services.service';
 import {
-	ContractBucketCounts,
-	ContractListBucket,
-	contractMatchesBucket,
+	applyContractRowViews,
 	contractStatusColor,
-	countContractBuckets,
+	indexById,
+	isContractOverdue,
+	missingIds,
+	normalizeContractStatus,
 } from './crm-contract.util';
 
 @Component({
@@ -20,20 +21,22 @@ import {
 })
 export class CrmContractPage extends PageBase {
 	contractStatusColor = contractStatusColor;
-	activeBucket: ContractListBucket = 'all';
-	bucketCounts: ContractBucketCounts = { all: 0, draft: 0, review: 0, signed: 0, dueSoon: 0, closed: 0 };
-
-	readonly bucketDefs: { code: ContractListBucket; label: string }[] = [
-		{ code: 'all', label: 'All' },
-		{ code: 'draft', label: 'Draft' },
-		{ code: 'review', label: 'In review' },
-		{ code: 'signed', label: 'Signed' },
-		{ code: 'dueSoon', label: 'Due soon' },
-		{ code: 'closed', label: 'Closed' },
+	isContractOverdue = isContractOverdue;
+	statusFilterList = [
+		{ Id: 'Draft', Name: 'Draft' },
+		{ Id: 'Submitted', Name: 'Submitted' },
+		{ Id: 'Approved', Name: 'Approved' },
+		{ Id: 'Unapproved', Name: 'Unapproved' },
+		{ Id: 'Signed', Name: 'Signed' },
+		{ Id: 'Canceled', Name: 'Canceled' },
+		{ Id: 'Liquidated', Name: 'Liquidated' },
 	];
+
+	private contactById: { [id: number]: any } = {};
 
 	constructor(
 		public pageProvider: CRM_ContractProvider,
+		public contactProvider: CRM_ContactProvider,
 		public modalController: ModalController,
 		public popoverCtrl: PopoverController,
 		public alertCtrl: AlertController,
@@ -53,18 +56,23 @@ export class CrmContractPage extends PageBase {
 
 	loadedData(event?: any, ignoredFromGroup?: boolean): void {
 		super.loadedData(event, ignoredFromGroup);
-		this.bucketCounts = countContractBuckets(this.items || []);
+		this.resolveNames()
+			.catch(() => {})
+			.then(() => {
+				this.items = [...this.items];
+			});
 	}
 
 	rowStatus(row: any): string {
-		return String(row?.Status || 'Draft');
+		return normalizeContractStatus(row?.Status);
 	}
 
-	selectBucket(code: ContractListBucket): void {
-		this.activeBucket = code;
-	}
-
-	get displayRows(): any[] {
-		return (this.items || []).filter((r) => contractMatchesBucket(r, this.activeBucket));
+	private async resolveNames() {
+		const ids = missingIds(this.items, 'IDContact', this.contactById);
+		if (ids.length) {
+			const result: any = await this.contactProvider.read({ Id: JSON.stringify(ids), Take: ids.length });
+			Object.assign(this.contactById, indexById(result.data));
+		}
+		applyContractRowViews(this.items, { contactById: this.contactById });
 	}
 }

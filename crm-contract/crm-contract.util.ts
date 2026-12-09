@@ -1,11 +1,39 @@
-/** Meridian-inspired list buckets — banquet ERP statuses, not Legaltech deal rooms. */
-export type ContractListBucket = 'all' | 'draft' | 'review' | 'signed' | 'dueSoon' | 'closed';
+/** Contract list + L1 task progress helpers (shared with detail). */
 
 export type ContractListRow = {
 	Status?: string;
 	EventDate?: string | Date | null;
 	EndDate?: string | Date | null;
+	IDContact?: number | null;
+	_L1Tasks?: ContractTaskClause[] | null;
 };
+
+/** Progress step from contract L1 IsTask clauses (not approval Status). */
+export type ContractProgressStep = {
+	Code: string;
+	Name: string;
+	Done: boolean;
+	Current: boolean;
+	Id?: number;
+};
+
+export type ContractTaskClause = {
+	Id?: number;
+	IDParent?: number | null;
+	Code?: string;
+	Name?: string;
+	Sort?: number | null;
+	IsTask?: boolean;
+	IsIncluded?: boolean;
+	IDPMTask?: number | null;
+	TaskStatus?: string | null;
+	TaskProgress?: number | null;
+	TaskIsOpen?: boolean | null;
+	/** Fallback when BE has not joined PM yet. */
+	Status?: string | null;
+};
+
+const DONE_TASK_STATUSES = new Set(['Done', 'Completed', 'Closed', 'Finish', 'Finished', 'Skipped']);
 
 export function contractStatusColor(status?: string): string {
 	switch (status) {
@@ -37,59 +65,97 @@ export function normalizeContractStatus(status?: string): string {
 	return String(status || 'Draft').trim() || 'Draft';
 }
 
-export function isReviewStatus(status?: string): boolean {
-	const s = normalizeContractStatus(status);
-	return s === 'Submitted' || s === 'Approved';
-}
-
 export function isClosedStatus(status?: string): boolean {
 	const s = normalizeContractStatus(status);
 	return s === 'Liquidated' || s === 'Canceled' || s === 'Cancelled';
 }
 
-/** Event within next `withinDays` (inclusive) and not yet past end of that window. */
-export function isEventDueSoon(eventDate?: string | Date | null, withinDays = 14, now = new Date()): boolean {
-	if (!eventDate) return false;
-	const d = new Date(eventDate);
-	if (Number.isNaN(d.getTime())) return false;
-	const start = new Date(now);
-	start.setHours(0, 0, 0, 0);
-	const end = new Date(start);
-	end.setDate(end.getDate() + withinDays);
-	end.setHours(23, 59, 59, 999);
-	return d >= start && d <= end;
+/** Contact rows keyed by Id for the name lookups of the list. */
+export function indexById<T extends { Id?: number }>(rows: T[]): { [id: number]: T } {
+	const map: { [id: number]: T } = {};
+	(rows || []).forEach((r) => (map[r.Id] = r));
+	return map;
 }
 
-export function contractMatchesBucket(row: ContractListRow, bucket: ContractListBucket, withinDays = 14, now = new Date()): boolean {
-	if (bucket === 'all') return true;
-	const st = normalizeContractStatus(row?.Status);
-	if (bucket === 'draft') return st === 'Draft' || st === 'New' || st === 'Unapproved';
-	if (bucket === 'review') return isReviewStatus(st);
-	if (bucket === 'signed') return st === 'Signed';
-	if (bucket === 'closed') return isClosedStatus(st);
-	if (bucket === 'dueSoon') return isEventDueSoon(row?.EventDate, withinDays, now) && !isClosedStatus(st);
-	return true;
+/** Distinct, not yet known ids of one column; used to load only the missing contacts. */
+export function missingIds(rows: any[], property: string, known: { [id: number]: any }): number[] {
+	const set = new Set<number>();
+	(rows || []).forEach((r) => {
+		const id = r?.[property];
+		if (id && !known[id]) set.add(id);
+	});
+	return Array.from(set);
 }
 
-export type ContractBucketCounts = Record<ContractListBucket, number>;
+/** Open deal-style overdue: event date already behind today and not closed. */
+export function isContractOverdue(i: { Status?: string; EventDate?: any }, now: Date = new Date()): boolean {
+	if (!i || isClosedStatus(i.Status) || !i.EventDate) return false;
+	const event = new Date(i.EventDate);
+	if (isNaN(event.getTime())) return false;
+	const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+	return event.getTime() < startOfToday;
+}
 
-export function countContractBuckets(rows: ContractListRow[] | null | undefined, withinDays = 14, now = new Date()): ContractBucketCounts {
-	const list = Array.isArray(rows) ? rows : [];
-	const counts: ContractBucketCounts = { all: list.length, draft: 0, review: 0, signed: 0, dueSoon: 0, closed: 0 };
-	for (const row of list) {
-		if (contractMatchesBucket(row, 'draft', withinDays, now)) counts.draft++;
-		if (contractMatchesBucket(row, 'review', withinDays, now)) counts.review++;
-		if (contractMatchesBucket(row, 'signed', withinDays, now)) counts.signed++;
-		if (contractMatchesBucket(row, 'dueSoon', withinDays, now)) counts.dueSoon++;
-		if (contractMatchesBucket(row, 'closed', withinDays, now)) counts.closed++;
+/** Root IsTask rows = task list level 1 for contract progress. */
+export function selectL1TaskClauses(clauses?: ContractTaskClause[] | null): ContractTaskClause[] {
+	return (clauses || [])
+		.filter((c) => c && c.IsIncluded !== false && c.IsTask === true && (c.IDParent == null || c.IDParent === undefined))
+		.sort((a, b) => (a.Sort ?? 9999) - (b.Sort ?? 9999) || (a.Id || 0) - (b.Id || 0));
+}
+
+export function isContractTaskDone(clause?: ContractTaskClause | null): boolean {
+	if (!clause) return false;
+	const st = String(clause.TaskStatus || clause.Status || '').trim();
+	if (DONE_TASK_STATUSES.has(st)) return true;
+	const progress = Number(clause.TaskProgress);
+	if (!Number.isNaN(progress) && progress >= 100) return true;
+	return false;
+}
+
+/**
+ * Progress chain from L1 IsTask clauses.
+ * Current = first not-done; when all done the last stays Current+Done.
+ */
+export function buildContractProgressSteps(clauses?: ContractTaskClause[] | null): ContractProgressStep[] {
+	const l1 = selectL1TaskClauses(clauses);
+	if (!l1.length) return [];
+
+	const doneFlags = l1.map((c) => isContractTaskDone(c));
+	let currentIdx = doneFlags.findIndex((d) => !d);
+	if (currentIdx < 0) currentIdx = l1.length - 1;
+
+	return l1.map((c, i) => ({
+		Id: c.Id,
+		Code: String(c.Code || c.Id || i + 1),
+		Name: String(c.Name || c.Code || `Task ${i + 1}`),
+		Done: doneFlags[i] || i < currentIdx,
+		Current: i === currentIdx,
+	}));
+}
+
+/**
+ * Fill list-row view fields: customer name + L1 task bar (_Tasks / _Task).
+ * `_L1Tasks` comes from BE getCustom; falls back to empty when missing.
+ */
+export function applyContractRowViews(
+	rows: any[],
+	maps: {
+		contactById: { [id: number]: any };
 	}
-	return counts;
-}
-
-/** Status filter for GenCode list query when bucket maps 1:1; null = clear / client-only. */
-export function statusFilterForBucket(bucket: ContractListBucket): string | null {
-	if (bucket === 'draft') return 'Draft';
-	if (bucket === 'signed') return 'Signed';
-	if (bucket === 'review') return 'Submitted'; // approximate; Approved still via client filter
-	return null;
+): void {
+	(rows || []).forEach((i) => {
+		i._Customer = maps.contactById[i.IDContact]?.Name || '';
+		const tasks = selectL1TaskClauses(i._L1Tasks || []);
+		const steps = buildContractProgressSteps(tasks);
+		i._Tasks = tasks.map((t, idx) => {
+			const step = steps[idx];
+			return {
+				...t,
+				Done: !!step?.Done,
+				Current: !!step?.Current,
+			};
+		});
+		i._Task = i._Tasks.find((t: any) => t.Current) || null;
+		i._TaskLabel = i._Task?.Name || null;
+	});
 }

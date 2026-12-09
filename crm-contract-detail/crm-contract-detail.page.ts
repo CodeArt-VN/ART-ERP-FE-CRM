@@ -150,10 +150,9 @@ export class CrmContractDetailPage extends PageBase {
 			paymentOk: this.paymentPercentOk,
 			openIssueCount: this.intelIssues.length,
 		});
-		this.intelSteps = buildContractProgressSteps(
-			this.contractStatus,
-			this.formGroup?.getRawValue?.()?.EventDate || this.item?.EventDate
-		);
+		// Prefer loaded clauses; fall back to BE-enriched _L1Tasks on the contract item.
+		const progressSource = this.clauseList?.length ? this.clauseList : this.item?._L1Tasks || [];
+		this.intelSteps = buildContractProgressSteps(progressSource);
 		this.intelDocs = buildDocumentPack({
 			contract: this.item,
 			parent: this.parentContract,

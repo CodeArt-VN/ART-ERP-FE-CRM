@@ -1,14 +1,17 @@
 import { isPaymentPercentComplete, paymentPercentSum } from '../opportunity-detail/modals/contract-clause.util';
-import { isClosedStatus, isContractLocked, normalizeContractStatus } from '../crm-contract/crm-contract.util';
+import {
+	buildContractProgressSteps,
+	ContractProgressStep,
+	isClosedStatus,
+	isContractLocked,
+	isContractTaskDone,
+	normalizeContractStatus,
+	selectL1TaskClauses,
+} from '../crm-contract/crm-contract.util';
 import { paymentDueClauses } from '../opportunity-detail/opportunity-flow.util';
 
-/** Banquet contract lifecycle — Meridian Progress, mapped to ERP statuses. */
-export type ContractProgressStep = {
-	Code: string;
-	Name: string;
-	Done: boolean;
-	Current: boolean;
-};
+export type { ContractProgressStep };
+export { buildContractProgressSteps, isContractTaskDone, selectL1TaskClauses };
 
 export type ContractOpenIssue = {
 	Code: string;
@@ -27,46 +30,6 @@ export type ContractDocumentPackItem = {
 	Name: string;
 	Status?: string;
 };
-
-export function buildContractProgressSteps(
-	status?: string,
-	eventDate?: string | Date | null,
-	now = new Date()
-): ContractProgressStep[] {
-	const st = normalizeContractStatus(status);
-	const order = ['Draft', 'Submitted', 'Approved', 'Signed', 'Event', 'Closed'];
-	let idx = 0;
-	if (st === 'Submitted') idx = 1;
-	else if (st === 'Approved') idx = 2;
-	else if (st === 'Signed') idx = 3;
-	else if (isClosedStatus(st)) idx = 5;
-	else idx = 0;
-
-	const eventPassed = (() => {
-		if (!eventDate) return false;
-		const d = new Date(eventDate);
-		if (Number.isNaN(d.getTime())) return false;
-		return d.getTime() < now.getTime() && (st === 'Signed' || isClosedStatus(st));
-	})();
-	if (eventPassed && idx < 4) idx = 4;
-	if (isClosedStatus(st)) idx = 5;
-
-	const names: Record<string, string> = {
-		Draft: 'Draft',
-		Submitted: 'Submitted',
-		Approved: 'Approved',
-		Signed: 'Signed',
-		Event: 'Event',
-		Closed: 'Closed',
-	};
-
-	return order.map((code, i) => ({
-		Code: code,
-		Name: names[code],
-		Done: i < idx || (i === idx && isClosedStatus(st) && code === 'Closed'),
-		Current: i === idx && !isClosedStatus(st) ? true : i === idx && isClosedStatus(st) && code === 'Closed',
-	}));
-}
 
 export function collectContractOpenIssues(input: {
 	hasContact?: boolean;
@@ -99,9 +62,8 @@ export function collectContractOpenIssues(input: {
 			Source: 'payment',
 		});
 	}
-	for (const c of clauses.filter((x) => x?.IsTask && x?.IsIncluded !== false)) {
-		const done = ['Done', 'Completed', 'Closed'].includes(String(c.TaskStatus || c.Status || ''));
-		if (!done) {
+	for (const c of selectL1TaskClauses(clauses)) {
+		if (!isContractTaskDone(c)) {
 			issues.push({
 				Code: `TASK_${c.Id || c.Name}`,
 				Name: String(c.Name || 'Open task'),
