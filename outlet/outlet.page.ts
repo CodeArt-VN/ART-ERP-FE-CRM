@@ -1,9 +1,16 @@
-import { Component } from '@angular/core';
+import { Component, ViewChild } from '@angular/core';
 import { NavController, ModalController, AlertController, LoadingController, PopoverController } from '@ionic/angular';
 import { EnvService } from 'src/app/services/core/env.service';
 import { PageBase } from 'src/app/page-base';
 import { BRA_BranchProvider, CRM_ContactProvider } from 'src/app/services/static/services.service';
 import { lib } from 'src/app/services/static/global-functions';
+import { DataTableComponent } from 'src/app/components/data-table/data-table.component';
+import {
+	formatOutletAddressLine,
+	hasOutletAddressContent,
+	mapOutletNameFilterToCustomerName,
+	nextIsPersonalFilter,
+} from './outlet-filter.util';
 
 @Component({
 	selector: 'app-outlet',
@@ -12,8 +19,11 @@ import { lib } from 'src/app/services/static/global-functions';
 	standalone: false,
 })
 export class OutletPage extends PageBase {
+	@ViewChild(DataTableComponent) dataTable: DataTableComponent;
 	branchList = [];
 	statusList = [];
+	formatOutletAddressLine = formatOutletAddressLine;
+	hasOutletAddressContent = hasOutletAddressContent;
 	constructor(
 		public pageProvider: CRM_ContactProvider,
 		public branchProvider: BRA_BranchProvider,
@@ -112,5 +122,31 @@ export class OutletPage extends PageBase {
 		});
 
 		super.loadedData(event);
+	}
+
+	/** Name column filter maps to BE CustomerName (code / name / phone search). */
+	onDatatableFilter(e) {
+		super.onDatatableFilter({ ...e, query: mapOutletNameFilterToCustomerName(e?.query) });
+	}
+
+	/** Desktop filter-row icon: All → Individual → Organization → All. */
+	toggleIsPersonalFilter(ev?: Event) {
+		ev?.stopPropagation?.();
+		this.setIsPersonalFilter(nextIsPersonalFilter(this.query.IsPersonal), true);
+	}
+
+	/**
+	 * Popup radios (Individual / Organization / All — same labels as outlet-detail).
+	 * When the filter sheet is open, only sync value; Apply submits with other fields.
+	 */
+	setIsPersonalFilter(value: boolean | '', refreshNow = false) {
+		this.query.IsPersonal = value;
+		const control = this.dataTable?.formGroup?.get('IsPersonal');
+		if (control) {
+			control.setValue(value === '' ? null : value, { emitEvent: false });
+		}
+		if (refreshNow || !this.dataTable?.filterSheetOpen) {
+			this.refresh();
+		}
 	}
 }

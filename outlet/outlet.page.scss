@@ -1,20 +1,6 @@
-.col-name {
-}
 .outlet-name {
 	text-transform: uppercase;
 	font-weight: bold;
-}
-
-.col-saleMan {
-	max-width: 250px !important;
-	min-width: 250px !important;
-	white-space: nowrap;
-	overflow: hidden;
-	text-overflow: ellipsis;
-
-	ion-icon {
-		display: none;
-	}
 }
 
 .address {
@@ -22,25 +8,103 @@
 	color: var(--ion-color-medium) !important;
 }
 
-@media screen and (max-width: calc(1164px + 0px)) {
-	.filter {
-		height: 115px;
+:host ::ng-deep app-data-table.outlet-table {
+	/* Desktop only — card mode uses theme data-table.scss as-is */
+	.col-saleMan {
+		max-width: 250px !important;
+		min-width: 250px !important;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+
+		ion-icon {
+			display: none;
+		}
 	}
 
-	.row {
-		min-height: 110px;
+	/* Default (search sheet): radios like outlet-detail */
+	.is-personal-filter-icon {
+		display: none;
+	}
+
+	.is-personal-filter-radios {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px 16px;
+		align-items: center;
+
+		.no-warp {
+			display: inline-flex;
+			align-items: center;
+			white-space: nowrap;
+		}
+	}
+
+	/* Desktop filter row: compact icon only */
+	.row.header.filter .col-icon {
+		.is-personal-filter-icon {
+			display: inline-flex;
+			height: 17px !important;
+			width: 17px !important;
+			font-size: 17px;
+		}
+
+		.is-personal-filter-radios {
+			display: none;
+		}
+	}
+}
+
+/* ion-modal content is often portaled outside :host */
+:host ::ng-deep ion-modal.form-1column,
+::ng-deep ion-modal.form-1column {
+	.is-personal-filter-icon {
+		display: none !important;
+	}
+
+	.is-personal-filter-radios {
+		display: flex !important;
+		flex-wrap: wrap;
+		gap: 8px 16px;
+		align-items: center;
+
+		.no-warp {
+			display: inline-flex;
+			align-items: center;
+			white-space: nowrap;
+		}
+	}
+}
+
+/* Card mode: Id+Code row, name full-width; icon bottom-right so status (top-right) does not cover it. */
+@media screen and (max-width: calc(1164px + 0px)) {
+	:host ::ng-deep app-data-table.outlet-table {
+		datatable-body-row {
+			min-height: 110px;
+		}
+
+		.col-name {
+			min-width: 100% !important;
+			max-width: 100% !important;
+		}
+
 		.col-icon {
-			order: 0;
-			max-width: 50px;
-			top: auto;
-			bottom: 16px;
+			top: auto !important;
+			bottom: 16px !important;
+			right: 8px !important;
 			opacity: 0.35;
+			z-index: 0;
+
 			.min-btn {
 				width: 3rem !important;
 				height: 3rem !important;
 			}
 		}
-		// Full-width line under name — in flow, not absolute (avoids overlap).
+
+		.col-status {
+			z-index: 1;
+		}
+
 		.col-saleMan {
 			order: 9;
 			display: flex;
@@ -51,6 +115,7 @@
 			padding-top: 4px;
 			font-size: 85%;
 			color: var(--ion-color-medium);
+			white-space: normal;
 
 			ion-icon {
 				display: inline-flex;

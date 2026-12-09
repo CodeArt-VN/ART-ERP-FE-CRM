@@ -1,9 +1,9 @@
 <ion-header [translucent]="true">
-	<app-toolbar [page]="this"> </app-toolbar>
+	<app-toolbar [page]="this"></app-toolbar>
 </ion-header>
 
 <ion-content [fullscreen]="true" appScrollbarTheme class="left" [ngClass]="{withFeature: pageConfig.isShowFeature}" forceOverscroll="false">
-	<ion-refresher [disabled]="!pageConfig.refresher" [disabled]="!pageConfig.refresher" slot="fixed" (ionRefresh)="refresh($event)">
+	<ion-refresher [disabled]="!pageConfig.refresher" slot="fixed" (ionRefresh)="refresh($event)">
 		<ion-refresher-content></ion-refresher-content>
 	</ion-refresher>
 	<ion-fab *ngIf="pageConfig.isShowFeature" class="feature" vertical="top" horizontal="end" slot="fixed">
@@ -13,147 +13,109 @@
 	<app-page-title class="ion-padding safe-max-width" [pageConfig]="pageConfig"></app-page-title>
 
 	<div class="safe-max-width">
-		<section class="table responsive padding-number-right">
-			<header class="bold">
-				<div class="col-checkbox cell"></div>
-				<div class="col-id cell" (click)="sortToggle('Id')">
-					{{'Id' | translate}}
-					<ion-icon class="min-btn" *ngIf="sort.Id" [name]="sort.Id == 'Id'?'arrow-down': 'arrow-up'"></ion-icon>
-					<ion-icon class="min-btn" (click)="pageConfig.isShowSearch = !pageConfig.isShowSearch" *ngIf="query.Id" name="search" color="primary"></ion-icon>
-				</div>
-				<div class="col-icon cell clickable" (click)="sortToggle('IsPersonal')">
-					<ion-icon name="people-circle-outline"></ion-icon>
-					<ion-icon class="min-btn" *ngIf="sort.IsPersonal" [name]="sort.IsPersonal == 'IsPersonal'?'arrow-down': 'arrow-up'"></ion-icon>
-					<ion-icon class="min-btn" (click)="pageConfig.isShowSearch = !pageConfig.isShowSearch" *ngIf="query.IsPersonal" name="search" color="primary"></ion-icon>
-				</div>
-				<div class="col-name cell" (click)="sortToggle('Name')">
-					{{'Name' | translate}}
-					<ion-icon class="min-btn" *ngIf="sort.Name" [name]="sort.Name == 'Name'?'arrow-down': 'arrow-up'"></ion-icon>
-					<ion-icon class="min-btn" (click)="pageConfig.isShowSearch = !pageConfig.isShowSearch" *ngIf="query.CustomerName" name="search" color="primary"></ion-icon>
-				</div>
-				<div class="col-saleMan cell" (click)="sortToggle('Owner')">
-					{{'Sales staff' | translate}}
-					<ion-icon class="min-btn" *ngIf="sort.Owner" [name]="sort.Owner == 'Owner'?'arrow-down': 'arrow-up'"></ion-icon>
-					<ion-icon class="min-btn" (click)="pageConfig.isShowSearch = !pageConfig.isShowSearch" *ngIf="query.Owner" name="search" color="primary"></ion-icon>
-				</div>
-				<div class="col-code cell" (click)="sortToggle('Code')">
-					{{'Code' | translate}}
-					<ion-icon class="min-btn" *ngIf="sort.Code" [name]="sort.Code == 'Code'?'arrow-down': 'arrow-up'"></ion-icon>
-					<ion-icon class="min-btn" (click)="pageConfig.isShowSearch = !pageConfig.isShowSearch" *ngIf="query.Code" name="search" color="primary"></ion-icon>
-				</div>
-				<div class="col-status cell" (click)="sortToggle('IDStatus')">
-					{{'Status' | translate}}
-					<ion-icon class="min-btn" *ngIf="sort.IDStatus" [name]="sort.IDStatus == 'IDStatus'?'arrow-down': 'arrow-up'"></ion-icon>
-					<ion-icon class="min-btn" (click)="pageConfig.isShowSearch = !pageConfig.isShowSearch" *ngIf="query.IDStatus" name="search" color="primary"></ion-icon>
-				</div>
-			</header>
-			<form (keydown.enter)="refresh()" (submit)="refresh()" action="#">
-				<header class="filter" *ngIf="pageConfig.isShowSearch">
-					<div class="col-checkbox cell"></div>
-					<div class="col-id cell">
-						<input
-							(keydown.enter)="refresh()"
-							[ngModelOptions]="{standalone: true}"
-							[(ngModel)]="query.Id"
-							class="c-input"
-							[ngClass]="{active: query.Id}"
-							type="search"
-							placeholder="{{'Id' | translate}}"
-						/>
-						<ion-icon class="min-btn" (click)="query.Id=''; refresh()" *ngIf="query.Id" name="close-circle-outline"></ion-icon>
+		<app-data-table
+			class="box-shadow responsive padding-number-right outlet-table"
+			[rows]="items"
+			[trackBy]="'Id'"
+			[(selectedRows)]="selectedItems"
+			[showSpinner]="pageConfig.showSpinner"
+			[showFilter]="pageConfig.isShowSearch"
+			[(query)]="query"
+			(dataInfinite)="loadData($event)"
+			(filter)="onDatatableFilter($event)"
+			(sort)="onSort($event)"
+			(selectedRowsChange)="showCommandBySelectedRows($event)"
+		>
+			<datatable-column [checkbox]="true" name=""></datatable-column>
+			<datatable-column class="col-id" name="#" property="Id" [navLink]="pageConfig.pageName"></datatable-column>
+			<datatable-column class="col-icon large" name="" property="IsPersonal">
+				<ng-template datatable-filter-template>
+					<!-- Desktop filter row: compact icon toggle -->
+					<ion-icon
+						class="min-btn clickable is-personal-filter-icon"
+						[color]="query.IsPersonal===true ? 'success' : (query.IsPersonal===false ? 'warning' : 'primary')"
+						(click)="toggleIsPersonalFilter($event)"
+						[name]="query.IsPersonal===true?'person-outline':(query.IsPersonal===false?'business-outline':'people-circle-outline')"
+					></ion-icon>
+					<!-- Search popup / sheet: radios like outlet-detail -->
+					<div class="is-personal-filter-radios">
+						<span class="no-warp">
+							<input
+								id="outletIsPersonalAll"
+								type="radio"
+								class="c-checkbox"
+								name="outletIsPersonal"
+								[checked]="query.IsPersonal !== true && query.IsPersonal !== false"
+								(change)="setIsPersonalFilter('')"
+							/>
+							<label class="c-label radio" for="outletIsPersonalAll">
+								<span>{{ 'All' | translate }}</span>
+							</label>
+						</span>
+						<span class="no-warp">
+							<input
+								id="outletIsPersonal1"
+								type="radio"
+								class="c-checkbox"
+								name="outletIsPersonal"
+								[checked]="query.IsPersonal === true"
+								(change)="setIsPersonalFilter(true)"
+							/>
+							<label class="c-label radio" for="outletIsPersonal1">
+								<span>{{ 'Individual' | translate }}</span>
+							</label>
+						</span>
+						<span class="no-warp">
+							<input
+								id="outletIsPersonal2"
+								type="radio"
+								class="c-checkbox"
+								name="outletIsPersonal"
+								[checked]="query.IsPersonal === false"
+								(change)="setIsPersonalFilter(false)"
+							/>
+							<label class="c-label radio" for="outletIsPersonal2">
+								<span>{{ 'Organization' | translate }}</span>
+							</label>
+						</span>
 					</div>
-					<div class="col-icon col-hide-small cell clickable" (click)="query.IsPersonal=query.IsPersonal===true?false:(query.IsPersonal===false? '': true); refresh()">
-						<ion-icon [name]="query.IsPersonal===true?'person-outline':(query.IsPersonal===false?'business-outline':'people-circle-outline')"></ion-icon>
-					</div>
-					<div class="col-name cell">
-						<input
-							(keydown.enter)="refresh()"
-							placeholder="{{'Search by code, name, phone number' | translate}}"
-							[ngModelOptions]="{standalone: true}"
-							[(ngModel)]="query.CustomerName"
-							class="c-input"
-							[ngClass]="{active: query.CustomerName}"
-							type="search"
-						/>
-						<ion-icon class="min-btn" (click)="query.CustomerName=''; refresh()" *ngIf="query.CustomerName" name="close-circle-outline"></ion-icon>
-					</div>
-					<div class="col-saleMan cell col-hide-small">
-						<input
-							(keydown.enter)="refresh()"
-							placeholder="{{'Sales staff' | translate}}"
-							[ngModelOptions]="{standalone: true}"
-							[(ngModel)]="query.Owner"
-							class="c-input"
-							[ngClass]="{active: query.Owner}"
-							type="search"
-						/>
-						<ion-icon class="min-btn" (click)="query.Owner=''; refresh()" *ngIf="query.Owner" name="close-circle-outline"></ion-icon>
-					</div>
-					<div class="col-code cell col-hide-small">
-						<input
-							(keydown.enter)="refresh()"
-							placeholder="{{'Code' | translate}}"
-							[ngModelOptions]="{standalone: true}"
-							[(ngModel)]="query.Code"
-							class="c-input"
-							[ngClass]="{active: query.Code}"
-							type="search"
-						/>
-						<ion-icon class="min-btn" (click)="query.Code=''; refresh()" *ngIf="query.Code" name="close-circle-outline"></ion-icon>
-					</div>
-					<div class="col-status cell">
-						<select (change)="refresh()" class="c-input c-dropdown" [ngModelOptions]="{standalone: true}" [(ngModel)]="query.Status" [ngClass]="{active: query.Status}">
-							<option value="">{{'All' | translate}}</option>
-							<option disabled value="">----------</option>
-							<option *ngFor="let t of statusList" [value]="t.Code">{{t.Name}}</option>
-						</select>
-						<ion-icon class="min-btn" (click)="query.Status=''; refresh()" *ngIf="query.Status !=''" name="close-circle-outline"></ion-icon>
-					</div>
-					<button mat-raised-button type="submit" style="display: none">{{'Search' | translate}}</button>
-				</header>
-			</form>
-
-			<app-page-message [itemsLength]="items.length" [showSpinner]="pageConfig.showSpinner"></app-page-message>
-			<div *ngFor="let i of items; let j = index;" class="row" [ngClass]="{odd: j % 2 != 0}" [ngClass]="{selected: i.checked}">
-				<div class="col-checkbox cell">
-					<input (click)="changeSelection(i, $event)" class="c-checkbox" [(ngModel)]="i.checked" type="checkbox" />
-				</div>
-				<div (click)="nav(this.pageConfig.pageName+'/'+i.Id,'forward')" class="col-id cell">
-					<a [routerLink]="['/'+pageConfig.pageName+'/'+i.Id]">{{i.Id}}</a>
-				</div>
-
-				<div class="col-icon large cell">
+				</ng-template>
+				<ng-template let-i="row" datatable-cell-template>
 					<ion-icon class="min-btn" [color]="i.IsPersonal?'success':'warning'" [name]="i.IsPersonal?'person-outline':'business-outline'"></ion-icon>
-				</div>
-
-				<div class="col-seperator"></div>
-
-				<div class="col-name cell">
+				</ng-template>
+			</datatable-column>
+			<datatable-column class="col-name" name="Name" property="Name">
+				<ng-template let-i="row" datatable-cell-template>
 					<div>
-						<span class="outlet-name" (click)="nav(this.pageConfig.pageName+'/'+i.Id,'forward')">{{i.Name}}</span>
+						<span class="outlet-name clickable" [routerLink]="['/'+pageConfig.pageName+'/'+i.Id]">{{i.Name}}</span>
 
-						<div class="address" *ngFor="let a of i.Addresses">
-							<ion-text color="medium">
-								<ion-icon color="success" name="call" *ngIf="a.Phone1"></ion-icon>
-								<span *ngIf="a.Contact">
-									<b>{{a.Contact}}</b>
-									<a [href]="'tel:'+a.Phone1" *ngIf="a.Phone1"> {{a.Phone1}}</a>
-									<br />
-								</span>
-								<span>{{a.AddressLine1}}, {{a.Ward}}, {{a.District}}</span>
-							</ion-text>
-						</div>
+						<ng-container *ngFor="let a of i.Addresses">
+							<div class="address" *ngIf="hasOutletAddressContent(a)">
+								<ion-text color="medium">
+									<span *ngIf="a.Contact || a.Phone1">
+										<ion-icon color="success" name="call" *ngIf="a.Phone1"></ion-icon>
+										<b *ngIf="a.Contact">{{a.Contact}}</b>
+										<a [href]="'tel:'+a.Phone1" *ngIf="a.Phone1"> {{a.Phone1}}</a>
+									</span>
+									<span *ngIf="(a.Contact || a.Phone1) && formatOutletAddressLine(a)"><br /></span>
+									<span *ngIf="formatOutletAddressLine(a) as addrLine">{{addrLine}}</span>
+								</ion-text>
+							</div>
+						</ng-container>
 					</div>
-				</div>
-				<div class="col-saleMan cell" *ngIf="i._Owner">
-					<ion-icon class="show-small-inline" name="person-circle-outline"></ion-icon>
-					<span>{{ i._Owner.FullName }}</span>
-				</div>
-				<div class="col-code col-vendorCode cell">
-					<span *ngIf="i.Code">{{i.Code}}</span>
-				</div>
-
-				<div class="col-status cell">
+				</ng-template>
+			</datatable-column>
+			<datatable-column class="col-saleMan" name="Sales staff" property="Owner">
+				<ng-template let-i="row" datatable-cell-template>
+					<ng-container *ngIf="i._Owner">
+						<ion-icon class="show-small-inline" name="person-circle-outline"></ion-icon>
+						<span>{{ i._Owner.FullName }}</span>
+					</ng-container>
+				</ng-template>
+			</datatable-column>
+			<datatable-column class="col-code" name="Code" property="Code"></datatable-column>
+			<datatable-column class="col-status" name="Status" property="Status" filterControlType="ng-select" [filterDataSource]="statusList" filterBindValue="Code" filterBindLabel="Name">
+				<ng-template let-i="row" datatable-cell-template>
 					<span class="bar-holder">
 						<ion-text class="bar-title" [color]="i.StatusColor">{{i.StatusText}}</ion-text>
 						<span
@@ -164,12 +126,8 @@
 							[title]="s.Name"
 						></span>
 					</span>
-				</div>
-			</div>
-		</section>
+				</ng-template>
+			</datatable-column>
+		</app-data-table>
 	</div>
-
-	<ion-infinite-scroll color="primary" threshold="20%" (ionInfinite)="loadData($event)" [disabled]="!pageConfig.infiniteScroll || pageConfig.isEndOfData">
-		<ion-infinite-scroll-content loadingSpinner="dots"></ion-infinite-scroll-content>
-	</ion-infinite-scroll>
 </ion-content>
