@@ -7,7 +7,7 @@ import { ApiSetting } from 'src/app/services/static/api-setting';
 import { CRM_ContractProvider, LIST_ContractTemplateProvider } from 'src/app/services/static/services.service';
 import { ContractClauseService } from 'src/app/services/crm/contract-clause.service';
 import { mergeDateWithOriginalTime, toDateInputValue } from '../pipeline-view.util';
-import { clauseDepthMap } from '../opportunity-flow.util';
+import { clauseDepthMap } from '../deal-flow.util';
 import { CONTRACT_TRIGGER_TYPES, isPaymentPercentComplete, paymentPercentSum } from './contract-clause.util';
 
 @Component({

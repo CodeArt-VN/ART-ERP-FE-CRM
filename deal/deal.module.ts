@@ -3,11 +3,11 @@ import { RouterModule } from '@angular/router';
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { OpportunityPage } from './opportunity.page';
+import { DealPage } from './deal.page';
 import { ShareModule } from 'src/app/share.module';
 
 @NgModule({
-	imports: [IonicModule, CommonModule, FormsModule, ShareModule, RouterModule.forChild([{ path: '', component: OpportunityPage }])],
-	declarations: [OpportunityPage],
+	imports: [IonicModule, CommonModule, FormsModule, ShareModule, RouterModule.forChild([{ path: '', component: DealPage }])],
+	declarations: [DealPage],
 })
-export class OpportunityPageModule {}
+export class DealPageModule {}

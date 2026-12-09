@@ -1,6 +1,6 @@
-import { hallBookingCalendarUrl, hallBookingDateParam, hallBookingDisplayName, isActiveHallBooking, sortOppHallBookings } from './opportunity-hall-booking.util';
+import { hallBookingCalendarUrl, hallBookingDateParam, hallBookingDisplayName, isActiveHallBooking, sortOppHallBookings } from './deal-hall-booking.util';
 
-describe('opportunity-hall-booking.util', () => {
+describe('deal-hall-booking.util', () => {
 	it('isActiveHallBooking: Confirmed/Submitted/Unapproved active; Hold respects HoldExpiredAt', () => {
 		const now = new Date('2026-11-22T10:00:00');
 		expect(isActiveHallBooking({ Status: 'Confirmed' }, now)).toBe(true);

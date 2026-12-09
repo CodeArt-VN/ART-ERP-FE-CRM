@@ -1,3 +1,8 @@
+/* Modal detail: keep app-toolbar actions; hide route back (Close is endSlot). */
+:host ::ng-deep ion-back-button {
+	display: none;
+}
+
 /* Title sát list/item */
 .hall-book-section-head {
 	min-height: 24px;

@@ -8,6 +8,12 @@ import {
 	buildHallBookBatchPayload,
 	combineDateAndTime,
 	countAvailable,
+	countPendingApprovalBookings,
+	defaultHallBookingListStatusSegment,
+	filterBookingsByStatusSegment,
+	hallBookingStatusSegmentCounts,
+	hallBookingListTimeChip,
+	hallBookingListTimeChipLabel,
 	dateKeyFromDateTimeLocal,
 	daySlotDateTimeRange,
 	defaultHoldUntil,
@@ -17,7 +23,18 @@ import {
 	formatBookingEventLabel,
 	groupOppBookingsIntoEventSlots,
 	hallBookModalCanSave,
+	canRemoveHallBookSchedule,
+	hallBookingCreateSeedFromOpportunity,
+	hallBookingActionConfirmLabel,
+	hallBookingDetailActionFlags,
+	hallBookingGroupActionFlags,
+	hallBookingIdsForGroupAction,
+	hallBookingIdsFromSlotMap,
+	isHallBookingScheduleEditable,
+	hallBookModalExpandedIndexes,
 	hallBookingViewFromQuery,
+	shouldAppendNewHallBookingSlot,
+	toApiDateTimeValue,
 	parseHallBookingDeepLinkDate,
 	parseHallBookingDeepLinkFocus,
 	isHallBookingCanceled,
@@ -92,7 +109,7 @@ describe('hall-booking.util', () => {
 	});
 
 	it('bookFormErrors requires Opp, hall, range, hold until', () => {
-		expect(bookFormErrors({})).toContain('Opportunity is required');
+		expect(bookFormErrors({})).toContain('Deal is required');
 		const ok = bookFormErrors({
 			IDOpportunity: 1,
 			IDHall: 2,
@@ -141,6 +158,9 @@ describe('hall-booking.util', () => {
 		expect(bodies[1]).toEqual(jasmine.objectContaining({ IDHalls: [2], Tables: 10, Remark: 'afternoon' }));
 		expect(bodies[1].Id).toBeUndefined();
 		expect(bodies[2]).toEqual(jasmine.objectContaining({ IDHalls: [3], Tables: 20, Guests: 200, Status: 'Hold' }));
+		expect(bodies[0].DateTimeFrom).toBe('2026-11-25T14:00:00');
+		expect(bodies[0].DateTimeTo).toBe('2026-11-25T18:00:00');
+		expect(String(bodies[0].DateTimeFrom).includes('Z')).toBe(false);
 		expect(dateKeyFromDateTimeLocal(bodies[0].DateTimeFrom)).toBe('2026-11-25');
 		expect(timeHmFromDateTimeLocal(bodies[0].DateTimeFrom)).toBe('14:00');
 		expect(timeHmFromDateTimeLocal(bodies[2].DateTimeFrom)).toBe('09:00');
@@ -156,13 +176,13 @@ describe('hall-booking.util', () => {
 				IDOpportunity: 1,
 				slots: [{ dateTimeFrom: '2026-11-25T11:00', dateTimeTo: '2026-11-25T15:00', status: 'Confirmed', hallIds: [] }],
 			})
-		).toContain('Schedule 1: select at least one hall');
+		).toContain(jasmine.objectContaining({ code: 'Schedule {n}: select at least one hall', n: 1 }));
 		expect(
 			multiHallDayBookFormErrors({
 				IDOpportunity: 1,
 				slots: [{ hallIds: [1], status: 'Confirmed' }],
 			})
-		).toContain('Schedule 1: from and to date/time are required');
+		).toContain(jasmine.objectContaining({ code: 'Schedule {n}: from and to date/time are required', n: 1 }));
 	});
 
 	it('groupOppBookingsIntoEventSlots merges same event attrs into multi halls', () => {
@@ -230,7 +250,7 @@ describe('hall-booking.util', () => {
 				{ dateTimeFrom: '2026-11-07T10:00', dateTimeTo: '2026-11-07T15:00', hallIds: [7, 8] },
 				{ dateTimeFrom: '2026-11-07T14:00', dateTimeTo: '2026-11-07T18:00', hallIds: [7] },
 			])
-		).toContain('Schedule 1 and 2: hall time ranges overlap');
+		).toContain(jasmine.objectContaining({ code: 'Schedule {n} and {m}: hall time ranges overlap', n: 1, m: 2 }));
 	});
 
 	it('adjustEventSlotToAfterFrom keeps duration when From moves past To', () => {
@@ -309,6 +329,40 @@ describe('hall-booking.util', () => {
 		expect(payload!.Items[0].DateTimeFrom).toBeUndefined();
 	});
 
+	it('toApiDateTimeValue keeps local wall clock (no UTC Z)', () => {
+		expect(toApiDateTimeValue('2026-12-10T02:00')).toBe('2026-12-10T02:00:00');
+		expect(toApiDateTimeValue(new Date(2026, 11, 10, 2, 0, 0))).toBe('2026-12-10T02:00:00');
+		expect(String(toApiDateTimeValue(new Date(2026, 11, 10, 2, 0, 0))).includes('Z')).toBe(false);
+	});
+
+	it('buildHallBookBatchPayload add-hall only inserts new hall (no empty DirtyFields rewrite)', () => {
+		const payload = buildHallBookBatchPayload({
+			IDOpportunity: 10,
+			BookingGroupCode: 'G',
+			isEdit: true,
+			loadedBookingIds: [100],
+			slotDirtyFlags: [true],
+			slotDirtyKeys: [['IDHalls']],
+			slots: [
+				{
+					dateTimeFrom: '2026-12-10T02:00',
+					dateTimeTo: '2026-12-10T06:00',
+					status: 'Confirmed',
+					hallIds: [1, 2],
+					hallBookingIds: { '1': 100 },
+				},
+			],
+		});
+		expect(payload).toBeTruthy();
+		expect(payload!.CancelIds).toEqual([]);
+		expect(payload!.ExcludeIds).toEqual([100]);
+		expect(payload!.Items.length).toBe(1);
+		expect(payload!.Items[0].Id).toBeUndefined();
+		expect(payload!.Items[0].IDHalls).toEqual([2]);
+		expect(payload!.Items[0].DateTimeFrom).toBe('2026-12-10T02:00:00');
+		expect(String(payload!.Items[0].DateTimeFrom).includes('Z')).toBe(false);
+	});
+
 	it('buildHallBookBatchPayload returns null when edit has no dirty slots', () => {
 		expect(
 			buildHallBookBatchPayload({
@@ -337,7 +391,7 @@ describe('hall-booking.util', () => {
 				IDOpportunity: 1,
 				slots: [{ dateTimeFrom: '2026-11-08T11:00', dateTimeTo: '2026-11-07T15:00', status: 'Confirmed', hallIds: [1] }],
 			})
-		).toContain('Schedule 1: end must be after start');
+		).toContain(jasmine.objectContaining({ code: 'Schedule {n}: end must be after start', n: 1 }));
 	});
 
 	it('attachEditIdToBookBodies keeps Id on original hall and inserts the rest', () => {
@@ -450,6 +504,228 @@ describe('hall-booking.util', () => {
 		const rows = [{ IsAvailable: true }, { IsAvailable: false }];
 		expect(countAvailable(rows)).toEqual({ free: 1, busy: 1, total: 2 });
 		expect(filterAvailableOnly(rows, true).length).toBe(1);
+	});
+
+	it('countPendingApprovalBookings only Submitted and only when canApprove', () => {
+		const rows = [{ Status: 'Hold' }, { Status: 'Submitted' }, { Status: 'Submitted' }, { Status: 'Confirmed' }];
+		expect(countPendingApprovalBookings(rows, false)).toBe(0);
+		expect(countPendingApprovalBookings(rows, true)).toBe(2);
+		expect(countPendingApprovalBookings([], true)).toBe(0);
+	});
+
+	it('defaultHallBookingListStatusSegment filters Submitted when pending count > 0', () => {
+		expect(defaultHallBookingListStatusSegment(2)).toBe('Submitted');
+		expect(defaultHallBookingListStatusSegment(1)).toBe('Submitted');
+		expect(defaultHallBookingListStatusSegment(0)).toBe('All');
+		expect(defaultHallBookingListStatusSegment(-1)).toBe('All');
+	});
+
+	it('hallBookingDetailActionFlags by status + permissions', () => {
+		expect(
+			hallBookingDetailActionFlags({
+				status: 'Hold',
+				bookingId: 1,
+				canSubmit: true,
+				canApprove: true,
+				canDelete: true,
+				hasSavedBooking: true,
+			})
+		).toEqual({
+			showSubmit: true,
+			showApprove: false,
+			showDisapprove: false,
+			showCancel: true,
+			showDelete: true,
+		});
+		expect(
+			hallBookingDetailActionFlags({
+				status: 'Submitted',
+				bookingId: 2,
+				canSubmit: true,
+				canApprove: true,
+				canDelete: true,
+				hasSavedBooking: true,
+			})
+		).toEqual({
+			showSubmit: false,
+			showApprove: true,
+			showDisapprove: true,
+			showCancel: false,
+			showDelete: false,
+		});
+		expect(
+			hallBookingDetailActionFlags({
+				status: 'Confirmed',
+				bookingId: 3,
+				canSubmit: true,
+				canApprove: true,
+				canDelete: true,
+				hasSavedBooking: true,
+			})
+		).toEqual({
+			showSubmit: false,
+			showApprove: false,
+			showDisapprove: true,
+			showCancel: true,
+			showDelete: false,
+		});
+		expect(
+			hallBookingDetailActionFlags({
+				status: 'Canceled',
+				bookingId: 4,
+				canSubmit: true,
+				canApprove: true,
+				canDelete: true,
+				hasSavedBooking: true,
+			})
+		).toEqual({
+			showSubmit: false,
+			showApprove: false,
+			showDisapprove: false,
+			showCancel: false,
+			showDelete: false,
+		});
+		expect(
+			hallBookingDetailActionFlags({
+				status: 'Hold',
+				bookingId: 0,
+				canSubmit: true,
+				canApprove: true,
+				canDelete: true,
+				hasSavedBooking: false,
+			})
+		).toEqual({
+			showSubmit: false,
+			showApprove: false,
+			showDisapprove: false,
+			showCancel: false,
+			showDelete: false,
+		});
+		expect(
+			hallBookingDetailActionFlags({
+				status: 'Submitted',
+				bookingId: 5,
+				canSubmit: false,
+				canApprove: false,
+				canDelete: false,
+				hasSavedBooking: true,
+			})
+		).toEqual({
+			showSubmit: false,
+			showApprove: false,
+			showDisapprove: false,
+			showCancel: false,
+			showDelete: false,
+		});
+	});
+
+	it('hallBookingCreateSeedFromOpportunity for deal deep-link create', () => {
+		expect(hallBookingCreateSeedFromOpportunity({ opportunityId: null })).toBeNull();
+		expect(hallBookingCreateSeedFromOpportunity({ opportunityId: 0 })).toBeNull();
+		expect(hallBookingCreateSeedFromOpportunity({ opportunityId: 7913, opportunityName: 'Deal A', opportunityCode: 'D-1' })).toEqual({
+			IDOpportunity: 7913,
+			OpportunityName: 'Deal A',
+			OpportunityCode: 'D-1',
+		});
+		expect(hallBookingCreateSeedFromOpportunity({ opportunityId: 10 })).toEqual({ IDOpportunity: 10 });
+	});
+
+	it('shouldAppendNewHallBookingSlot only for deeplink create with hall/time', () => {
+		expect(shouldAppendNewHallBookingSlot({ opportunityId: 10, hasHall: true, hasTimeRange: true })).toBe(true);
+		expect(shouldAppendNewHallBookingSlot({ opportunityId: 10, hasHall: true })).toBe(true);
+		expect(shouldAppendNewHallBookingSlot({ opportunityId: 10, hasTimeRange: true })).toBe(true);
+		expect(shouldAppendNewHallBookingSlot({ opportunityId: 10 })).toBe(false);
+		expect(shouldAppendNewHallBookingSlot({ bookingId: 5, opportunityId: 10, hasHall: true })).toBe(false);
+		expect(shouldAppendNewHallBookingSlot({ opportunityId: null, hasHall: true })).toBe(false);
+	});
+
+	it('hallBookModalExpandedIndexes collapses old rows when appending', () => {
+		expect(hallBookModalExpandedIndexes({ slotCount: 3, appendNewSlot: true })).toEqual([2]);
+		expect(hallBookModalExpandedIndexes({ slotCount: 1, appendNewSlot: true })).toEqual([0]);
+		expect(hallBookModalExpandedIndexes({ slotCount: 2, isEdit: true })).toEqual([]);
+		expect(hallBookModalExpandedIndexes({ slotCount: 1, isEdit: false })).toEqual([0]);
+		expect(hallBookModalExpandedIndexes({ slotCount: 0 })).toEqual([]);
+	});
+
+	it('hallBookingIdsFromSlotMap / canRemoveHallBookSchedule', () => {
+		expect(hallBookingIdsFromSlotMap({ '10': 1, '20': 2, bad: 0 as any })).toEqual([1, 2]);
+		expect(hallBookingIdsFromSlotMap(null)).toEqual([]);
+		expect(canRemoveHallBookSchedule({ slotCount: 1, savedBookingIds: [5], status: 'Hold' })).toBe(true);
+		expect(canRemoveHallBookSchedule({ slotCount: 1, savedBookingIds: [5], status: 'Submitted' })).toBe(false);
+		expect(canRemoveHallBookSchedule({ slotCount: 1, savedBookingIds: [] })).toBe(false);
+		expect(canRemoveHallBookSchedule({ slotCount: 2, savedBookingIds: [] })).toBe(true);
+		expect(canRemoveHallBookSchedule({ readOnly: true, slotCount: 3, savedBookingIds: [1], status: 'Hold' })).toBe(false);
+	});
+
+	it('isHallBookingScheduleEditable only Hold / Unapproved', () => {
+		expect(isHallBookingScheduleEditable('Hold')).toBe(true);
+		expect(isHallBookingScheduleEditable('Unapproved')).toBe(true);
+		expect(isHallBookingScheduleEditable('Submitted')).toBe(false);
+		expect(isHallBookingScheduleEditable('Confirmed')).toBe(false);
+		expect(isHallBookingScheduleEditable('Canceled')).toBe(false);
+	});
+
+	it('hallBookingGroupActionFlags ORs mixed statuses in one popup', () => {
+		const flags = hallBookingGroupActionFlags({
+			slots: [
+				{ status: 'Hold', bookingIds: [1] },
+				{ status: 'Submitted', bookingIds: [2] },
+				{ status: 'Confirmed', bookingIds: [3] },
+			],
+			canSubmit: true,
+			canApprove: true,
+			canDelete: true,
+		});
+		expect(flags).toEqual({
+			showSubmit: true,
+			showApprove: true,
+			showDisapprove: true,
+			showCancel: true,
+			showDelete: true,
+		});
+		expect(hallBookingIdsForGroupAction([{ status: 'Hold', bookingIds: [1] }, { status: 'Submitted', bookingIds: [2, 2] }], 'submit')).toEqual([1]);
+		expect(hallBookingIdsForGroupAction([{ status: 'Hold', bookingIds: [1] }, { status: 'Submitted', bookingIds: [2] }], 'approve')).toEqual([2]);
+	});
+
+	it('hallBookingActionConfirmLabel uses hall names for matching action rows', () => {
+		const slots = [
+			{ status: 'Hold', bookingIds: [1], hallNames: ['Sảnh A'] },
+			{ status: 'Submitted', bookingIds: [2], hallNames: ['Sảnh B', 'Sảnh C'] },
+			{ status: 'Confirmed', bookingIds: [3], hallNames: ['Sảnh D'] },
+		];
+		expect(hallBookingActionConfirmLabel(slots, 'submit')).toBe('Sảnh A');
+		expect(hallBookingActionConfirmLabel(slots, 'approve')).toBe('Sảnh B, Sảnh C');
+		expect(hallBookingActionConfirmLabel(slots, 'disapprove')).toBe('Sảnh B, Sảnh C, Sảnh D');
+		expect(hallBookingActionConfirmLabel([{ status: 'Hold', bookingIds: [1], hallNames: [] }], 'submit', 'Fallback')).toBe('Fallback');
+		expect(hallBookingActionConfirmLabel([], 'approve', 'Book schedule')).toBe('Book schedule');
+	});
+
+	it('filterBookingsByStatusSegment / hallBookingStatusSegmentCounts', () => {
+		const rows = [{ Status: 'Hold' }, { Status: 'Submitted' }, { Status: 'Cancelled' }];
+		expect(filterBookingsByStatusSegment(rows, 'All').length).toBe(3);
+		expect(filterBookingsByStatusSegment(rows, 'Submitted').map((b) => b.Status)).toEqual(['Submitted']);
+		expect(filterBookingsByStatusSegment(rows, 'Canceled').map((b) => b.Status)).toEqual(['Cancelled']);
+		expect(hallBookingStatusSegmentCounts(rows, ['Hold', 'Submitted', 'Canceled'])).toEqual({
+			All: 3,
+			Hold: 1,
+			Submitted: 1,
+			Canceled: 1,
+		});
+	});
+
+	it('hallBookingListTimeChip same-day bolds time vs cross-day full label', () => {
+		expect(hallBookingListTimeChip('2026-11-07T15:00:00', '2026-11-07T21:00:00')).toEqual({
+			label: '2026-11-07 15:00-21:00',
+			sameDay: true,
+			date: '2026-11-07',
+			time: '15:00-21:00',
+		});
+		expect(hallBookingListTimeChip('2026-11-07T22:00:00', '2026-11-08T02:00:00')).toEqual({
+			label: '2026-11-07 22:00 - 2026-11-08 02:00',
+			sameDay: false,
+		});
+		expect(hallBookingListTimeChipLabel(null, null)).toBe('');
+		expect(hallBookingListTimeChip(null, null)).toBeNull();
 	});
 });
 

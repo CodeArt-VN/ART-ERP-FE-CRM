@@ -4,15 +4,15 @@ import { Location } from '@angular/common';
 import { PageBase } from 'src/app/page-base';
 import { EnvService } from 'src/app/services/core/env.service';
 import { CRM_ContactProvider, CRM_OpportunityProvider, CRM_PipelineProvider, CRM_PipelineStageProvider, HRM_StaffProvider } from 'src/app/services/static/services.service';
-import { applyOpportunityRowViews, daysInStage, indexById, isOverdue, missingIds, opportunityStatus, sortStages } from './opportunity-list.util';
+import { applyDealRowViews, daysInStage, indexById, isOverdue, missingIds, dealStatus, sortStages } from './deal-list.util';
 
 @Component({
-	selector: 'app-opportunity',
-	templateUrl: 'opportunity.page.html',
-	styleUrls: ['opportunity.page.scss'],
+	selector: 'app-deal',
+	templateUrl: 'deal.page.html',
+	styleUrls: ['deal.page.scss'],
 	standalone: false,
 })
-export class OpportunityPage extends PageBase {
+export class DealPage extends PageBase {
 	pipelineList: any[] = [];
 	stageList: any[] = [];
 	/** Stage filter options: the stage name with its pipeline, because stage names repeat between pipelines. */
@@ -24,7 +24,7 @@ export class OpportunityPage extends PageBase {
 		{ Id: 'true', Name: 'Closed' },
 	];
 
-	opportunityStatus = opportunityStatus;
+	dealStatus = dealStatus;
 	daysInStage = daysInStage;
 	isOverdue = isOverdue;
 
@@ -98,7 +98,7 @@ export class OpportunityPage extends PageBase {
 			const result: any = await this.contactProvider.read({ Id: JSON.stringify(ids), Take: ids.length });
 			Object.assign(this.contactById, indexById(result.data));
 		}
-		applyOpportunityRowViews(this.items, {
+		applyDealRowViews(this.items, {
 			contactById: this.contactById,
 			ownerById: this.ownerById,
 			serviceTypeById: this.serviceTypeById,

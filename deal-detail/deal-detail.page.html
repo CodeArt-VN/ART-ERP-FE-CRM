@@ -3,7 +3,7 @@
 </ion-header>
 
 <ion-content [fullscreen]="true" appScrollbarTheme class="ion-padding">
-	<div id="opportunity-detail-page" style="position: absolute; z-index: 30005"></div>
+	<div id="deal-detail-page" style="position: absolute; z-index: 30005"></div>
 
 	<ng-container *ngIf="item && pageConfig.showSpinner == false">
 		<app-page-title
@@ -271,10 +271,10 @@
 						<ion-col size="12" size-sm size-xl="4">
 							<form [formGroup]="qualifyForm">
 								<app-form-control
-									[field]="{ id: 'IDServiceType', label: 'Service type', type: 'ng-select', dataSource: serviceTypeList, bindValue: 'Id', bindLabel: 'Name', form: qualifyForm, appendTo: '#opportunity-detail-page' }"
+									[field]="{ id: 'IDServiceType', label: 'Service type', type: 'ng-select', dataSource: serviceTypeList, bindValue: 'Id', bindLabel: 'Name', form: qualifyForm, appendTo: '#deal-detail-page' }"
 								></app-form-control>
 								<app-form-control
-									[field]="{ id: 'CustomerType', label: 'Customer type', type: 'ng-select', dataSource: customerTypeList, bindValue: 'Code', bindLabel: 'Name', form: qualifyForm, appendTo: '#opportunity-detail-page' }"
+									[field]="{ id: 'CustomerType', label: 'Customer type', type: 'ng-select', dataSource: customerTypeList, bindValue: 'Code', bindLabel: 'Name', form: qualifyForm, appendTo: '#deal-detail-page' }"
 								></app-form-control>
 								<app-form-control [field]="{ id: 'NumberOfGuests', label: 'Expected guests', type: 'number', form: qualifyForm }"></app-form-control>
 								<app-form-control [field]="{ id: 'EventDate', label: 'Event date', type: 'date', form: qualifyForm }"></app-form-control>
@@ -529,26 +529,15 @@
 							<p class="info-text info-remark">{{ item.Remark }}</p>
 						</div>
 
-						<!-- Always: Hall information (not buried under Expand) -->
+						<!-- Always: Hall information (not buried under Expand). Book modal lives on sổ tiệc only. -->
 						<div class="info-section" *ngIf="hallBookings.length || canEditDocuments">
 							<ion-note color="warning" class="hall-attention-banner ion-padding-horizontal" *ngIf="hallBookingNeedsAttention(hallBookings)">
-								{{ 'Review hall bookings: unapproved slots or cascade cancellations may affect this opportunity.' | translate }}
+								{{ 'Review hall bookings: unapproved slots or cascade cancellations may affect this deal.' | translate }}
 							</ion-note>
 							<div class="info-section-title">
 								<span class="info-section-heading">
 									<ion-icon name="business-outline"></ion-icon>{{ 'Hall information' | translate }}
 								</span>
-								<button
-									type="button"
-									class="info-section-nav"
-									[attr.title]="'Book hall' | translate"
-									[attr.aria-label]="'Book hall' | translate"
-									*ngIf="canEditDocuments"
-									(click)="openHallBookModal()"
-								>
-									<ion-icon name="add-outline"></ion-icon>
-									<span>{{ 'Book hall' | translate }}</span>
-								</button>
 								<button
 									type="button"
 									class="info-section-nav"
@@ -560,28 +549,34 @@
 									<span>{{ 'Choose hall' | translate }}</span>
 								</button>
 							</div>
-							<div class="info-list" *ngFor="let b of hallBookings; trackBy: trackById">
-								<div class="info-row">
-									<span class="info-label">{{ 'Branch' | translate }}</span>
-									<span class="info-value">{{ hallBookingCenterName(b) || '—' }}</span>
-								</div>
-								<div class="info-row">
-									<span class="info-label">{{ 'Hall' | translate }}</span>
-									<span class="info-value">{{ hallBookingDisplayName(b) }}</span>
-								</div>
-								<div class="info-row">
-									<span class="info-label">{{ 'From' | translate }}</span>
-									<span class="info-value">{{ b.DateTimeFrom | date: 'dd/MM/yyyy HH:mm' }}</span>
-								</div>
-								<div class="info-row">
-									<span class="info-label">{{ 'To' | translate }}</span>
-									<span class="info-value">{{ b.DateTimeTo | date: 'dd/MM/yyyy HH:mm' }}</span>
-								</div>
-								<div class="info-row" *ngIf="b.Status">
-									<span class="info-label">{{ 'Status' | translate }}</span>
-									<span class="info-value">{{ b.Status | translate }}</span>
-								</div>
+							<div class="hall-booking-cards" *ngIf="hallBookings.length">
+								<button
+									type="button"
+									class="hall-booking-card"
+									*ngFor="let b of hallBookings; trackBy: trackById"
+									[class.is-inactive]="!isActiveHallBooking(b)"
+									[attr.title]="'Choose hall' | translate"
+									(click)="openHallBookingCalendar(b)"
+								>
+									<div class="hall-booking-card-head">
+										<strong class="hall-booking-card-title">{{ hallBookingDisplayName(b) }}</strong>
+										<ion-badge class="journal-badge" *ngIf="b.Status" [color]="hallBookingStatusColor(b.Status)">{{ b.Status | translate }}</ion-badge>
+									</div>
+									<div class="hall-booking-card-meta" *ngIf="hallBookingCenterName(b)">
+										<ion-icon name="git-branch-outline"></ion-icon>
+										<span>{{ hallBookingCenterName(b) }}</span>
+									</div>
+									<div class="hall-booking-card-time">
+										<ion-icon name="time-outline"></ion-icon>
+										<span>
+											{{ b.DateTimeFrom | date: 'dd/MM/yyyy HH:mm' }}
+											<span class="hall-booking-card-sep">–</span>
+											{{ b.DateTimeTo | date: 'dd/MM/yyyy HH:mm' }}
+										</span>
+									</div>
+								</button>
 							</div>
+							<ion-note class="hall-booking-empty" *ngIf="!hallBookings.length">{{ 'No hall booking yet' | translate }}</ion-note>
 						</div>
 
 						<!-- Level ≥1: KPI tiles (level 0 peeks with fade on narrow) -->
@@ -892,7 +887,7 @@
 				</ion-header>
 				<ion-content [fullscreen]="true" appScrollbarTheme>
 					<!-- dropdown host inside the popup: the page host sits under the modal overlay -->
-					<div id="opportunity-edit-info-modal" style="position: absolute; z-index: 30005"></div>
+					<div id="deal-edit-info-modal" style="position: absolute; z-index: 30005"></div>
 					<form [formGroup]="formGroup">
 						<!-- white box around the fields, same as the detail page boxes -->
 						<div class="edit-box">
@@ -912,22 +907,22 @@
 								</ion-col>
 								<ion-col size="12" size-sm="6">
 									<app-form-control
-										[field]="{ id: 'IDType', label: 'Service type', type: 'ng-select', dataSource: serviceTypeList, bindValue: 'Id', bindLabel: 'Name', form: formGroup, appendTo: '#opportunity-edit-info-modal' }"
+										[field]="{ id: 'IDType', label: 'Service type', type: 'ng-select', dataSource: serviceTypeList, bindValue: 'Id', bindLabel: 'Name', form: formGroup, appendTo: '#deal-edit-info-modal' }"
 									></app-form-control>
 								</ion-col>
 								<ion-col size="12" size-sm="6">
 									<app-form-control
-										[field]="{ id: 'IDContact', label: 'Contact', type: 'ng-select-bp', dataSource: _ContactDataSource, bindValue: 'Id', bindLabel: 'Name', clearable: true, form: formGroup, appendTo: '#opportunity-edit-info-modal' }"
+										[field]="{ id: 'IDContact', label: 'Contact', type: 'ng-select-bp', dataSource: _ContactDataSource, bindValue: 'Id', bindLabel: 'Name', clearable: true, form: formGroup, appendTo: '#deal-edit-info-modal' }"
 									></app-form-control>
 								</ion-col>
 								<ion-col size="12" size-sm="6">
 									<app-form-control
-										[field]="{ id: 'IDOwner', label: 'Person in charge', type: 'ng-select-staff', dataSource: _OwnerDataSource, bindValue: 'Id', bindLabel: 'FullName', clearable: true, form: formGroup, appendTo: '#opportunity-edit-info-modal' }"
+										[field]="{ id: 'IDOwner', label: 'Person in charge', type: 'ng-select-staff', dataSource: _OwnerDataSource, bindValue: 'Id', bindLabel: 'FullName', clearable: true, form: formGroup, appendTo: '#deal-edit-info-modal' }"
 									></app-form-control>
 								</ion-col>
 								<ion-col size="12" size-sm="6" *ngIf="campaignList.length">
 									<app-form-control
-										[field]="{ id: 'IDCampaign', label: 'Campaign', type: 'ng-select', dataSource: campaignList, bindValue: 'Id', bindLabel: 'Name', clearable: true, form: formGroup, appendTo: '#opportunity-edit-info-modal' }"
+										[field]="{ id: 'IDCampaign', label: 'Campaign', type: 'ng-select', dataSource: campaignList, bindValue: 'Id', bindLabel: 'Name', clearable: true, form: formGroup, appendTo: '#deal-edit-info-modal' }"
 									></app-form-control>
 								</ion-col>
 							</ion-row>
@@ -999,7 +994,7 @@
 			</ng-template>
 		</ion-modal>
 
-		<!-- New Opportunity Creation Form (before Id exists) -->
+		<!-- New Deal Creation Form (before Id exists) -->
 		<ion-grid fixed *ngIf="!item.Id">
 			<form [formGroup]="formGroup">
 				<ion-row class="hr-group">
@@ -1011,11 +1006,11 @@
 					<ion-col size="12" size-sm size-xl="4">
 						<app-form-control [field]="{ id: 'Name', label: 'Name', type: 'text', form: formGroup }" (change)="saveChange()"></app-form-control>
 						<app-form-control
-							[field]="{ id: 'IDType', label: 'Service type', type: 'ng-select', dataSource: serviceTypeList, bindValue: 'Id', bindLabel: 'Name', form: formGroup, appendTo: '#opportunity-detail-page' }"
+							[field]="{ id: 'IDType', label: 'Service type', type: 'ng-select', dataSource: serviceTypeList, bindValue: 'Id', bindLabel: 'Name', form: formGroup, appendTo: '#deal-detail-page' }"
 							(change)="saveChange()"
 						></app-form-control>
 						<app-form-control
-							[field]="{ id: 'IDContact', label: 'Contact', type: 'ng-select-bp', dataSource: _ContactDataSource, bindValue: 'Id', bindLabel: 'Name', clearable: true, form: formGroup, appendTo: '#opportunity-detail-page' }"
+							[field]="{ id: 'IDContact', label: 'Contact', type: 'ng-select-bp', dataSource: _ContactDataSource, bindValue: 'Id', bindLabel: 'Name', clearable: true, form: formGroup, appendTo: '#deal-detail-page' }"
 							(change)="saveChange()"
 						></app-form-control>
 						<app-form-control [field]="{ id: 'EventDate', label: 'Event date', type: 'date', form: formGroup }" (change)="saveChange()"></app-form-control>

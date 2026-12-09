@@ -29,8 +29,10 @@ export const CRMRoutes: Routes = [
     { path: 'mcp/:id', loadChildren: () => import('./mcp-detail/mcp-detail.module').then(m => m.MCPDetailPageModule), canActivate: [AuthGuard] },
 
 
-     { path: 'opportunity', loadChildren: () => import('./opportunity/opportunity.module').then(m => m.OpportunityPageModule), canActivate: [AuthGuard] },
-    { path: 'opportunity/:id', loadChildren: () => import('./opportunity-detail/opportunity-detail.module').then(m => m.OpportunityDetailPageModule), canActivate: [AuthGuard] },
+    { path: 'deal', loadChildren: () => import('./deal/deal.module').then(m => m.DealPageModule), canActivate: [AuthGuard] },
+    { path: 'deal/:id', loadChildren: () => import('./deal-detail/deal-detail.module').then(m => m.DealDetailPageModule), canActivate: [AuthGuard] },
+    { path: 'opportunity', redirectTo: 'deal', pathMatch: 'full' },
+    { path: 'opportunity/:id', redirectTo: 'deal/:id' },
     { path: 'crm-contract', loadChildren: () => import('./crm-contract/crm-contract.module').then(m => m.CrmContractPageModule), canActivate: [AuthGuard] },
     { path: 'crm-contract/:id', loadChildren: () => import('./crm-contract-detail/crm-contract-detail.module').then(m => m.CrmContractDetailPageModule), canActivate: [AuthGuard] },
     { path: 'crm-contract-template', loadChildren: () => import('./crm-contract-template/crm-contract-template.module').then(m => m.CrmContractTemplatePageModule), canActivate: [AuthGuard] },

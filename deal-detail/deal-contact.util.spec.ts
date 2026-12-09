@@ -1,4 +1,4 @@
-import { resolveOppContactDisplay } from './opportunity-contact.util';
+import { resolveOppContactDisplay } from './deal-contact.util';
 
 describe('resolveOppContactDisplay', () => {
 	it('returns linked rows when present', () => {

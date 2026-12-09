@@ -5,6 +5,9 @@ import { lib } from 'src/app/services/static/global-functions';
 /** Parent Code in SYS_Status — Hold / Submitted / Unapproved / Confirmed / Canceled. */
 export const HALL_BOOKING_STATUS_PARENT = 'HallBookingStatus';
 
+/** Status waiting for approver action (toolbar badge + list default segment). */
+export const HALL_BOOKING_PENDING_APPROVAL_STATUS = 'Submitted';
+
 /** Bookable (non-terminal) statuses editable in the book modal. */
 export const HALL_BOOKING_EDITABLE_STATUSES = ['Hold', 'Submitted', 'Unapproved', 'Confirmed'] as const;
 
@@ -21,6 +24,16 @@ export function toDateTimeLocalValue(d: Date | string | null | undefined): strin
 	const x = d instanceof Date ? d : parseDateTimeLocal(d);
 	if (!x || Number.isNaN(x.getTime())) return '';
 	return `${x.getFullYear()}-${pad2(x.getMonth() + 1)}-${pad2(x.getDate())}T${pad2(x.getHours())}:${pad2(x.getMinutes())}`;
+}
+
+/**
+ * Book API datetime: local wall clock `yyyy-MM-ddTHH:mm:ss` — never `Date.toISOString()` / `Z`.
+ * SQL `datetime` is stored without offset; UTC ISO shifts the day for VN (UTC+7).
+ */
+export function toApiDateTimeValue(d: Date | string | null | undefined): string {
+	const local = toDateTimeLocalValue(d);
+	if (!local) return '';
+	return local.length === 16 ? `${local}:00` : local;
 }
 
 /**
@@ -178,6 +191,9 @@ export function availabilityColor(isAvailable: boolean): string {
 	return isAvailable ? 'success' : 'danger';
 }
 
+/** showMessage / showPrompt payload: English key string or `{ code, …params }`. */
+export type HallBookTranslateMessage = string | { code: string; [key: string]: any };
+
 /** Validate book form values; returns English translate keys. */
 export function bookFormErrors(row: {
 	IDOpportunity?: any;
@@ -186,9 +202,9 @@ export function bookFormErrors(row: {
 	DateTimeTo?: any;
 	Status?: string;
 	HoldExpiredAt?: any;
-}): string[] {
-	const errs: string[] = [];
-	if (!row.IDOpportunity) errs.push('Opportunity is required');
+}): HallBookTranslateMessage[] {
+	const errs: HallBookTranslateMessage[] = [];
+	if (!row.IDOpportunity) errs.push('Deal is required');
 	if (!row.IDHall) errs.push('Hall is required');
 	const from = parseDateTimeLocal(row.DateTimeFrom);
 	const to = parseDateTimeLocal(row.DateTimeTo);
@@ -387,15 +403,15 @@ export function daySlotDateTimeRange(
 	return { from, to };
 }
 
-/** Validate opp event-slot form; English translate keys. */
+/** Validate opp event-slot form; English translate keys (use `{n}` params). */
 export function multiHallDayBookFormErrors(row: {
 	IDOpportunity?: any;
 	Status?: string;
 	HoldExpiredAt?: any;
 	slots?: HallEventSlotInput[];
-}): string[] {
-	const errs: string[] = [];
-	if (!row.IDOpportunity) errs.push('Opportunity is required');
+}): HallBookTranslateMessage[] {
+	const errs: HallBookTranslateMessage[] = [];
+	if (!row.IDOpportunity) errs.push('Deal is required');
 	const slots = row.slots || [];
 	if (!slots.length) errs.push('Add at least one schedule');
 	slots.forEach((s, i) => {
@@ -403,18 +419,18 @@ export function multiHallDayBookFormErrors(row: {
 		const status = canonicalizeHallBookingStatus(s?.status || row.Status || 'Hold');
 		const from = parseDateTimeLocal(s?.dateTimeFrom);
 		const to = parseDateTimeLocal(s?.dateTimeTo);
-		if (!from || !to) errs.push(`Schedule ${n}: from and to date/time are required`);
-		else if (!(to > from)) errs.push(`Schedule ${n}: end must be after start`);
+		if (!from || !to) errs.push({ code: 'Schedule {n}: from and to date/time are required', n });
+		else if (!(to > from)) errs.push({ code: 'Schedule {n}: end must be after start', n });
 		if (!(HALL_BOOKING_EDITABLE_STATUSES as readonly string[]).includes(status)) {
-			errs.push(`Schedule ${n}: status must be Hold, Submitted, Unapproved, or Confirmed`);
+			errs.push({ code: 'Schedule {n}: status must be Hold, Submitted, Unapproved, or Confirmed', n });
 		}
 		if (status === 'Hold') {
 			const hold = parseDateTimeLocal(s?.holdExpiredAt ?? row.HoldExpiredAt);
-			if (!hold) errs.push(`Schedule ${n}: hold until is required`);
-			else if (hold <= new Date()) errs.push(`Schedule ${n}: hold until must be in the future`);
+			if (!hold) errs.push({ code: 'Schedule {n}: hold until is required', n });
+			else if (hold <= new Date()) errs.push({ code: 'Schedule {n}: hold until must be in the future', n });
 		}
 		const ids = (s?.hallIds || []).map(Number).filter((id) => Number.isFinite(id) && id > 0);
-		if (!ids.length) errs.push(`Schedule ${n}: select at least one hall`);
+		if (!ids.length) errs.push({ code: 'Schedule {n}: select at least one hall', n });
 	});
 	return errs;
 }
@@ -439,8 +455,8 @@ function buildEventBookBodyBase(
 	const remark = (s.remark != null ? s.remark : fallback?.Remark) || null;
 	const body: any = {
 		IDOpportunity: opp,
-		DateTimeFrom: range.from.toISOString(),
-		DateTimeTo: range.to.toISOString(),
+		DateTimeFrom: toApiDateTimeValue(range.from),
+		DateTimeTo: toApiDateTimeValue(range.to),
 		Status: status,
 		Tables: tables,
 		Guests: guests,
@@ -449,7 +465,7 @@ function buildEventBookBodyBase(
 	};
 	if (status === 'Hold') {
 		const hold = parseDateTimeLocal(s.holdExpiredAt ?? fallback?.HoldExpiredAt);
-		if (hold) body.HoldExpiredAt = hold.toISOString();
+		if (hold) body.HoldExpiredAt = toApiDateTimeValue(hold);
 	}
 	return body;
 }
@@ -495,10 +511,10 @@ export function explodeHallDayBookBodies(opts: {
 }
 
 /** Slot field → Book DirtyFields name. */
+/** Status omitted — only Submit / Approve / Disapprove / Cancel APIs change it. */
 export const HALL_BOOK_SLOT_DIRTY_KEYS = [
 	'DateTimeFrom',
 	'DateTimeTo',
-	'Status',
 	'HoldExpiredAt',
 	'Tables',
 	'Guests',
@@ -567,6 +583,9 @@ export function buildHallBookBatchPayload(opts: {
 		hallIds.forEach((hid) => {
 			const bid = Number(idMap[String(hid)] ?? idMap[hid as any]);
 			if (Number.isFinite(bid) && bid > 0) {
+				// Only IDHalls changed → keep existing rows via ExcludeIds; do not full-replace
+				// (BE treats empty DirtyFields as full update and would rewrite DateTime*).
+				if (!patchKeys.length) return;
 				const patch: any = { Id: bid, IDHall: hid, DirtyFields: patchKeys };
 				applyDirtySlotFields(patch, s, patchKeys);
 				items.push(patch);
@@ -592,15 +611,18 @@ export function buildHallBookBatchPayload(opts: {
 }
 
 function applyDirtySlotFields(target: any, s: HallEventSlotInput, dirtyFields: string[]): void {
-	const keys = new Set((dirtyFields || []).map((k) => k.toLowerCase()));
-	const want = (name: string) => !dirtyFields?.length || keys.has(name.toLowerCase());
+	// Empty list = apply nothing (caller should skip the item). Never treat empty as “all fields”
+	// — that used to rewrite DateTime* via toISOString and shift the calendar day.
+	if (!dirtyFields?.length) return;
+	const keys = new Set(dirtyFields.map((k) => String(k || '').toLowerCase()).filter(Boolean));
+	const want = (name: string) => keys.has(name.toLowerCase());
 	const range = eventSlotDateTimeRange(s);
-	if (want('DateTimeFrom') && range) target.DateTimeFrom = range.from.toISOString();
-	if (want('DateTimeTo') && range) target.DateTimeTo = range.to.toISOString();
+	if (want('DateTimeFrom') && range) target.DateTimeFrom = toApiDateTimeValue(range.from);
+	if (want('DateTimeTo') && range) target.DateTimeTo = toApiDateTimeValue(range.to);
 	if (want('Status')) target.Status = canonicalizeHallBookingStatus(s.status || 'Hold');
 	if (want('HoldExpiredAt')) {
 		const hold = parseDateTimeLocal(s.holdExpiredAt);
-		if (hold) target.HoldExpiredAt = hold.toISOString();
+		if (hold) target.HoldExpiredAt = toApiDateTimeValue(hold);
 		else if (target.Status === 'Hold' || canonicalizeHallBookingStatus(s.status || '') === 'Hold') {
 			/* leave undefined — BE validates Hold */
 		} else target.HoldExpiredAt = null;
@@ -669,6 +691,30 @@ export function keptHallBookingIds(slots: HallEventSlotInput[]): number[] {
 	return [...keep];
 }
 
+/** Booking detail Ids attached to one event slot (`hallBookingIds` map). */
+export function hallBookingIdsFromSlotMap(map: Record<string, number> | null | undefined): number[] {
+	return [
+		...new Set(
+			Object.values(map || {})
+				.map(Number)
+				.filter((id) => Number.isFinite(id) && id > 0)
+		),
+	];
+}
+
+/** Show per-schedule trash: saved Hold/Unapproved always; unsaved only when more than one row. */
+export function canRemoveHallBookSchedule(opts: {
+	readOnly?: boolean;
+	slotCount: number;
+	savedBookingIds?: number[] | null;
+	status?: string | null;
+}): boolean {
+	if (opts.readOnly) return false;
+	const saved = (opts.savedBookingIds || []).length > 0;
+	if (saved) return isHallBookingScheduleEditable(opts.status);
+	return (opts.slotCount || 0) > 1;
+}
+
 /** Toggle one schedule index in the expanded set (sale-order3 cart-line pattern). */
 export function toggleExpandedSlotIndex(expandedIndexes: number[], index: number): number[] {
 	const i = Number(index);
@@ -711,6 +757,63 @@ export function hallScheduleItemSubtitle(
 /** `dd/MM/yyyy HH:mm` wall clock (same style as booking list modal). */
 function formatScheduleDateTime(d: Date): string {
 	return `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}/${d.getFullYear()} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
+
+function formatYmd(d: Date): string {
+	return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+
+function formatHm(d: Date): string {
+	return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
+
+/** List-card time chip parts — same-day keeps `time` separate so UI can bold it. */
+export type HallBookingListTimeChip = {
+	label: string;
+	sameDay: boolean;
+	date?: string;
+	time?: string;
+};
+
+/**
+ * List-card time chip (yyyy-MM-dd).
+ * Same day: date `2026-11-07` + time `15:00-21:00` (bold in UI)
+ * Cross day: `2026-11-07 22:00 - 2026-11-08 02:00`
+ */
+export function hallBookingListTimeChip(
+	dateTimeFrom: string | Date | null | undefined,
+	dateTimeTo: string | Date | null | undefined
+): HallBookingListTimeChip | null {
+	const from = parseDateTimeLocal(dateTimeFrom);
+	const to = parseDateTimeLocal(dateTimeTo);
+	if (!from && !to) return null;
+	if (from && !to) {
+		const label = `${formatYmd(from)} ${formatHm(from)}`;
+		return { label, sameDay: false };
+	}
+	if (!from && to) {
+		const label = `${formatYmd(to)} ${formatHm(to)}`;
+		return { label, sameDay: false };
+	}
+	const sameDay =
+		from.getFullYear() === to.getFullYear() &&
+		from.getMonth() === to.getMonth() &&
+		from.getDate() === to.getDate();
+	if (sameDay) {
+		const date = formatYmd(from);
+		const time = `${formatHm(from)}-${formatHm(to)}`;
+		return { label: `${date} ${time}`, sameDay: true, date, time };
+	}
+	const label = `${formatYmd(from)} ${formatHm(from)} - ${formatYmd(to)} ${formatHm(to)}`;
+	return { label, sameDay: false };
+}
+
+/** @deprecated Prefer hallBookingListTimeChip — kept for string-only callers. */
+export function hallBookingListTimeChipLabel(
+	dateTimeFrom: string | Date | null | undefined,
+	dateTimeTo: string | Date | null | undefined
+): string {
+	return hallBookingListTimeChip(dateTimeFrom, dateTimeTo)?.label || '';
 }
 
 /**
@@ -759,10 +862,10 @@ export function hallScheduleItemTimeLabel(
 
 /**
  * Same-hall overlapping ranges across event slots in one form (half-open: touching ends OK).
- * English translate keys.
+ * English translate keys (`{n}` / `{m}`).
  */
-export function scheduleHallOverlapErrors(slots: HallEventSlotInput[]): string[] {
-	const errs: string[] = [];
+export function scheduleHallOverlapErrors(slots: HallEventSlotInput[]): HallBookTranslateMessage[] {
+	const errs: HallBookTranslateMessage[] = [];
 	const rows: { index: number; hallId: number; from: Date; to: Date }[] = [];
 	(slots || []).forEach((s, i) => {
 		const range = eventSlotDateTimeRange(s);
@@ -776,7 +879,11 @@ export function scheduleHallOverlapErrors(slots: HallEventSlotInput[]): string[]
 		for (let b = a + 1; b < rows.length; b++) {
 			if (rows[a].hallId !== rows[b].hallId) continue;
 			if (rows[a].from < rows[b].to && rows[b].from < rows[a].to) {
-				errs.push(`Schedule ${rows[a].index} and ${rows[b].index}: hall time ranges overlap`);
+				errs.push({
+					code: 'Schedule {n} and {m}: hall time ranges overlap',
+					n: rows[a].index,
+					m: rows[b].index,
+				});
 			}
 		}
 	}
@@ -950,4 +1057,220 @@ export function bookableHallSelectOptions(halls: any[], lines: any[]): BookableH
 		});
 	});
 	return out;
+}
+
+/**
+ * Detail / book-modal footer + toolbar Show* by status (mirrors toolbar-command-rules.CRM_HallBooking).
+ * Status is never free-edited — only Submit / Approve / Disapprove / Cancel APIs.
+ * Header Cancel is always off; footer Cancel booking stays for Hold / Unapproved / Confirmed.
+ */
+export function hallBookingDetailActionFlags(opts: {
+	status?: string | null;
+	bookingId?: number | null;
+	canSubmit?: boolean;
+	canApprove?: boolean;
+	canDelete?: boolean;
+	hasSavedBooking?: boolean;
+}): {
+	showSubmit: boolean;
+	showApprove: boolean;
+	showDisapprove: boolean;
+	showCancel: boolean;
+	showDelete: boolean;
+} {
+	const id = Number(opts.bookingId || 0);
+	const hasId = Number.isFinite(id) && id > 0;
+	const st = canonicalizeHallBookingStatus(opts.status || '');
+	const saved = opts.hasSavedBooking != null ? !!opts.hasSavedBooking : hasId;
+	return {
+		showSubmit: hasId && ['Hold', 'Unapproved'].includes(st) && !!opts.canSubmit,
+		showApprove: hasId && st === 'Submitted' && !!opts.canApprove,
+		showDisapprove: hasId && ['Submitted', 'Confirmed'].includes(st) && !!opts.canApprove,
+		showCancel: saved && ['Hold', 'Unapproved', 'Confirmed'].includes(st),
+		showDelete: hasId && ['Hold', 'Unapproved'].includes(st) && !!opts.canDelete,
+	};
+}
+
+export type HallBookingGroupSlotRef = {
+	status?: string | null;
+	bookingIds?: number[] | null;
+	/** Hall display names for actionConfirm (not deal/opportunity name). */
+	hallNames?: string[] | null;
+};
+
+/**
+ * Popup with mixed-status group: show a command if ANY saved row qualifies (OR, not intersection).
+ */
+export function hallBookingGroupActionFlags(opts: {
+	slots?: HallBookingGroupSlotRef[] | null;
+	canSubmit?: boolean;
+	canApprove?: boolean;
+	canDelete?: boolean;
+}): {
+	showSubmit: boolean;
+	showApprove: boolean;
+	showDisapprove: boolean;
+	showCancel: boolean;
+	showDelete: boolean;
+} {
+	const slots = opts.slots || [];
+	let showSubmit = false;
+	let showApprove = false;
+	let showDisapprove = false;
+	let showCancel = false;
+	let showDelete = false;
+	slots.forEach((slot) => {
+		const ids = (slot.bookingIds || []).map(Number).filter((id) => Number.isFinite(id) && id > 0);
+		if (!ids.length) return;
+		const f = hallBookingDetailActionFlags({
+			status: slot.status,
+			bookingId: ids[0],
+			canSubmit: opts.canSubmit,
+			canApprove: opts.canApprove,
+			canDelete: opts.canDelete,
+			hasSavedBooking: true,
+		});
+		if (f.showSubmit) showSubmit = true;
+		if (f.showApprove) showApprove = true;
+		if (f.showDisapprove) showDisapprove = true;
+		if (f.showCancel) showCancel = true;
+		if (f.showDelete) showDelete = true;
+	});
+	return { showSubmit, showApprove, showDisapprove, showCancel, showDelete };
+}
+
+/** Ids in the group that match Submit / Approve / Disapprove / Cancel / Delete status sets. */
+export function hallBookingIdsForGroupAction(
+	slots: HallBookingGroupSlotRef[] | null | undefined,
+	action: 'submit' | 'approve' | 'disapprove' | 'cancel' | 'delete'
+): number[] {
+	const allow: Record<string, string[]> = {
+		submit: ['Hold', 'Unapproved'],
+		approve: ['Submitted'],
+		disapprove: ['Submitted', 'Confirmed'],
+		cancel: ['Hold', 'Unapproved', 'Confirmed'],
+		delete: ['Hold', 'Unapproved'],
+	};
+	const want = allow[action] || [];
+	const out: number[] = [];
+	(slots || []).forEach((slot) => {
+		const st = canonicalizeHallBookingStatus(slot?.status || '');
+		if (!want.includes(st)) return;
+		(slot.bookingIds || []).forEach((id) => {
+			const n = Number(id);
+			if (Number.isFinite(n) && n > 0) out.push(n);
+		});
+	});
+	return [...new Set(out)];
+}
+
+/**
+ * Confirm prompt value for Submit / Approve / Disapprove: hall names for matching rows.
+ * Deal/opportunity name is not meaningful on these buttons.
+ */
+export function hallBookingActionConfirmLabel(
+	slots: HallBookingGroupSlotRef[] | null | undefined,
+	action: 'submit' | 'approve' | 'disapprove' | 'cancel' | 'delete',
+	fallback = 'Book schedule'
+): string {
+	const idSet = new Set(hallBookingIdsForGroupAction(slots, action));
+	const names: string[] = [];
+	(slots || []).forEach((slot) => {
+		const ids = (slot.bookingIds || []).map(Number).filter((id) => Number.isFinite(id) && id > 0);
+		if (!ids.some((id) => idSet.has(id))) return;
+		(slot.hallNames || []).forEach((n) => {
+			const t = String(n || '').trim();
+			if (t && !names.includes(t)) names.push(t);
+		});
+	});
+	return hallScheduleItemTitle(names, fallback);
+}
+
+/** Schedule rows editable only while Hold / Unapproved (PO Draft/Unapproved pattern). */
+export function isHallBookingScheduleEditable(status: string | null | undefined): boolean {
+	const st = canonicalizeHallBookingStatus(status || '');
+	return st === 'Hold' || st === 'Unapproved';
+}
+
+/** Seed create-book modal with deal from deep-link / deal-detail (`?idOpportunity=`). */
+export function hallBookingCreateSeedFromOpportunity(opts: {
+	opportunityId?: number | null;
+	opportunityName?: string | null;
+	opportunityCode?: string | null;
+}): { IDOpportunity: number; OpportunityName?: string; OpportunityCode?: string } | null {
+	const id = Number(opts.opportunityId || 0);
+	if (!Number.isFinite(id) || id <= 0) return null;
+	const seed: { IDOpportunity: number; OpportunityName?: string; OpportunityCode?: string } = { IDOpportunity: id };
+	const name = String(opts.opportunityName || '').trim();
+	const code = String(opts.opportunityCode || '').trim();
+	if (name) seed.OpportunityName = name;
+	if (code) seed.OpportunityCode = code;
+	return seed;
+}
+
+/**
+ * Calendar/ledger create while deep-linked to a deal: append a new schedule
+ * (existing slots stay collapsed; only the new row expands).
+ */
+export function shouldAppendNewHallBookingSlot(opts: {
+	bookingId?: number | null;
+	opportunityId?: number | null;
+	hasHall?: boolean;
+	hasTimeRange?: boolean;
+}): boolean {
+	const bookingId = Number(opts.bookingId || 0);
+	if (Number.isFinite(bookingId) && bookingId > 0) return false;
+	const oppId = Number(opts.opportunityId || 0);
+	if (!Number.isFinite(oppId) || oppId <= 0) return false;
+	return !!(opts.hasHall || opts.hasTimeRange);
+}
+
+/** Which schedule rows start expanded in the book modal. */
+export function hallBookModalExpandedIndexes(opts: {
+	slotCount: number;
+	appendNewSlot?: boolean;
+	isEdit?: boolean;
+}): number[] {
+	const n = Number(opts.slotCount || 0);
+	if (!Number.isFinite(n) || n <= 0) return [];
+	if (opts.appendNewSlot) return [n - 1];
+	if (n === 1) return [0];
+	if (opts.isEdit) return [];
+	return [0];
+}
+
+/** Toolbar badge: count Submitted rows only when the user can approve. */
+export function countPendingApprovalBookings(rows: any[] | null | undefined, canApprove: boolean): number {
+	if (!canApprove) return 0;
+	return (rows || []).filter((b) => canonicalizeHallBookingStatus(b?.Status) === HALL_BOOKING_PENDING_APPROVAL_STATUS).length;
+}
+
+/**
+ * List popup default Status filter: Submitted when there is at least one chờ duyệt, else All.
+ * `pendingCount` = Submitted rows in the list (not gated by canApprove).
+ */
+export function defaultHallBookingListStatusSegment(pendingCount: number): string {
+	return Number(pendingCount) > 0 ? HALL_BOOKING_PENDING_APPROVAL_STATUS : 'All';
+}
+
+/** Filter booking rows by status segment (`All` = no filter). */
+export function filterBookingsByStatusSegment(rows: any[] | null | undefined, segment: string | null | undefined): any[] {
+	const list = rows || [];
+	const seg = String(segment || 'All').trim();
+	if (!seg || seg === 'All') return [...list];
+	const want = canonicalizeHallBookingStatus(seg);
+	return list.filter((b) => canonicalizeHallBookingStatus(b?.Status) === want);
+}
+
+/** Per-status counts for segment labels (`All` + each Code). */
+export function hallBookingStatusSegmentCounts(rows: any[] | null | undefined, statusCodes: string[] = []): Record<string, number> {
+	const counts: Record<string, number> = { All: (rows || []).length };
+	for (const code of statusCodes) {
+		counts[code] = 0;
+	}
+	for (const b of rows || []) {
+		const st = canonicalizeHallBookingStatus(b?.Status);
+		counts[st] = (counts[st] || 0) + 1;
+	}
+	return counts;
 }

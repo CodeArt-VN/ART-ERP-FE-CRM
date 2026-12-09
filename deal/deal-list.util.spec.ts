@@ -1,24 +1,24 @@
-import { applyOpportunityRowViews, daysInStage, indexById, isOverdue, missingIds, opportunityStatus, sortStages, serviceTypeIcon } from './opportunity-list.util';
+import { applyDealRowViews, daysInStage, indexById, isOverdue, missingIds, dealStatus, sortStages, serviceTypeIcon } from './deal-list.util';
 
-describe('opportunity-list.util', () => {
+describe('deal-list.util', () => {
 	const now = new Date(2026, 10, 19, 15, 0, 0);
 
-	describe('opportunityStatus', () => {
+	describe('dealStatus', () => {
 		it('open deal is primary', () => {
-			expect(opportunityStatus({ IsClosed: false })).toEqual({ label: 'Open', color: 'primary' });
+			expect(dealStatus({ IsClosed: false })).toEqual({ label: 'Open', color: 'primary' });
 		});
 		it('lost deal is danger', () => {
-			expect(opportunityStatus({ IsClosed: true, ClosedType: 'Lost' })).toEqual({ label: 'Lost', color: 'danger' });
+			expect(dealStatus({ IsClosed: true, ClosedType: 'Lost' })).toEqual({ label: 'Lost', color: 'danger' });
 		});
 		it('completed deal reuses the Done key', () => {
-			expect(opportunityStatus({ IsClosed: true, ClosedType: 'Completed' })).toEqual({ label: 'Done', color: 'success' });
+			expect(dealStatus({ IsClosed: true, ClosedType: 'Completed' })).toEqual({ label: 'Done', color: 'success' });
 		});
 		it('manual close is warning', () => {
-			expect(opportunityStatus({ IsClosed: true, ClosedType: 'Manual' })).toEqual({ label: 'Closed manually', color: 'warning' });
+			expect(dealStatus({ IsClosed: true, ClosedType: 'Manual' })).toEqual({ label: 'Closed manually', color: 'warning' });
 		});
 		it('unknown closed type keeps its text', () => {
-			expect(opportunityStatus({ IsClosed: true, ClosedType: 'Other' }).label).toBe('Other');
-			expect(opportunityStatus({ IsClosed: true }).label).toBe('Closed');
+			expect(dealStatus({ IsClosed: true, ClosedType: 'Other' }).label).toBe('Other');
+			expect(dealStatus({ IsClosed: true }).label).toBe('Closed');
 		});
 	});
 
@@ -89,12 +89,12 @@ describe('opportunity-list.util', () => {
 		});
 	});
 
-	describe('applyOpportunityRowViews', () => {
+	describe('applyDealRowViews', () => {
 		it('fills customer, owner, type icon, stage and pipeline stages on each row', () => {
 			const stageA = { Id: 1, Name: 'Open', Sort: 1 };
 			const stageB = { Id: 2, Name: 'Won', Sort: 2 };
 			const row: any = { IDContact: 10, IDOwner: 20, IDType: 30, IDStage: 1, IDPipeline: 5 };
-			applyOpportunityRowViews([row], {
+			applyDealRowViews([row], {
 				contactById: { 10: { Id: 10, Name: 'Lan' } },
 				ownerById: { 20: { Id: 20, Name: 'Hung' } },
 				serviceTypeById: { 30: { Id: 30, Code: 'SVC_WEDDING' } },

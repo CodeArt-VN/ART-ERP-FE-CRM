@@ -444,7 +444,7 @@ export function buildActivityTimeline(params: {
 			id: `ms-created-${opp.Id}`,
 			kind: 'milestone',
 			subType: 'Created',
-			title: 'Opportunity created',
+			title: 'Deal created',
 			actor: opp.CreatedBy,
 			date: opp.CreatedDate,
 			dateMs: isNaN(ms) ? 0 : ms,

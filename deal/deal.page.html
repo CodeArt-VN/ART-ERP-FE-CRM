@@ -148,8 +148,8 @@
 				[canSort]="false"
 			>
 				<ng-template let-i="row" datatable-cell-template>
-					<ion-chip outline [color]="opportunityStatus(i).color">
-						<ion-label>{{ opportunityStatus(i).label | translate }}</ion-label>
+					<ion-chip outline [color]="dealStatus(i).color">
+						<ion-label>{{ dealStatus(i).label | translate }}</ion-label>
 					</ion-chip>
 				</ng-template>
 			</datatable-column>

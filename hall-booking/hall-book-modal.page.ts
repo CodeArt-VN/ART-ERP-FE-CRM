@@ -4,7 +4,6 @@ import { ActivatedRoute } from '@angular/router';
 import { AlertController, LoadingController, ModalController, NavController } from '@ionic/angular';
 import { PageBase } from 'src/app/page-base';
 import { EnvService } from 'src/app/services/core/env.service';
-import { ApiSetting } from 'src/app/services/static/api-setting';
 import { APIList } from 'src/app/services/static/global-variable';
 import {
 	CRM_ContactProvider,
@@ -21,7 +20,14 @@ import {
 	groupOppBookingsIntoEventSlots,
 	HALL_BOOKING_EDITABLE_STATUSES,
 	HALL_BOOKING_STATUS_PARENT,
+	canRemoveHallBookSchedule,
 	hallBookModalCanSave,
+	hallBookModalExpandedIndexes,
+	hallBookingActionConfirmLabel,
+	hallBookingGroupActionFlags,
+	hallBookingIdsForGroupAction,
+	hallBookingIdsFromSlotMap,
+	isHallBookingScheduleEditable,
 	multiHallDayBookFormErrors,
 	newBookingGroupCode,
 	adjustEventSlotToAfterFrom,
@@ -55,8 +61,16 @@ export class HallBookModalPage extends PageBase {
 	/** Parent page form permissions for B5 direct approve. */
 	@Input() pageConfigCanSubmit = false;
 	@Input() pageConfigCanApprove = false;
+	@Input() pageConfigCanDelete = false;
+	/**
+	 * Deep-link create from calendar/ledger: keep existing deal schedules collapsed
+	 * and append one new slot seeded from hall + defaultFrom/To.
+	 */
+	@Input() appendNewSlot = false;
 
 	busy = false;
+	/** True after canceling a schedule so parent calendar reloads even if user only Close. */
+	private bookingsMutated = false;
 	statusOptions: { Code: string; Name: string }[] = HALL_BOOKING_EDITABLE_STATUSES.map((Code) => ({ Code, Name: Code }));
 	/** SYS_Status children — Color for item badge. */
 	statusList: any[] = [];
@@ -112,6 +126,26 @@ export class HallBookModalPage extends PageBase {
 	) {
 		super();
 		this.pageConfig.isDetailPage = true;
+		this.pageConfig.pageName = 'hall-booking';
+		this.pageConfig.pageTitle = 'Book schedule';
+		this.pageConfig.ShowAdd = false;
+		this.pageConfig.ShowImport = false;
+		this.pageConfig.ShowExport = false;
+		this.pageConfig.ShowArchive = false;
+		this.pageConfig.ShowDelete = false;
+		this.pageConfig.ShowCopy = false;
+		this.pageConfig.ShowMerge = false;
+		this.pageConfig.ShowSplit = false;
+		this.pageConfig.ShowChangeBranch = false;
+		this.pageConfig.ShowHelp = false;
+		this.pageConfig.ShowSearch = false;
+		this.pageConfig.ShowRefresh = false;
+		this.pageConfig.ShowHistory = false;
+		this.pageConfig.ShowSubmit = true;
+		this.pageConfig.ShowApprove = true;
+		this.pageConfig.ShowDisapprove = true;
+		this.pageConfig.ShowDelete = false;
+		this.pageConfig.ShowCancel = false;
 		this.formGroup = formBuilder.group({
 			IDOpportunity: [null, Validators.required],
 			_IDContact: [null],
@@ -152,7 +186,7 @@ export class HallBookModalPage extends PageBase {
 	}
 
 	get canCancel(): boolean {
-		return this.loadedBookingIds.length > 0 && !this.isReadOnlyForm;
+		return this.showCancelBooking;
 	}
 
 	/** Primary booking Id for approval actions (edit flow). */
@@ -166,126 +200,285 @@ export class HallBookModalPage extends PageBase {
 		return canonicalizeHallBookingStatus(st) || String(st || '');
 	}
 
-	/** B5: submit/approve/reject on hall detail when form permission allows. */
+	/** Hall names for one schedule row (confirm prompts + collapsed title). */
+	private slotHallNames(g: FormGroup): string[] {
+		const raw = this.slotRaw(g);
+		const ids = (raw?.IDHalls || []).map(Number).filter((id) => Number.isFinite(id) && id > 0);
+		return ids
+			.map((id) => {
+				const row = (this.hallList || []).find((h) => Number(h?.Id) === id);
+				return String(row?.Name || '').trim();
+			})
+			.filter(Boolean);
+	}
+
+	/** Saved schedules in the popup (status + booking ids + halls) for group OR command rules. */
+	private groupSlotRefs() {
+		return this.daySlotGroups.map((g) => {
+			const raw = this.slotRaw(g);
+			return {
+				status: canonicalizeHallBookingStatus(raw?.Status || g?.get('Status')?.value || ''),
+				bookingIds: hallBookingIdsFromSlotMap(raw?.HallBookingIds || g?.get('HallBookingIds')?.value),
+				hallNames: this.slotHallNames(g),
+			};
+		});
+	}
+
+	private get detailActionFlags() {
+		return hallBookingGroupActionFlags({
+			slots: this.groupSlotRefs(),
+			canSubmit: !!this.pageConfig?.canSubmit,
+			canApprove: !!this.pageConfig?.canApprove,
+			canDelete: !!this.pageConfig?.canDelete,
+		});
+	}
+
+	/** actionConfirm value — hall names for the matching rows (not deal name). */
+	private confirmLabel(action: 'submit' | 'approve' | 'disapprove' | 'cancel' | 'delete') {
+		return hallBookingActionConfirmLabel(
+			this.groupSlotRefs(),
+			action,
+			this.hall?.Name || this.booking?.HallName || 'Book schedule'
+		);
+	}
+
+	private approvalTargets(action: 'submit' | 'approve' | 'disapprove' | 'cancel' | 'delete') {
+		const name = this.confirmLabel(action);
+		return hallBookingIdsForGroupAction(this.groupSlotRefs(), action).map((Id) => ({ Id, Name: name }));
+	}
+
+	/** Footer mirrors toolbar Show* — any qualifying row in the group. */
 	get showSubmitApproval(): boolean {
-		return this.primaryBookingId > 0 && ['Hold', 'Unapproved'].includes(this.primaryBookingStatus) && !!this.pageConfig?.canSubmit;
+		return this.detailActionFlags.showSubmit;
 	}
 
 	get showApproveBooking(): boolean {
-		return this.primaryBookingId > 0 && this.primaryBookingStatus === 'Submitted' && !!this.pageConfig?.canApprove;
+		return this.detailActionFlags.showApprove;
 	}
 
 	get showDisapproveBooking(): boolean {
-		return this.primaryBookingId > 0 && ['Submitted', 'Confirmed'].includes(this.primaryBookingStatus) && !!this.pageConfig?.canApprove;
+		return this.detailActionFlags.showDisapprove;
 	}
 
-	async submitForApprovalBooking() {
-		if (!this.showSubmitApproval || this.busy) return;
-		this.busy = true;
-		try {
-			await this.pageProvider.commonService
-				.connect('POST', ApiSetting.apiDomain('CRM/HallBooking/SubmitForApproval'), { Ids: [this.primaryBookingId] })
-				.toPromise();
-			this.env.showMessage('Submit successfully!', 'success');
-			await this.modalController.dismiss({ saved: true }, 'saved');
-		} catch (err: any) {
-			this.env.showMessage(err?.error?.Message || err?.message || String(err), 'danger');
-		}
-		this.busy = false;
+	/** Footer Cancel booking (header Cancel stays hidden). */
+	get showCancelBooking(): boolean {
+		return this.detailActionFlags.showCancel;
 	}
 
-	async approveBooking() {
-		if (!this.showApproveBooking || this.busy) return;
-		this.busy = true;
-		try {
-			await this.pageProvider.commonService
-				.connect('POST', ApiSetting.apiDomain('CRM/HallBooking/Approve'), { Ids: [this.primaryBookingId] })
-				.toPromise();
-			this.env.showMessage('Approved successfully!', 'success');
-			await this.modalController.dismiss({ saved: true }, 'saved');
-		} catch (err: any) {
-			this.env.showMessage(err?.error?.Message || err?.message || String(err), 'danger');
-		}
-		this.busy = false;
+	get showDeleteBooking(): boolean {
+		return this.detailActionFlags.showDelete;
 	}
 
-	async disapproveBooking() {
-		if (!this.showDisapproveBooking || this.busy) return;
-		this.busy = true;
-		try {
-			await this.pageProvider.commonService
-				.connect('POST', ApiSetting.apiDomain('CRM/HallBooking/Disapprove'), { Ids: [this.primaryBookingId] })
-				.toPromise();
-			this.env.showMessage('Disapprove successfully!', 'success');
-			await this.modalController.dismiss({ saved: true }, 'saved');
-		} catch (err: any) {
-			this.env.showMessage(err?.error?.Message || err?.message || String(err), 'danger');
-		}
-		this.busy = false;
+	/**
+	 * Sync pageConfig.Show* from group OR flags (mixed statuses in one popup).
+	 * Do not use showCommandBySelectedRows — that intersects and would hide both Submit+Approve.
+	 */
+	private syncApprovalCommands() {
+		const id = this.primaryBookingId;
+		const status = this.primaryBookingStatus || 'Hold';
+		this.item = id
+			? {
+					...(this.item || {}),
+					Id: id,
+					Status: status,
+					Name: this.confirmLabel('submit') || this.hall?.Name || this.booking?.HallName || this.item?.Name,
+				}
+			: null;
+		const flags = this.detailActionFlags;
+		this.pageConfig.ShowSubmit = flags.showSubmit;
+		this.pageConfig.ShowApprove = flags.showApprove;
+		this.pageConfig.ShowDisapprove = flags.showDisapprove;
+		// Header Delete off — cancel Hold/Unapproved via footer Cancel booking.
+		this.pageConfig.ShowDelete = false;
+		this.pageConfig.ShowCancel = false;
+	}
+
+	/** Header Delete stays hidden; keep override so PageBase toolbar cannot delete. */
+	delete() {
+		return;
+	}
+
+	submitForApproval() {
+		const targets = this.approvalTargets('submit');
+		if (!this.showSubmitApproval || !targets.length || this.busy || this.submitAttempt) return;
+		this.env
+			.actionConfirm('submit', targets.length, this.confirmLabel('submit'), this.pageConfig.pageTitle, () =>
+				this.pageProvider.submitForApproval(targets, (this.pageProvider as any).apiPath)
+			)
+			.then(() => {
+				this.env.showMessage('Submit successfully!', 'success');
+				this.submitAttempt = false;
+				this.closeModal({ saved: true });
+			})
+			.catch((err) => {
+				if (err != 'User abort action') this.env.showMessage('Cannot submit, please try again', 'danger');
+			});
+	}
+
+	approve() {
+		const targets = this.approvalTargets('approve');
+		if (!this.showApproveBooking || !targets.length || this.busy || this.submitAttempt) return;
+		this.env
+			.actionConfirm('approve', targets.length, this.confirmLabel('approve'), this.pageConfig.pageTitle, () =>
+				this.pageProvider.approve(targets, (this.pageProvider as any).apiPath)
+			)
+			.then(() => {
+				this.env.showMessage('Approved successfully!', 'success');
+				this.submitAttempt = false;
+				this.closeModal({ saved: true });
+			})
+			.catch((err) => {
+				if (err != 'User abort action') this.env.showMessage('Cannot approve, please try again', 'danger');
+			});
+	}
+
+	disapprove() {
+		const targets = this.approvalTargets('disapprove');
+		if (!this.showDisapproveBooking || !targets.length || this.busy || this.submitAttempt) return;
+		this.env
+			.actionConfirm('disapprove', targets.length, this.confirmLabel('disapprove'), this.pageConfig.pageTitle, () =>
+				this.pageProvider.disapprove(targets, (this.pageProvider as any).apiPath)
+			)
+			.then(() => {
+				this.env.showMessage('Disapprove successfully!', 'success');
+				this.submitAttempt = false;
+				this.closeModal({ saved: true });
+			})
+			.catch((err) => {
+				if (err != 'User abort action') this.env.showMessage('Cannot disapprove, please try again', 'danger');
+			});
+	}
+
+	cancel() {
+		if (!this.showCancelBooking || this.busy) return;
+		return this.runCancelOnIds(this.approvalTargets('cancel').map((t) => t.Id), 'cancel');
 	}
 
 	get canSave(): boolean {
 		return hallBookModalCanSave({
 			busy: this.busy,
-			readOnly: this.isReadOnlyForm,
+			readOnly: false,
 			oppLocked: this.oppLocked,
 			isEdit: this.isEdit,
 			formDirty: !!this.formGroup?.dirty,
 		});
 	}
 
-	/** Entire form read-only when every loaded row is canceled and no editable slots. */
+	/**
+	 * Never lock the whole popup — one group can mix Confirmed + new Hold rows.
+	 * Kept false so Add schedule / Save stay available; per-slot lock via applyFormEditability.
+	 */
 	get isReadOnlyForm(): boolean {
 		return false;
 	}
 
+	/** One schedule row view-only when its own Status is not Hold/Unapproved. */
+	isSlotReadOnly(g: FormGroup): boolean {
+		const st = canonicalizeHallBookingStatus(g?.get('Status')?.value || g?.getRawValue()?.Status);
+		return !isHallBookingScheduleEditable(st);
+	}
+
 	async ngOnInit() {
 		this.pageConfig.canEdit = true;
-		this.pageConfig.canSubmit = this.pageConfigCanSubmit || this.pageConfig.canSubmit;
-		this.pageConfig.canApprove = this.pageConfigCanApprove || this.pageConfig.canApprove;
-		await this.loadHalls();
-		const b = this.booking || {};
-		const h = this.hall || {};
-		if (b.IDOpportunity) {
-			this._OppDataSource.selected = [{ Id: b.IDOpportunity, Name: b.OpportunityName, Code: b.OpportunityCode }];
-			this.oppLocked = true;
-		}
-		this._OppDataSource.initSearch();
-		this._ContactDataSource.initSearch();
-
-		const hallId = b.IDHall || h.IDHall || h.Id || null;
-		this.ensureHallOption(hallId, b.HallName || h.Name);
-
-		try {
-			this.statusList = (await this.env.getStatus(HALL_BOOKING_STATUS_PARENT)) || [];
-		} catch {
-			this.statusList = [];
-		}
-		this.statusOptions = HALL_BOOKING_EDITABLE_STATUSES.map((Code) => ({ Code, Name: Code }));
-		const seedStatus = bookModalStatusValue(b.Status);
-		if (seedStatus && !(HALL_BOOKING_EDITABLE_STATUSES as readonly string[]).includes(seedStatus)) {
-			this.statusOptions = [...this.statusOptions, { Code: seedStatus, Name: seedStatus }];
-		}
-
-		this.formGroup.patchValue({
-			IDOpportunity: b.IDOpportunity || null,
-		});
-
-		this.daySlots.clear();
-		const oppId = Number(b.IDOpportunity || 0);
-		if (oppId > 0) {
-			await this.loadSlotsForOpportunity(oppId, b, hallId, seedStatus);
-		} else {
-			this.seedEmptySlot(b, hallId, seedStatus, 0);
-			this.expandedSlotIndexes = [0];
-		}
-
-		this.formGroup.enable({ emitEvent: false });
-		this.markBookFormPristine();
+		this.pageConfig.canSubmit = !!(this.pageConfigCanSubmit || this.pageConfig.canSubmit);
+		this.pageConfig.canApprove = !!(this.pageConfigCanApprove || this.pageConfig.canApprove);
+		this.pageConfig.canDelete = !!(this.pageConfigCanDelete || this.pageConfig.canDelete);
+		// Modal does not use PageBase.loadAnItem — keep spinner off (default PageBase is true).
 		this.pageConfig.showSpinner = false;
-		this.cdr.detectChanges();
+		try {
+			await this.loadHalls();
+			const b = this.booking || {};
+			const h = this.hall || {};
+			const oppIdSeed = Number(b.IDOpportunity || 0);
+			if (oppIdSeed > 0) {
+				let oppName = b.OpportunityName;
+				let oppCode = b.OpportunityCode;
+				if (!oppName) {
+					try {
+						const opp: any = await this.opportunityProvider.getAnItem(oppIdSeed);
+						oppName = opp?.Name || String(oppIdSeed);
+						oppCode = opp?.Code || oppCode;
+					} catch {
+						oppName = String(oppIdSeed);
+					}
+				}
+				this._OppDataSource.selected = [{ Id: oppIdSeed, Name: oppName, Code: oppCode }];
+				this.oppLocked = true;
+				b.OpportunityName = oppName;
+				b.OpportunityCode = oppCode;
+			}
+			this._OppDataSource.initSearch();
+			this._ContactDataSource.initSearch();
+
+			const hallId = b.IDHall || h.IDHall || h.Id || null;
+			this.ensureHallOption(hallId, b.HallName || h.Name);
+
+			try {
+				this.statusList = (await this.env.getStatus(HALL_BOOKING_STATUS_PARENT)) || [];
+			} catch {
+				this.statusList = [];
+			}
+			this.statusOptions = HALL_BOOKING_EDITABLE_STATUSES.map((Code) => ({ Code, Name: Code }));
+			const seedStatus = bookModalStatusValue(b.Status);
+			if (seedStatus && !(HALL_BOOKING_EDITABLE_STATUSES as readonly string[]).includes(seedStatus)) {
+				this.statusOptions = [...this.statusOptions, { Code: seedStatus, Name: seedStatus }];
+			}
+
+			this.formGroup.patchValue({
+				IDOpportunity: b.IDOpportunity || null,
+			});
+
+			this.daySlots.clear();
+			const oppId = Number(b.IDOpportunity || 0);
+			if (oppId > 0) {
+				await this.loadSlotsForOpportunity(oppId, b, hallId, seedStatus, { appendNewSlot: this.appendNewSlot });
+			} else {
+				this.seedEmptySlot(b, hallId, seedStatus, 0);
+				this.expandedSlotIndexes = [0];
+			}
+
+			this.applyFormEditability();
+			this.finishSlotLoadPristineState();
+			this.syncApprovalCommands();
+		} finally {
+			this.pageConfig.showSpinner = false;
+			this.cdr.detectChanges();
+		}
 		// Survive late control init that would otherwise flip dirty and unlock Save.
-		queueMicrotask(() => this.markBookFormPristine());
+		queueMicrotask(() => {
+			this.applyFormEditability();
+			this.finishSlotLoadPristineState();
+			this.syncApprovalCommands();
+		});
+	}
+
+	/**
+	 * Per-slot lock: Status always disabled; locked statuses disable the rest of that row.
+	 * Popup root (Deal / Add schedule) stays enabled.
+	 */
+	private applyFormEditability() {
+		this.formGroup.enable({ emitEvent: false });
+		this.daySlotGroups.forEach((g) => {
+			g.get('Status')?.disable({ emitEvent: false });
+			const locked = this.isSlotReadOnly(g);
+			Object.keys(g.controls || {}).forEach((key) => {
+				if (key === 'Status' || key === 'HallBookingIds') return;
+				const c = g.get(key);
+				if (!c) return;
+				if (locked) c.disable({ emitEvent: false });
+				else c.enable({ emitEvent: false });
+			});
+		});
+	}
+
+	/** Existing rows stay pristine; appended create-slot must stay dirty so Save unlocks. */
+	private finishSlotLoadPristineState() {
+		this.markBookFormPristine();
+		if (!this.appendNewSlot || !this.daySlots.length) return;
+		const last = this.daySlotGroups[this.daySlotGroups.length - 1];
+		last?.markAsDirty();
+		this.daySlots.markAsDirty();
+		this.formGroup.markAsDirty();
 	}
 
 	private markBookFormPristine() {
@@ -322,7 +515,14 @@ export class HallBookModalPage extends PageBase {
 		};
 	}
 
-	private async loadSlotsForOpportunity(oppId: number, preferredBooking: any, hallId: any, seedStatus: string) {
+	private async loadSlotsForOpportunity(
+		oppId: number,
+		preferredBooking: any,
+		hallId: any,
+		seedStatus: string,
+		opts?: { appendNewSlot?: boolean }
+	) {
+		const appendNew = !!opts?.appendNewSlot;
 		const rows = await this.loadOppBookings(oppId);
 		const slots = groupOppBookingsIntoEventSlots(rows);
 		this.loadedBookingIds = [];
@@ -340,13 +540,21 @@ export class HallBookModalPage extends PageBase {
 		this.daySlots.clear();
 		if (slots.length) {
 			slots.forEach((s) => this.pushEventSlot(s));
-		} else {
+		} else if (!appendNew) {
 			this.seedEmptySlot(preferredBooking, hallId, seedStatus, oppId);
 		}
-		this.expandedSlotIndexes = this.daySlots.length === 1 ? [0] : this.isEdit ? [] : [0];
+		if (appendNew) {
+			this.pushNewSlotFromContext(hallId, seedStatus || 'Hold');
+		}
+		this.expandedSlotIndexes = hallBookModalExpandedIndexes({
+			slotCount: this.daySlots.length,
+			appendNewSlot: appendNew,
+			isEdit: this.isEdit,
+		});
+		this.syncApprovalCommands();
 	}
 
-	private seedEmptySlot(b: any, hallId: any, seedStatus: string, oppId: number) {
+	private resolveNewSlotRange(b?: any): { fromLocal: string; toLocal: string } {
 		let fromLocal = toDateTimeLocalValue(b?.DateTimeFrom) || this.defaultFrom;
 		let toLocal = toDateTimeLocalValue(b?.DateTimeTo) || this.defaultTo;
 		if (!fromLocal) {
@@ -359,6 +567,29 @@ export class HallBookModalPage extends PageBase {
 			end.setHours(end.getHours() + 4);
 			toLocal = toDateTimeLocalValue(end);
 		}
+		return { fromLocal, toLocal };
+	}
+
+	/** Append one Hold schedule from calendar/ledger click (does not clear existing rows). */
+	private pushNewSlotFromContext(hallId: any, seedStatus: string) {
+		const { fromLocal, toLocal } = this.resolveNewSlotRange();
+		const hid = Number(hallId || this.hall?.IDHall || this.hall?.Id || 0);
+		this.ensureHallOption(hid || null, this.hall?.Name);
+		this.pushEventSlot({
+			dateTimeFrom: fromLocal,
+			dateTimeTo: toLocal,
+			hallIds: Number.isFinite(hid) && hid > 0 ? [hid] : [],
+			tables: null,
+			guests: null,
+			remark: '',
+			status: seedStatus || 'Hold',
+			holdExpiredAt: toDateTimeLocalValue(defaultHoldUntil()),
+			hallBookingIds: {},
+		});
+	}
+
+	private seedEmptySlot(b: any, hallId: any, seedStatus: string, oppId: number) {
+		const { fromLocal, toLocal } = this.resolveNewSlotRange(b);
 		this.daySlots.clear();
 		this.pushEventSlot({
 			dateTimeFrom: fromLocal,
@@ -386,7 +617,7 @@ export class HallBookModalPage extends PageBase {
 		this.cdr.detectChanges();
 	}
 
-	async onExistingOpportunityPicked() {
+	async onExistingDealPicked() {
 		const oppId = Number(this.formGroup.getRawValue()?.IDOpportunity || 0);
 		if (!Number.isFinite(oppId) || oppId <= 0) return;
 		const selected = this._OppDataSource?.selected?.[0];
@@ -397,6 +628,7 @@ export class HallBookModalPage extends PageBase {
 		});
 		const hallId = this.hall?.IDHall || this.hall?.Id || this.booking?.IDHall || null;
 		await this.loadSlotsForOpportunity(oppId, this.booking || {}, hallId, bookModalStatusValue(this.booking?.Status) || 'Hold');
+		this.syncApprovalCommands();
 		this.cdr.detectChanges();
 	}
 
@@ -425,6 +657,7 @@ export class HallBookModalPage extends PageBase {
 			this.lockOpportunity({ Id: oppId, Name: saved?.Name || name, Code: saved?.Code });
 			const hallId = this.hall?.IDHall || this.hall?.Id || null;
 			await this.loadSlotsForOpportunity(oppId, {}, hallId, 'Hold');
+			this.syncApprovalCommands();
 			this.env.showMessage('Saving completed!', 'success');
 		} catch {
 			this.env.showMessage('Cannot save', 'danger');
@@ -450,21 +683,23 @@ export class HallBookModalPage extends PageBase {
 		this.cdr.detectChanges();
 	}
 
+	/** Disabled controls (locked Submitted/Confirmed) are omitted from `.value` — always use raw. */
+	private slotRaw(g: FormGroup): any {
+		return g?.getRawValue?.() || g?.value || {};
+	}
+
 	scheduleItemTitle(g: FormGroup): string {
-		const ids = (g?.value?.IDHalls || []).map(Number).filter((id) => Number.isFinite(id) && id > 0);
-		const names = ids.map((id) => {
-			const row = (this.hallList || []).find((h) => Number(h?.Id) === id);
-			return String(row?.Name || '').trim();
-		});
-		return hallScheduleItemTitle(names);
+		return hallScheduleItemTitle(this.slotHallNames(g));
 	}
 
 	scheduleItemWhen(g: FormGroup): string {
-		return hallScheduleItemWhenLabel(g?.value?.DateTimeFrom, g?.value?.DateTimeTo);
+		const raw = this.slotRaw(g);
+		return hallScheduleItemWhenLabel(raw?.DateTimeFrom, raw?.DateTimeTo);
 	}
 
 	scheduleItemStatus(g: FormGroup): string {
-		return canonicalizeHallBookingStatus(g?.value?.Status || 'Hold');
+		const raw = this.slotRaw(g);
+		return canonicalizeHallBookingStatus(g?.get('Status')?.value || raw?.Status || 'Hold');
 	}
 
 	scheduleItemStatusColor(g: FormGroup): string {
@@ -472,7 +707,7 @@ export class HallBookModalPage extends PageBase {
 	}
 
 	scheduleItemGuests(g: FormGroup): number | null {
-		const n = Number(g?.value?.Guests);
+		const n = Number(this.slotRaw(g)?.Guests);
 		return Number.isFinite(n) && n > 0 ? n : null;
 	}
 
@@ -517,7 +752,8 @@ export class HallBookModalPage extends PageBase {
 			Tables: [slot.tables ?? null],
 			Guests: [slot.guests ?? null],
 			Remark: [slot.remark || ''],
-			Status: [status, Validators.required],
+			// Status view-only — change only via Submit / Approve / Disapprove / Cancel APIs.
+			Status: [{ value: status, disabled: true }, Validators.required],
 			HoldExpiredAt: [
 				slot.holdExpiredAt || (status === 'Hold' ? toDateTimeLocalValue(defaultHoldUntil()) : ''),
 				status === 'Hold' ? [Validators.required] : [],
@@ -531,13 +767,14 @@ export class HallBookModalPage extends PageBase {
 	}
 
 	addDaySlot(_dateKey = '', hallIds: number[] = []) {
-		if (this.isReadOnlyForm) return;
+		if (this.busy) return;
 		const prev = this.daySlotGroups[this.daySlotGroups.length - 1];
 		let nextFrom = '';
 		let nextTo = '';
-		if (prev?.value?.DateTimeFrom) {
-			const pf = parseDateTimeLocal(prev.value.DateTimeFrom);
-			const pt = parseDateTimeLocal(prev.value.DateTimeTo);
+		const prevRaw = prev?.getRawValue?.() || prev?.value || {};
+		if (prevRaw?.DateTimeFrom) {
+			const pf = parseDateTimeLocal(prevRaw.DateTimeFrom);
+			const pt = parseDateTimeLocal(prevRaw.DateTimeTo);
 			if (pf) {
 				const nf = new Date(pf.getTime());
 				nf.setDate(nf.getDate() + 1);
@@ -561,15 +798,15 @@ export class HallBookModalPage extends PageBase {
 			end.setHours(15, 0, 0, 0);
 			nextTo = toDateTimeLocalValue(end);
 		}
-		const prevHalls = (hallIds?.length ? hallIds : prev?.value?.IDHalls || [])
+		const prevHalls = (hallIds?.length ? hallIds : prevRaw?.IDHalls || [])
 			.map(Number)
 			.filter((id) => Number.isFinite(id) && id > 0);
 		this.pushEventSlot({
 			dateTimeFrom: nextFrom,
 			dateTimeTo: nextTo,
 			hallIds: prevHalls,
-			tables: prev?.value?.Tables ?? null,
-			guests: prev?.value?.Guests ?? null,
+			tables: prevRaw?.Tables ?? null,
+			guests: prevRaw?.Guests ?? null,
 			remark: '',
 			status: 'Hold',
 			holdExpiredAt: toDateTimeLocalValue(defaultHoldUntil()),
@@ -577,18 +814,74 @@ export class HallBookModalPage extends PageBase {
 		});
 		const newIndex = this.daySlots.length - 1;
 		this.expandedSlotIndexes = [newIndex];
+		this.applyFormEditability();
 		this.daySlots.markAsDirty();
 		this.formGroup.markAsDirty();
 		this.cdr.detectChanges();
 	}
 
-	removeDaySlot(index: number) {
-		if (this.isReadOnlyForm || this.daySlots.length <= 1) return;
-		this.daySlots.removeAt(index);
-		this.expandedSlotIndexes = shiftExpandedSlotIndexesAfterRemove(this.expandedSlotIndexes, index);
-		if (this.daySlots.length === 1 && !this.expandedSlotIndexes.length) this.expandedSlotIndexes = [0];
+	scheduleSavedBookingIds(g: FormGroup): number[] {
+		return hallBookingIdsFromSlotMap(g?.get('HallBookingIds')?.value || g?.value?.HallBookingIds);
+	}
+
+	canRemoveDaySlot(g: FormGroup): boolean {
+		const st = canonicalizeHallBookingStatus(g?.get('Status')?.value || g?.getRawValue()?.Status || this.primaryBookingStatus);
+		return canRemoveHallBookSchedule({
+			readOnly: this.isSlotReadOnly(g),
+			slotCount: this.daySlots.length,
+			savedBookingIds: this.scheduleSavedBookingIds(g),
+			status: st,
+		});
+	}
+
+	/** Remove one schedule row; saved hall bookings are canceled immediately via Cancel API. */
+	async removeDaySlot(index: number) {
+		if (this.busy) return;
+		const g = this.daySlotGroups[index];
+		if (!g || !this.canRemoveDaySlot(g)) return;
+		const ids = this.scheduleSavedBookingIds(g);
+
+		if (ids.length) {
+			try {
+				await this.env.showPrompt('Do you want to cancel this booking?', null, 'Remove schedule');
+			} catch {
+				return;
+			}
+			this.busy = true;
+			try {
+				for (const id of ids) {
+					const res: any = await this.postCancel(id);
+					if (res && res.Success === false) {
+						this.env.showMessage(res.Message || 'Cannot save', 'danger');
+						return;
+					}
+				}
+				const drop = new Set(ids);
+				this.loadedBookingIds = (this.loadedBookingIds || []).filter((id) => !drop.has(id));
+				this.bookingsMutated = true;
+				this.env.showMessage('Canceled successfully!', 'success');
+			} catch (err: any) {
+				const bodyErr = err?.error;
+				this.env.showMessage(bodyErr?.Message || bodyErr?.message || err?.message || 'Cannot save', 'danger');
+				return;
+			} finally {
+				this.busy = false;
+			}
+		}
+
+		if (this.daySlots.length <= 1) {
+			const hallId = this.hall?.IDHall || this.hall?.Id || null;
+			this.daySlots.clear();
+			this.pushNewSlotFromContext(hallId, 'Hold');
+			this.expandedSlotIndexes = [0];
+		} else {
+			this.daySlots.removeAt(index);
+			this.expandedSlotIndexes = shiftExpandedSlotIndexesAfterRemove(this.expandedSlotIndexes, index);
+			if (this.daySlots.length === 1 && !this.expandedSlotIndexes.length) this.expandedSlotIndexes = [0];
+		}
 		this.daySlots.markAsDirty();
 		this.formGroup.markAsDirty();
+		this.syncApprovalCommands();
 		this.cdr.detectChanges();
 	}
 
@@ -604,6 +897,8 @@ export class HallBookModalPage extends PageBase {
 			hold?.clearValidators();
 		}
 		hold?.updateValueAndValidity({ emitEvent: false });
+		this.syncApprovalCommands();
+		this.cdr.detectChanges();
 	}
 
 	onEventFromFocus(index: number) {
@@ -627,11 +922,11 @@ export class HallBookModalPage extends PageBase {
 		if (fromCtrl.value) this.prevFromByIndex[index] = String(fromCtrl.value);
 	}
 
-	async openOpportunity() {
+	async openDeal() {
 		const id = Number(this.formGroup.getRawValue()?.IDOpportunity || this.formGroup.value?.IDOpportunity);
 		if (!Number.isFinite(id) || id <= 0) return;
 		await this.closeModal();
-		this.navCtrl.navigateForward('/opportunity/' + id);
+		this.navCtrl.navigateForward('/deal/' + id);
 	}
 
 	/** Keep current booking hall visible even if not in the filtered options list. */
@@ -675,7 +970,8 @@ export class HallBookModalPage extends PageBase {
 	}
 
 	async closeModal(data?: any) {
-		await this.modalController.dismiss(data);
+		const payload = data != null ? data : this.bookingsMutated ? { saved: true } : undefined;
+		await this.modalController.dismiss(payload);
 	}
 
 	private async postBook(body: any): Promise<any> {
@@ -711,10 +1007,10 @@ export class HallBookModalPage extends PageBase {
 		});
 	}
 
-	/** Dirty control names on one schedule FormGroup (Book DirtyFields). */
+	/** Dirty control names on one schedule FormGroup (Book DirtyFields). Status never patched via Book. */
 	private slotDirtyKeys(g: FormGroup): string[] {
 		const keys: string[] = [];
-		(['DateTimeFrom', 'DateTimeTo', 'Status', 'HoldExpiredAt', 'Tables', 'Guests', 'Remark', 'IDHalls'] as const).forEach((k) => {
+		(['DateTimeFrom', 'DateTimeTo', 'HoldExpiredAt', 'Tables', 'Guests', 'Remark', 'IDHalls'] as const).forEach((k) => {
 			if (g.get(k)?.dirty) keys.push(k);
 		});
 		return keys;
@@ -748,7 +1044,7 @@ export class HallBookModalPage extends PageBase {
 			if (!hasExisting && (s.hallIds || []).length) {
 				slotDirtyFlags[i] = true;
 				if (!slotDirtyKeys[i]?.length) {
-					slotDirtyKeys[i] = ['DateTimeFrom', 'DateTimeTo', 'Status', 'HoldExpiredAt', 'Tables', 'Guests', 'Remark', 'IDHalls'];
+					slotDirtyKeys[i] = ['DateTimeFrom', 'DateTimeTo', 'HoldExpiredAt', 'Tables', 'Guests', 'Remark', 'IDHalls'];
 				}
 			}
 		});
@@ -774,6 +1070,7 @@ export class HallBookModalPage extends PageBase {
 				this.env.showMessage(this.bookFailureMessage(res), 'danger');
 				return;
 			}
+			this.bookingsMutated = true;
 			this.env.showMessage('Saving completed!', 'success');
 			this.closeModal({ saved: true, results: [res] });
 		} catch (err: any) {
@@ -807,22 +1104,33 @@ export class HallBookModalPage extends PageBase {
 	}
 
 	async cancelBooking() {
-		if (this.busy || !this.canCancel) return;
+		return this.runCancelOnIds(this.approvalTargets('cancel').map((t) => t.Id), 'cancel');
+	}
+
+	/** Cancel only the ids that match the action (not every row in the group). */
+	private async runCancelOnIds(ids: number[], _mode: 'cancel' | 'delete' = 'cancel') {
+		const list = [...new Set((ids || []).map(Number).filter((id) => Number.isFinite(id) && id > 0))];
+		if (this.busy || !list.length) return;
+		const prompt =
+			list.length === 1
+				? 'Do you want to cancel this booking?'
+				: 'Do you want to cancel the selected hall bookings?';
 		try {
-			await this.env.showPrompt('Do you want to cancel all hall bookings for this opportunity?', null, 'Cancel booking');
+			await this.env.showPrompt(prompt, null, 'Cancel booking');
 		} catch {
 			return;
 		}
 		this.busy = true;
 		try {
-			for (const id of this.loadedBookingIds) {
+			for (const id of list) {
 				const res: any = await this.postCancel(id);
 				if (res && res.Success === false) {
 					this.env.showMessage(res.Message || 'Cannot save', 'danger');
 					return;
 				}
 			}
-			this.env.showMessage('Saving completed!', 'success');
+			this.bookingsMutated = true;
+			this.env.showMessage('Canceled successfully!', 'success');
 			this.closeModal({ saved: true, cancelled: true });
 		} catch (err: any) {
 			const bodyErr = err?.error;

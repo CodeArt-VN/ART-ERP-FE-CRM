@@ -7,7 +7,7 @@ import { FullCalendarModule } from '@fullcalendar/angular';
 import { ShareModule } from 'src/app/share.module';
 import { HallBookingPage } from './hall-booking.page';
 import { HallBookModalModule } from './hall-book-modal.module';
-import { HallBookingListModalPage } from './hall-booking-list-modal.page';
+import { HallBookingListModalModule } from './hall-booking-list-modal.module';
 import { HallBookingFilterModalPage } from './hall-booking-filter-modal.page';
 
 @NgModule({
@@ -19,8 +19,9 @@ import { HallBookingFilterModalPage } from './hall-booking-filter-modal.page';
 		ShareModule,
 		FullCalendarModule,
 		HallBookModalModule,
+		HallBookingListModalModule,
 		RouterModule.forChild([{ path: '', component: HallBookingPage }]),
 	],
-	declarations: [HallBookingPage, HallBookingListModalPage, HallBookingFilterModalPage],
+	declarations: [HallBookingPage, HallBookingFilterModalPage],
 })
 export class HallBookingPageModule {}

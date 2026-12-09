@@ -68,7 +68,8 @@ import {
 	iconButtonSlot,
 	nextInfoLevel,
 } from './pipeline-view.util';
-import { hallBookingCalendarUrl, hallBookingDisplayName, isActiveHallBooking, sortOppHallBookings } from './opportunity-hall-booking.util';
+import { bookingStatusColor, hallBookingCalendarUrl, hallBookingDisplayName, isActiveHallBooking, sortOppHallBookings } from './deal-hall-booking.util';
+import { HALL_BOOKING_STATUS_PARENT } from '../hall-booking/hall-booking.util';
 import {
 	canCreateContractFromQuotations,
 	pickDefaultQuotationForContract,
@@ -80,12 +81,10 @@ import {
 	hallBookingNeedsAttention,
 	paymentDueClauses,
 	pickDefaultContractForSaleOrder,
-} from './opportunity-flow.util';
-import { resolveOppContactDisplay } from './opportunity-contact.util';
+} from './deal-flow.util';
+import { resolveOppContactDisplay } from './deal-contact.util';
 import { ContractClauseService } from 'src/app/services/crm/contract-clause.service';
-import { opportunityStatus } from '../opportunity/opportunity-list.util';
-import { centerOptions } from '../hall-detail/hall.util';
-import { HallBookModalPage } from '../hall-booking/hall-book-modal.page';
+import { dealStatus } from '../deal/deal-list.util';
 import { StageTransitionModalPage } from './modals/stage-transition-modal.page';
 import { ChangePipelineModalPage } from './modals/change-pipeline-modal.page';
 import { CrmQuotationModalPage } from './modals/crm-quotation-modal.page';
@@ -97,12 +96,12 @@ import { canShowAllocatePayment } from './modals/allocate-payment-clauses.util';
 import { APIList } from 'src/app/services/static/global-variable';
 
 @Component({
-	selector: 'app-opportunity-detail',
-	templateUrl: './opportunity-detail.page.html',
-	styleUrls: ['./opportunity-detail.page.scss'],
+	selector: 'app-deal-detail',
+	templateUrl: './deal-detail.page.html',
+	styleUrls: ['./deal-detail.page.scss'],
 	standalone: false,
 })
-export class OpportunityDetailPage extends PageBase {
+export class DealDetailPage extends PageBase {
 	serviceTypeList: any[] = [];
 	lostReasonList: any[] = [];
 	pipelineList: any[] = [];
@@ -134,6 +133,8 @@ export class OpportunityDetailPage extends PageBase {
 	payments: any[] = [];
 	invoices: any[] = [];
 	hallBookings: any[] = [];
+	/** SYS_Status children for HallBookingStatus — badge colors on hall cards. */
+	hallBookingStatusList: any[] = [];
 	/** Payment-term clauses with Due/PartiallyPaid for signed contracts (read-only hub strip). */
 	contractPaymentDues: { contractId: number; contractLabel: string; clauses: any[] }[] = [];
 
@@ -145,6 +146,7 @@ export class OpportunityDetailPage extends PageBase {
 	hallBookingDisplayName = hallBookingDisplayName;
 	isActiveHallBooking = isActiveHallBooking;
 	hallBookingNeedsAttention = hallBookingNeedsAttention;
+	hallBookingStatusColor = (status: string) => bookingStatusColor(status, this.hallBookingStatusList);
 	canShowFinalizeBanquet = canShowFinalizeBanquet;
 	canShowAcceptBanquet = canShowAcceptBanquet;
 	canShowCloseBanquet = canShowCloseBanquet;
@@ -636,7 +638,7 @@ export class OpportunityDetailPage extends PageBase {
 
 	/** Same status label/color as the list page status chip. */
 	get statusView() {
-		return opportunityStatus(this.item || {});
+		return dealStatus(this.item || {});
 	}
 
 	/** Full-width tab underline follows the active (previewed) stage; defaults to current. */
@@ -915,6 +917,9 @@ export class OpportunityDetailPage extends PageBase {
 			this.hallBookings = [];
 			return;
 		}
+		if (!this.hallBookingStatusList.length) {
+			this.hallBookingStatusList = (await this.env.getStatus(HALL_BOOKING_STATUS_PARENT)) || [];
+		}
 		try {
 			const api = APIList.CRM_HallBooking.getByOpportunity;
 			const rows: any = await this.hallBookingProvider.commonService.connect(api.method, api.url(), { IDOpportunity: this.item.Id }).toPromise();
@@ -953,31 +958,6 @@ export class OpportunityDetailPage extends PageBase {
 				opportunityId: row?.IDOpportunity || this.item?.Id,
 			})
 		);
-	}
-
-	async openHallBookModal(booking?: any) {
-		if (!this.item?.Id) return;
-		const centers = centerOptions(this.env.branchList);
-		const modal = await this.modalController.create({
-			component: HallBookModalPage,
-			cssClass: 'form-1column',
-			componentProps: {
-				booking: booking
-					? { ...booking, OpportunityName: this.item.Name, OpportunityCode: this.item.Code }
-					: { IDOpportunity: this.item.Id, OpportunityName: this.item.Name, OpportunityCode: this.item.Code },
-				centers,
-				defaultBranch: booking?.IDBranch || this.item.IDBranch || this.env.selectedBranch,
-				pageConfigCanSubmit: !!this.pageConfig?.canSubmit,
-				pageConfigCanApprove: !!this.pageConfig?.canApprove,
-			},
-			breakpoints: [0, 0.5, 0.75, 1],
-			initialBreakpoint: 0.75,
-			handleBehavior: 'cycle',
-			expandToScroll: false,
-		});
-		await modal.present();
-		const { data } = await modal.onWillDismiss();
-		if (data?.saved) await this.loadHallBookings();
 	}
 
 	/** Reload the opportunity row (stage, probability, closed flags) and its plan after an action. */
@@ -1460,7 +1440,7 @@ export class OpportunityDetailPage extends PageBase {
 	openNewSaleOrder() {
 		if (!this.item?.Id) return;
 		if (!canCreateSaleOrderFromContracts(this.contracts)) {
-			this.env.showMessage('Cannot create a sale order from this opportunity.', 'warning');
+			this.env.showMessage('Cannot create a sale order from this deal.', 'warning');
 			return;
 		}
 		const qp: Record<string, string | number> = { IDOpportunity: this.item.Id };

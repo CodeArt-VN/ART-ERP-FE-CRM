@@ -62,6 +62,7 @@ import {
 import {
 	bookableHallSelectOptions,
 	bookingStatusColor,
+	countPendingApprovalBookings,
 	HALL_BOOKING_STATUS_PARENT,
 	hallBookingViewFromQuery,
 	parseDateTimeLocal,
@@ -69,6 +70,8 @@ import {
 	parseHallBookingDeepLinkFocus,
 	pickVisibleFocusElement,
 	scrollDeltaToCenter,
+	hallBookingCreateSeedFromOpportunity,
+	shouldAppendNewHallBookingSlot,
 	toDateTimeLocalValue,
 } from './hall-booking.util';
 import { createLunarDateElement } from './hall-booking-lunar.util';
@@ -1129,18 +1132,29 @@ export class HallBookingPage extends PageBase {
 		await this.openBook({ IDHall: booking.IDHall, Id: booking.IDHall, Name: booking.HallName }, booking);
 	}
 
+	/** Toolbar list badge: Submitted only, and only for approvers. */
+	get pendingApprovalBadgeCount(): number {
+		return countPendingApprovalBookings(this.bookingRows, !!this.pageConfig?.canApprove);
+	}
+
 	async openBookingList() {
 		const modal = await this.modalController.create({
 			component: HallBookingListModalPage,
-			cssClass: 'form-1column',
-			breakpoints: [0, 0.5, 0.75, 1],
+			cssClass: 'form-2columns',
+			breakpoints: [0, 0.25, 0.5, 0.75, 1],
 			initialBreakpoint: 0.75,
 			handleBehavior: 'cycle',
 			expandToScroll: false,
-			componentProps: { bookings: this.bookingRows },
+			componentProps: {
+				bookings: this.bookingRows,
+				statusList: this.statusList,
+				pageConfigCanSubmit: !!this.pageConfig?.canSubmit,
+				pageConfigCanApprove: !!this.pageConfig?.canApprove,
+			},
 		});
 		await modal.present();
 		const { data } = await modal.onWillDismiss();
+		if (data?.saved) this.reloadEventsForVisibleRange();
 		if (data?.booking) {
 			const b = data.booking;
 			await this.openBook({ IDHall: b.IDHall, Id: b.IDHall, Name: b.HallName }, b);
@@ -1151,8 +1165,31 @@ export class HallBookingPage extends PageBase {
 		if (this.bookModalOpen) return;
 		this.bookModalOpen = true;
 		try {
-			const defaultFrom = from ? toDateTimeLocalValue(from) : booking?.DateTimeFrom ? toDateTimeLocalValue(booking.DateTimeFrom) : '';
-			const defaultTo = to ? toDateTimeLocalValue(to) : booking?.DateTimeTo ? toDateTimeLocalValue(booking.DateTimeTo) : '';
+			let bookingProp = booking;
+			const hallId = Number(hall?.IDHall || hall?.Id || 0);
+			const hasHall = Number.isFinite(hallId) && hallId > 0;
+			const hasTimeRange = !!(from || to);
+			const appendNewSlot = shouldAppendNewHallBookingSlot({
+				bookingId: booking?.Id,
+				opportunityId: this.focusOpportunityId,
+				hasHall,
+				hasTimeRange,
+			});
+			// Create from deal-detail deep-link: preselect + lock that deal.
+			if (!bookingProp && this.focusOpportunityId) {
+				const hit = (this.bookingRows || []).find((b) => Number(b?.IDOpportunity) === this.focusOpportunityId);
+				bookingProp = hallBookingCreateSeedFromOpportunity({
+					opportunityId: this.focusOpportunityId,
+					opportunityName: hit?.OpportunityName,
+					opportunityCode: hit?.OpportunityCode,
+				});
+			}
+			const defaultFrom = from
+				? toDateTimeLocalValue(from)
+				: bookingProp?.DateTimeFrom
+					? toDateTimeLocalValue(bookingProp.DateTimeFrom)
+					: '';
+			const defaultTo = to ? toDateTimeLocalValue(to) : bookingProp?.DateTimeTo ? toDateTimeLocalValue(bookingProp.DateTimeTo) : '';
 			const modal = await this.modalController.create({
 				component: HallBookModalPage,
 				cssClass: 'form-1column',
@@ -1162,12 +1199,16 @@ export class HallBookingPage extends PageBase {
 				expandToScroll: false,
 				componentProps: {
 					hall,
-					booking,
+					booking: bookingProp,
 					centers: this.branchMeta(),
 					defaultFrom,
 					defaultTo,
 					branchQuery: this.branchQuery,
 					hallOptions: bookableHallSelectOptions(this.hallRows, this.lineRows),
+					pageConfigCanSubmit: !!this.pageConfig?.canSubmit,
+					pageConfigCanApprove: !!this.pageConfig?.canApprove,
+					pageConfigCanDelete: !!this.pageConfig?.canDelete,
+					appendNewSlot,
 				},
 			});
 			await modal.present();

@@ -1,6 +1,6 @@
 /** Pure helpers for the opportunity list (status badge, ageing, overdue). */
 
-export interface OpportunityStatus {
+export interface DealStatus {
 	/** English translate key. */
 	label: string;
 	/** Ionic colour: primary default, success positive, danger lost, warning pending. */
@@ -10,7 +10,7 @@ export interface OpportunityStatus {
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Open / closed state of a deal with its translate key and colour. */
-export function opportunityStatus(i: { IsClosed?: boolean; ClosedType?: string }): OpportunityStatus {
+export function dealStatus(i: { IsClosed?: boolean; ClosedType?: string }): DealStatus {
 	if (!i?.IsClosed) return { label: 'Open', color: 'primary' };
 	switch (i.ClosedType) {
 		case 'Lost':
@@ -81,7 +81,7 @@ export function sortStages<T extends { Sort?: number }>(stages: T[]): T[] {
 }
 
 /** Fill list-row view fields from lookup maps (runs after the main list load, not inside showSpinner). */
-export function applyOpportunityRowViews(
+export function applyDealRowViews(
 	rows: any[],
 	maps: {
 		contactById: { [id: number]: any };

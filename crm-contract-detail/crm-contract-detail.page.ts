@@ -12,8 +12,8 @@ import {
 	LIST_ContractTemplateProvider,
 	SALE_QuotationProvider,
 } from 'src/app/services/static/services.service';
-import { clauseDepthMap } from '../opportunity-detail/opportunity-flow.util';
-import { CONTRACT_TRIGGER_TYPES, isPaymentPercentComplete, paymentPercentSum } from '../opportunity-detail/modals/contract-clause.util';
+import { clauseDepthMap } from '../deal-detail/deal-flow.util';
+import { CONTRACT_TRIGGER_TYPES, isPaymentPercentComplete, paymentPercentSum } from '../deal-detail/modals/contract-clause.util';
 import { contractStatusColor, isContractLocked } from '../crm-contract/crm-contract.util';
 import {
 	buildContractProgressSteps,

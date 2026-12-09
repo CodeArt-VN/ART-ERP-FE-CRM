@@ -1,0 +1,11 @@
+:host ::ng-deep app-data-table.hall-booking-list-table {
+	@media (max-width: 1164px) {
+		padding-inline: 0;
+		gap: 0;
+
+		datatable-body {
+			gap: 0;
+			padding-bottom: 0;
+		}
+	}
+}

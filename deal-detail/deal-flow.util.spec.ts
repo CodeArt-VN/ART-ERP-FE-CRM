@@ -14,9 +14,9 @@ import {
 	paymentDueClauses,
 	pickDefaultContractForSaleOrder,
 	pickSignedContract,
-} from './opportunity-flow.util';
+} from './deal-flow.util';
 
-describe('opportunity-flow.util', () => {
+describe('deal-flow.util', () => {
 	it('canCreateContractFromQuotations: allowed without quote approval', () => {
 		expect(canCreateContractFromQuotations([])).toBe(true);
 		expect(canCreateContractFromQuotations([{ Status: 'Draft' }])).toBe(true);
