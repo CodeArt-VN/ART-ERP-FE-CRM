@@ -41,4 +41,14 @@ export class CRM_HallBookingService extends CRM_HallBookingProvider {
 		if (!ids.length) return Promise.reject('It looks like there is nothings to cancel!');
 		return Promise.all(ids.map((Id) => this.cancelBooking({ Id })));
 	}
+
+	/**
+	 * Soft-delete via SoftDelete (CRM hub sync). GenCode DELETE does not notify bizCRM.
+	 */
+	delete(items: any) {
+		const list = Array.isArray(items) ? items : items ? [items] : [];
+		const Ids = list.map((i) => Number(i?.Id ?? i)).filter((id) => Number.isFinite(id) && id > 0);
+		if (!Ids.length) return Promise.reject('It looks like there is nothings to delete!');
+		return this.runAction('POST', 'SoftDelete', { Ids });
+	}
 }
