@@ -12,7 +12,9 @@
 <ion-content [fullscreen]="true" appScrollbarTheme class="ion-padding">
 	<p>
 		<strong>{{ paymentLabel }}</strong>
-		<span *ngIf="paymentAmount"> · {{ paymentAmount | number: '1.0-0' }}</span>
+		@if (paymentAmount) {
+		<span> · {{ paymentAmount | number: '1.0-0' }}</span>
+		}
 	</p>
 
 	<ion-item lines="full">
@@ -23,29 +25,30 @@
 			(ionChange)="onContractChange($event.detail.value)"
 			[disabled]="busy"
 		>
-			<ion-select-option *ngFor="let c of signedContracts" [value]="c.Id">{{ c.Name || c.Code || ('#' + c.Id) }}</ion-select-option>
+			@for (c of signedContracts; track c) {
+			<ion-select-option [value]="c.Id">{{ c.Name || c.Code || ('#' + c.Id) }}</ion-select-option>
+			}
 		</ion-select>
 	</ion-item>
 
-	<ion-spinner *ngIf="clauseLoading"></ion-spinner>
-	<ion-note *ngIf="!clauseLoading && selectedContractId && !clauseTerms.length">{{ 'No payment term on this contract yet' | translate }}</ion-note>
-
-	<ion-list *ngIf="clauseTerms.length">
-		<ion-item *ngFor="let cl of clauseTerms">
+	@if (clauseLoading) {
+	<ion-spinner></ion-spinner>
+	} @if (!clauseLoading && selectedContractId && !clauseTerms.length) {
+	<ion-note>{{ 'No payment term on this contract yet' | translate }}</ion-note>
+	} @if (clauseTerms.length) {
+	<ion-list>
+		@for (cl of clauseTerms; track cl) {
+		<ion-item>
 			<ion-label class="ion-text-wrap">
-				{{ cl.Name || cl.ClauseNo || ('#' + cl.Id) }}
-				<p *ngIf="cl.Percent != null">{{ cl.Percent }}% · {{ cl.PaymentStatus || '—' }}</p>
+				{{ cl.Name || cl.ClauseNo || ('#' + cl.Id) }} @if (cl.Percent != null) {
+				<p>{{ cl.Percent }}% · {{ cl.PaymentStatus || '—' }}</p>
+				}
 			</ion-label>
-			<ion-input
-				slot="end"
-				type="number"
-				inputmode="decimal"
-				placeholder="{{ 'Amount' | translate }}"
-				[(ngModel)]="amountByClauseId[cl.Id]"
-				[disabled]="busy"
-			></ion-input>
+			<ion-input slot="end" type="number" inputmode="decimal" placeholder="{{ 'Amount' | translate }}" [(ngModel)]="amountByClauseId[cl.Id]" [disabled]="busy"></ion-input>
 		</ion-item>
+		}
 	</ion-list>
+	}
 </ion-content>
 
 <ion-footer [translucent]="true" collapse="fade">

@@ -1,6 +1,6 @@
-import { Component, Input, OnInit } from '@angular/core';
+import { Component, Input, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormBuilder, FormGroup } from '@angular/forms';
-import { ModalController } from '@ionic/angular';
+import { ModalController } from '@ionic/angular/lazy';
 import { EnvService } from 'src/app/services/core/env.service';
 import { CRM_ContactService } from 'src/app/pages/CRM/.services/contact.service';
 
@@ -8,6 +8,7 @@ import { CRM_ContactService } from 'src/app/pages/CRM/.services/contact.service'
 	selector: 'app-merge-contact-modal',
 	templateUrl: './merge-contact-modal.component.html',
 	styleUrls: ['./merge-contact-modal.component.scss'],
+	changeDetection: ChangeDetectionStrategy.Eager,
 	standalone: false,
 })
 export class MergeContactModalComponent implements OnInit {
@@ -58,19 +59,7 @@ export class MergeContactModalComponent implements OnInit {
 		{ Value: 'true', Name: 'Individual' },
 		{ Value: 'false', Name: 'Organization' },
 	];
-	mergeScalarFieldKeys = [
-		'Code',
-		'Name',
-		'WorkPhone',
-		'OtherPhone',
-		'Email',
-		'CompanyName',
-		'IsPersonal',
-		'Title',
-		'Website',
-		'Fax',
-		'Remark',
-	];
+	mergeScalarFieldKeys = ['Code', 'Name', 'WorkPhone', 'OtherPhone', 'Email', 'CompanyName', 'IsPersonal', 'Title', 'Website', 'Fax', 'Remark'];
 
 	constructor(
 		public modalController: ModalController,
@@ -157,24 +146,14 @@ export class MergeContactModalComponent implements OnInit {
 		const rawMsg = String(err?.message || '');
 		// Server cũ không có route → thường 404/405; IIS/CORS đôi khi trả status 0 (Http failure response).
 		if (status === 404 || status === 405 || status === 0) {
-			this.env.showMessage(
-				'Merge contacts is not available on this server. Please update the system.',
-				'danger',
-				null,
-				0,
-				true
-			);
+			this.env.showMessage('Merge contacts is not available on this server. Please update the system.', 'danger', null, 0, true);
 			return;
 		}
 		if (status === 401 || status === 417) {
 			this.pageProvider.commonService.checkError(err);
 			return;
 		}
-		let message =
-			err?.error?.ExceptionMessage ||
-			err?.error?.Message ||
-			(typeof err?.error === 'string' ? err.error : null) ||
-			rawMsg;
+		let message = err?.error?.ExceptionMessage || err?.error?.Message || (typeof err?.error === 'string' ? err.error : null) || rawMsg;
 		if (typeof message === 'string' && (message.includes('<html') || message.includes('<!DOCTYPE'))) {
 			message = null;
 		}
@@ -188,10 +167,7 @@ export class MergeContactModalComponent implements OnInit {
 		this.filteredMergeContacts = !q
 			? contacts
 			: contacts.filter((c) => {
-					const haystack = [c.Id, c.Code, c.Name, c.WorkPhone, c.Email, c.CompanyName]
-						.filter(Boolean)
-						.join(' ')
-						.toLowerCase();
+					const haystack = [c.Id, c.Code, c.Name, c.WorkPhone, c.Email, c.CompanyName].filter(Boolean).join(' ').toLowerCase();
 					return haystack.includes(q);
 				});
 
@@ -199,9 +175,7 @@ export class MergeContactModalComponent implements OnInit {
 		this.syncFieldMapToOptionSourceIds();
 		this.openEditForEmptyOptionFields();
 		this.refreshFieldFormConfigs();
-		this.visibleMergeFields = this.mergeShowAllFields
-			? this.mergeFields
-			: this.mergeFields.filter((f) => f.HasConflict || (f.Options?.length ?? 0) > 0);
+		this.visibleMergeFields = this.mergeShowAllFields ? this.mergeFields : this.mergeFields.filter((f) => f.HasConflict || (f.Options?.length ?? 0) > 0);
 
 		// Distinct Address / MST — UI 1 dòng; merge chỉ keep 1 Id (ưu tiên Master).
 		const addrMap = new Map<string, any>();
@@ -374,25 +348,32 @@ export class MergeContactModalComponent implements OnInit {
 			totals.SaleOrders += Number(related.SaleOrders || related.saleOrders || 0);
 			totals.PurchaseOrders += Number(related.PurchaseOrders || related.purchaseOrders || 0);
 			totals.Invoices += Number(related.Invoices || related.invoices || 0);
-			totals.Payments +=
-				Number(related.IncomingPayments || related.incomingPayments || 0) +
-				Number(related.OutgoingPayments || related.outgoingPayments || 0);
+			totals.Payments += Number(related.IncomingPayments || related.incomingPayments || 0) + Number(related.OutgoingPayments || related.outgoingPayments || 0);
 			totals.MemberCards += Number(related.MemberCards || related.memberCards || 0);
 		}
-		totals.Documents =
-			totals.SaleOrders + totals.PurchaseOrders + totals.Invoices + totals.Payments + totals.MemberCards;
+		totals.Documents = totals.SaleOrders + totals.PurchaseOrders + totals.Invoices + totals.Payments + totals.MemberCards;
 		this.mergeRelatedTotals = { ...totals };
 		this.mergeRelatedByContactEntries = [...entries];
 	}
 
 	addressDistinctKey(a: any) {
 		return [a?.AddressLine1, a?.AddressLine2, a?.Ward, a?.Province, a?.Country]
-			.map((x) => String(x || '').trim().toLowerCase())
+			.map((x) =>
+				String(x || '')
+					.trim()
+					.toLowerCase()
+			)
 			.join('|');
 	}
 
 	taxDistinctKey(t: any) {
-		return [t?.TaxCode, t?.CompanyName].map((x) => String(x || '').trim().toLowerCase()).join('|');
+		return [t?.TaxCode, t?.CompanyName]
+			.map((x) =>
+				String(x || '')
+					.trim()
+					.toLowerCase()
+			)
+			.join('|');
 	}
 
 	/** 1 distinct group → keep đúng 1 Id (ưu tiên bản của Master). */
@@ -629,9 +610,7 @@ export class MergeContactModalComponent implements OnInit {
 		const so = Number(counts.SaleOrders || counts.saleOrders || 0);
 		const po = Number(counts.PurchaseOrders || counts.purchaseOrders || 0);
 		const inv = Number(counts.Invoices || counts.invoices || 0);
-		const pay =
-			Number(counts.IncomingPayments || counts.incomingPayments || 0) +
-			Number(counts.OutgoingPayments || counts.outgoingPayments || 0);
+		const pay = Number(counts.IncomingPayments || counts.incomingPayments || 0) + Number(counts.OutgoingPayments || counts.outgoingPayments || 0);
 		const cards = Number(counts.MemberCards || counts.memberCards || 0);
 		const parts = [];
 		if (so) parts.push(`${so} SO`);

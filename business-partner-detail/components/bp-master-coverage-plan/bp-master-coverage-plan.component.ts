@@ -1,8 +1,8 @@
 import { HttpClient } from '@angular/common/http';
-import { ChangeDetectorRef, Component, Input } from '@angular/core';
+import { ChangeDetectorRef, Component, Input, ChangeDetectionStrategy } from '@angular/core';
 import { FormArray, FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
-import { AlertController, LoadingController, NavController } from '@ionic/angular';
+import { AlertController, LoadingController, NavController } from '@ionic/angular/lazy';
 import { TranslateService } from '@ngx-translate/core';
 import { PageBase } from 'src/app/page-base';
 import { EnvService } from 'src/app/services/core/env.service';
@@ -12,6 +12,7 @@ import { CRM_PartnerTaxInfoProvider } from 'src/app/services/static/services.ser
 	selector: 'app-bp-master-coverage-plan',
 	templateUrl: './bp-master-coverage-plan.component.html',
 	styleUrls: ['./bp-master-coverage-plan.component.scss'],
+	changeDetection: ChangeDetectionStrategy.Eager,
 	standalone: false,
 })
 export class BpMasterCoveragePlanComponent extends PageBase {
@@ -32,7 +33,6 @@ export class BpMasterCoveragePlanComponent extends PageBase {
 		public translate: TranslateService
 	) {
 		super();
-
 	}
 	preLoadData(event?: any): void {
 		this.loadedData();
@@ -41,5 +41,4 @@ export class BpMasterCoveragePlanComponent extends PageBase {
 	loadedData() {
 		this.pageConfig.showSpinner = false;
 	}
-
 }

@@ -1,5 +1,5 @@
-import { Component, Input } from '@angular/core';
-import { NavController, ModalController, AlertController, LoadingController } from '@ionic/angular';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
+import { NavController, ModalController, AlertController, LoadingController } from '@ionic/angular/lazy';
 import { ActivatedRoute } from '@angular/router';
 import { FormBuilder } from '@angular/forms';
 import { PageBase } from 'src/app/page-base';
@@ -18,6 +18,7 @@ import {
 	selector: 'app-hall-booking-list-modal',
 	templateUrl: './hall-booking-list-modal.page.html',
 	styleUrls: ['./hall-booking-list-modal.page.scss'],
+	changeDetection: ChangeDetectionStrategy.Eager,
 	standalone: false,
 })
 export class HallBookingListModalPage extends PageBase {
@@ -92,9 +93,7 @@ export class HallBookingListModalPage extends PageBase {
 				Status: canonicalizeHallBookingStatus(b?.Status) || b?.Status,
 				Name: b?.HallName || b?.Name || 'Hall booking',
 			}));
-			const pendingCount = this.allBookings.filter(
-				(b) => canonicalizeHallBookingStatus(b?.Status) === HALL_BOOKING_PENDING_APPROVAL_STATUS
-			).length;
+			const pendingCount = this.allBookings.filter((b) => canonicalizeHallBookingStatus(b?.Status) === HALL_BOOKING_PENDING_APPROVAL_STATUS).length;
 			const segment = defaultHallBookingListStatusSegment(pendingCount);
 			if (segment !== 'All') {
 				this.query.Status = segment;
@@ -167,22 +166,14 @@ export class HallBookingListModalPage extends PageBase {
 
 	/** actionConfirm value — hall names of selected rows (not deal name). */
 	private confirmLabel() {
-		const names = [
-			...new Set(
-				(this.selectedItems || [])
-					.map((i) => String(i?.HallName || i?.Name || '').trim())
-					.filter(Boolean)
-			),
-		];
+		const names = [...new Set((this.selectedItems || []).map((i) => String(i?.HallName || i?.Name || '').trim()).filter(Boolean))];
 		return names.join(', ') || 'Hall booking';
 	}
 
 	submitForApproval() {
 		if (!this.pageConfig.canSubmit || !this.pageConfig.ShowSubmit || this.submitAttempt) return;
 		this.env
-			.actionConfirm('submit', this.selectedItems.length, this.confirmLabel(), this.pageConfig.pageTitle, () =>
-				this.pageProvider.submitForApproval(this.selectedItems)
-			)
+			.actionConfirm('submit', this.selectedItems.length, this.confirmLabel(), this.pageConfig.pageTitle, () => this.pageProvider.submitForApproval(this.selectedItems))
 			.then(() => {
 				this.env.showMessage('Submit successfully!', 'success');
 				this.patchSelectedStatus('Submitted');
@@ -195,9 +186,7 @@ export class HallBookingListModalPage extends PageBase {
 	approve() {
 		if (!this.pageConfig.canApprove || !this.pageConfig.ShowApprove || this.submitAttempt) return;
 		this.env
-			.actionConfirm('approve', this.selectedItems.length, this.confirmLabel(), this.pageConfig.pageTitle, () =>
-				this.pageProvider.approve(this.selectedItems)
-			)
+			.actionConfirm('approve', this.selectedItems.length, this.confirmLabel(), this.pageConfig.pageTitle, () => this.pageProvider.approve(this.selectedItems))
 			.then(() => {
 				this.env.showMessage('Approved successfully!', 'success');
 				this.patchSelectedStatus('Confirmed');
@@ -210,9 +199,7 @@ export class HallBookingListModalPage extends PageBase {
 	disapprove() {
 		if (!this.pageConfig.canApprove || !this.pageConfig.ShowDisapprove || this.submitAttempt) return;
 		this.env
-			.actionConfirm('disapprove', this.selectedItems.length, this.confirmLabel(), this.pageConfig.pageTitle, () =>
-				this.pageProvider.disapprove(this.selectedItems)
-			)
+			.actionConfirm('disapprove', this.selectedItems.length, this.confirmLabel(), this.pageConfig.pageTitle, () => this.pageProvider.disapprove(this.selectedItems))
 			.then(() => {
 				this.env.showMessage('Disapprove successfully!', 'success');
 				this.patchSelectedStatus('Unapproved');
@@ -226,9 +213,7 @@ export class HallBookingListModalPage extends PageBase {
 	cancel() {
 		if (!this.pageConfig.canCancel || !this.pageConfig.ShowCancel || this.submitAttempt) return;
 		this.env
-			.actionConfirm('cancel', this.selectedItems.length, this.confirmLabel(), this.pageConfig.pageTitle, () =>
-				this.pageProvider.cancel(this.selectedItems)
-			)
+			.actionConfirm('cancel', this.selectedItems.length, this.confirmLabel(), this.pageConfig.pageTitle, () => this.pageProvider.cancel(this.selectedItems))
 			.then(() => {
 				this.env.showMessage('Canceled successfully!', 'success');
 				this.submitAttempt = false;
@@ -244,13 +229,9 @@ export class HallBookingListModalPage extends PageBase {
 		if (!this.pageConfig.ShowDelete) return;
 		const selected = [...(this.selectedItems || [])];
 		if (!selected.length) return;
-		const idSet = new Set(
-			selected.map((s) => Number(s?.Id)).filter((id) => Number.isFinite(id) && id > 0)
-		);
+		const idSet = new Set(selected.map((s) => Number(s?.Id)).filter((id) => Number.isFinite(id) && id > 0));
 		this.env
-			.actionConfirm('delete', selected.length, this.confirmLabel(), this.pageConfig.pageTitle, () =>
-				this.pageProvider.delete(selected)
-			)
+			.actionConfirm('delete', selected.length, this.confirmLabel(), this.pageConfig.pageTitle, () => this.pageProvider.delete(selected))
 			.then(() => {
 				this.env.showMessage('DELETE_RESULT_SUCCESS', 'success');
 				this.allBookings = (this.allBookings || []).filter((b) => !idSet.has(Number(b?.Id)));
@@ -265,13 +246,9 @@ export class HallBookingListModalPage extends PageBase {
 	}
 
 	private patchSelectedStatus(status: string) {
-		const idSet = new Set(
-			(this.selectedItems || []).map((s) => Number(s?.Id)).filter((id) => Number.isFinite(id) && id > 0)
-		);
+		const idSet = new Set((this.selectedItems || []).map((s) => Number(s?.Id)).filter((id) => Number.isFinite(id) && id > 0));
 		const next = canonicalizeHallBookingStatus(status);
-		this.allBookings = (this.allBookings || []).map((b) =>
-			idSet.has(Number(b?.Id)) ? { ...b, Status: next } : b
-		);
+		this.allBookings = (this.allBookings || []).map((b) => (idSet.has(Number(b?.Id)) ? { ...b, Status: next } : b));
 		this.selectedItems = [];
 		this.dirty = true;
 		this.applyItems();

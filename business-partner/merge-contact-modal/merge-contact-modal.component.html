@@ -10,209 +10,268 @@
 </ion-header>
 <ion-content [fullscreen]="true" appScrollbarTheme>
 	<div id="ng-select-holder" style="position: absolute"></div>
-	<div class="merge-loading" *ngIf="mergePreviewLoading">
-		<ion-spinner name="dots"></ion-spinner>
-	</div>
+	@if (mergePreviewLoading) {
+		<div class="merge-loading">
+			<ion-spinner name="dots"></ion-spinner>
+		</div>
+	}
 
-	<div class="merge-panels" *ngIf="!mergePreviewLoading && mergePreview">
-		<section class="merge-panel merge-panel-master">
-			<div class="merge-panel-head">
-				<h3>{{ 'Master contact' | translate }}</h3>
-				<p>{{ 'Survivor record' | translate }}</p>
-			</div>
-			<ion-searchbar [(ngModel)]="mergeMasterSearch" (ionInput)="onMergeMasterSearch()" [placeholder]="'Search' | translate" debounce="200"></ion-searchbar>
-			<ion-list lines="full" class="merge-master-list">
-				<ion-item
-					button
-					detail="false"
-					*ngFor="let c of filteredMergeContacts; trackBy: trackByContactId"
-					[class.merge-master-selected]="c.Id == mergeMasterId"
-					(click)="setMergeMaster(c.Id)"
-				>
-					<ion-label>
-						<h2>{{ c.Name }}</h2>
-						<p>
-							<a>#{{ c.Id }}</a>
-
-							<span *ngIf="c.Code">
-								- <ion-text color="warning">{{ c.Code }}</ion-text></span
-							>
-							<span *ngIf="c.WorkPhone"> - {{ c.WorkPhone }}</span>
-						</p>
-						<p *ngIf="c.Addresses?.length || c.TaxInfos?.length || formatRelatedCounts(getContactRelated(c))">
-							<span *ngIf="c.Addresses?.length">{{ c.Addresses.length }} {{ 'Addresses' | translate }}</span>
-							<span *ngIf="c.Addresses?.length && c.TaxInfos?.length">, </span>
-							<span *ngIf="c.TaxInfos?.length">{{ c.TaxInfos.length }} {{ 'Tax info (MST)' | translate }}</span>
-							<span *ngIf="(c.Addresses?.length || c.TaxInfos?.length) && formatRelatedCounts(getContactRelated(c))">, </span>
-							<span *ngIf="formatRelatedCounts(getContactRelated(c)) as docs">{{ docs }}</span>
-						</p>
-					</ion-label>
-					<ion-badge slot="end" color="primary">{{ c.Score }}</ion-badge>
-				</ion-item>
-			</ion-list>
-		</section>
-
-		<section class="merge-panel merge-panel-fields">
-			<div class="merge-panel-head">
-				<h3>{{ 'Properties' | translate }}</h3>
-				<p>{{ 'Select values from contacts; edit only when needed' | translate }}</p>
-				<div class="merge-field-actions">
-					<ion-button size="small" fill="outline" (click)="applyMasterAllFields()">{{ 'Use master for all' | translate }}</ion-button>
-					<ion-button size="small" fill="outline" (click)="fillBlankMergeFields()">{{ 'Fill blanks' | translate }}</ion-button>
-					<ion-button size="small" fill="clear" (click)="toggleMergeShowAllFields()">
-						{{ mergeShowAllFields ? ('Show conflicts only' | translate) : ('Show all fields' | translate) }}
-					</ion-button>
-				</div>
-			</div>
-			<div class="merge-field-list" [formGroup]="mergeForm">
-				<div class="merge-field-row" *ngFor="let field of visibleMergeFields; trackBy: trackByFieldKey">
-					<app-form-control
-						[field]="field.formField"
-						[showInput]="!!fieldEditMode[field.Key]"
-						(change)="onMergeFieldControlChange(field.Key)"
-						(controlChange)="onMergeFieldControlChange(field.Key)"
-					>
-						<a label *ngIf="!fieldEditMode[field.Key]" title="{{ 'Edit value' | translate }}" (click)="enableFieldEdit(field.Key)">
-							<ion-icon slot="icon-only" name="create-outline"></ion-icon>
-						</a>
-						<a label *ngIf="fieldEditMode[field.Key] && field.Options?.length" title="{{ 'Select from contacts' | translate }}" (click)="disableFieldEdit(field.Key)">
-							<ion-icon slot="icon-only" name="apps-outline"></ion-icon>
-						</a>
-
-						<div control *ngIf="!fieldEditMode[field.Key] && field.Options?.length">
-							<ion-button
-								size="small"
-								*ngFor="let opt of field.Options"
-								[fill]="mergeFieldValues[field.Key] === opt.Value ? 'solid' : 'outline'"
-								[color]="mergeFieldValues[field.Key] === opt.Value ? 'primary' : 'medium'"
-								(click)="pickMergeFieldOption(field.Key, opt.SourceIds[0], opt.Value)"
-							>
-								{{ formatMergeFieldOption(field.Key, opt.Value) || '—' }}
-							</ion-button>
-						</div>
-					</app-form-control>
-				</div>
-
-				<div class="merge-prop-block" *ngIf="mergeAddressOptions.length">
-					<div class="merge-prop-head">
-						<strong>{{ 'Addresses' | translate }}</strong>
-						<div>
-							<ion-button size="small" fill="clear" (click)="selectAllMergeAddresses(true)">{{ 'All' | translate }}</ion-button>
-							<ion-button size="small" fill="clear" (click)="selectAllMergeAddresses(false)">{{ 'None' | translate }}</ion-button>
-						</div>
-					</div>
-					<ion-list lines="full">
-						<ion-item *ngFor="let a of mergeAddressOptions; trackBy: trackByAddressId">
-							<ion-checkbox
-								slot="start"
-								[(ngModel)]="selectedAddressKeys[a.Key]"
-								[ngModelOptions]="{ standalone: true }"
-								(ngModelChange)="refreshMergeResultPreview()"
-							></ion-checkbox>
-							<ion-label>
-								<h3>{{ formatAddressLine(a) }}</h3>
-							</ion-label>
-						</ion-item>
-					</ion-list>
-				</div>
-
-				<div class="merge-prop-block" *ngIf="mergeTaxOptions.length">
-					<div class="merge-prop-head">
-						<strong>{{ 'Tax info (MST)' | translate }}</strong>
-						<div>
-							<ion-button size="small" fill="clear" (click)="selectAllMergeTaxes(true)">{{ 'All' | translate }}</ion-button>
-							<ion-button size="small" fill="clear" (click)="selectAllMergeTaxes(false)">{{ 'None' | translate }}</ion-button>
-						</div>
-					</div>
-					<ion-list lines="full">
-						<ion-item *ngFor="let t of mergeTaxOptions; trackBy: trackByTaxId">
-							<ion-checkbox
-								slot="start"
-								[(ngModel)]="selectedTaxKeys[t.Key]"
-								[ngModelOptions]="{ standalone: true }"
-								(ngModelChange)="onTaxSelectionChange(t.Key)"
-							></ion-checkbox>
-							<ion-label>
-								<h3>{{ t.TaxCode || '—' }}</h3>
-								<p *ngIf="t.CompanyName">{{ t.CompanyName }}</p>
-							</ion-label>
-							<ion-button
-								slot="end"
-								size="small"
-								[fill]="defaultTaxKey === t.Key ? 'solid' : 'outline'"
-								[color]="defaultTaxKey === t.Key ? 'primary' : 'medium'"
-								[disabled]="!selectedTaxKeys[t.Key]"
-								(click)="setDefaultTaxKey(t.Key)"
-							>
-								{{ 'Default' | translate }}
-							</ion-button>
-						</ion-item>
-					</ion-list>
-				</div>
-			</div>
-		</section>
-
-		<aside class="merge-panel merge-panel-preview">
-			<div class="merge-preview-sticky">
+	@if (!mergePreviewLoading && mergePreview) {
+		<div class="merge-panels">
+			<section class="merge-panel merge-panel-master">
 				<div class="merge-panel-head">
-					<h3>{{ 'Final result' | translate }}</h3>
-					<p>{{ 'Master' | translate }} #{{ mergeMasterId }} · {{ 'Duplicates will be disabled' | translate }}</p>
+					<h3>{{ 'Master contact' | translate }}</h3>
+					<p>{{ 'Survivor record' | translate }}</p>
 				</div>
-
-				<ion-list lines="none" class="merge-preview-scalar">
-					<ion-item *ngFor="let row of mergeScalarPreviewRows; trackBy: trackByFieldKey">
-						<ion-label>
-							<p>{{ row.key | translate }}</p>
-							<h3>{{ row.key === 'IsPersonal' ? (row.value | translate) : row.value }}</h3>
-						</ion-label>
-					</ion-item>
+				<ion-searchbar [(ngModel)]="mergeMasterSearch" (ionInput)="onMergeMasterSearch()" [placeholder]="'Search' | translate" debounce="200"></ion-searchbar>
+				<ion-list lines="full" class="merge-master-list">
+					@for (c of filteredMergeContacts; track trackByContactId($index, c)) {
+						<ion-item button detail="false" [class.merge-master-selected]="c.Id == mergeMasterId" (click)="setMergeMaster(c.Id)">
+							<ion-label>
+								<h2>{{ c.Name }}</h2>
+								<p>
+									<a>#{{ c.Id }}</a>
+									@if (c.Code) {
+										<span>
+											- <ion-text color="warning">{{ c.Code }}</ion-text></span
+										>
+									}
+									@if (c.WorkPhone) {
+										<span> - {{ c.WorkPhone }}</span>
+									}
+								</p>
+								@if (c.Addresses?.length || c.TaxInfos?.length || formatRelatedCounts(getContactRelated(c))) {
+									<p>
+										@if (c.Addresses?.length) {
+											<span>{{ c.Addresses.length }} {{ 'Addresses' | translate }}</span>
+										}
+										@if (c.Addresses?.length && c.TaxInfos?.length) {
+											<span>, </span>
+										}
+										@if (c.TaxInfos?.length) {
+											<span>{{ c.TaxInfos.length }} {{ 'Tax info (MST)' | translate }}</span>
+										}
+										@if ((c.Addresses?.length || c.TaxInfos?.length) && formatRelatedCounts(getContactRelated(c))) {
+											<span>, </span>
+										}
+										@if (formatRelatedCounts(getContactRelated(c)); as docs) {
+											<span>{{ docs }}</span>
+										}
+									</p>
+								}
+							</ion-label>
+							<ion-badge slot="end" color="primary">{{ c.Score }}</ion-badge>
+						</ion-item>
+					}
 				</ion-list>
-
-				<div class="merge-child-block" *ngIf="mergeSelectedAddressesPreview.length">
-					<h4>{{ 'Addresses' | translate }} ({{ mergeSelectedAddressesPreview.length }})</h4>
-					<ul>
-						<li *ngFor="let a of mergeSelectedAddressesPreview; trackBy: trackByAddressId">
-							{{ formatAddressLine(a) }}
-						</li>
-					</ul>
-				</div>
-
-				<div class="merge-child-block" *ngIf="mergeSelectedTaxPreview.length">
-					<h4>{{ 'Tax info (MST)' | translate }} ({{ mergeSelectedTaxPreview.length }})</h4>
-					<ul>
-						<li *ngFor="let t of mergeSelectedTaxPreview; trackBy: trackByTaxId">
-							<ion-text [color]="defaultTaxKey === t.Key ? 'primary' : 'medium'">
-								{{ t.TaxCode || '—' }} <span *ngIf="t.CompanyName">· {{ t.CompanyName }}</span>
-								<span *ngIf="defaultTaxKey === t.Key"> &nbsp;<ion-icon color="warning" name="star"></ion-icon></span>
-							</ion-text>
-						</li>
-					</ul>
-				</div>
-
-				<div class="merge-related-block">
-					<h4>{{ 'Documents to move to master' | translate }}</h4>
-					<ul>
-						<li *ngIf="mergeRelatedTotals.SaleOrders">{{ mergeRelatedTotals.SaleOrders }} {{ 'Sale orders' | translate }}</li>
-						<li *ngIf="mergeRelatedTotals.PurchaseOrders">{{ mergeRelatedTotals.PurchaseOrders }} {{ 'Purchase orders' | translate }}</li>
-						<li *ngIf="mergeRelatedTotals.Invoices">{{ mergeRelatedTotals.Invoices }} {{ 'Invoices' | translate }}</li>
-						<li *ngIf="mergeRelatedTotals.Payments">{{ mergeRelatedTotals.Payments }} {{ 'Payments' | translate }}</li>
-						<li *ngIf="mergeRelatedTotals.MemberCards">{{ mergeRelatedTotals.MemberCards }} {{ 'Member card' | translate }}</li>
-						<li *ngIf="mergeRelatedTotals.Documents">
-							<strong>{{ mergeRelatedTotals.Documents }}</strong> {{ 'total documents' | translate }}
-						</li>
-						<li *ngIf="!mergeRelatedTotals.Documents">{{ 'No related documents' | translate }}</li>
-					</ul>
-					<div class="merge-by-contact" *ngFor="let entry of mergeRelatedByContactEntries">
-						<small>
-							#{{ entry.id }} <span *ngIf="entry.name">· {{ entry.name }}</span
-							>:
-							{{ entry.summary || ('No related documents' | translate) }}
-						</small>
+			</section>
+			<section class="merge-panel merge-panel-fields">
+				<div class="merge-panel-head">
+					<h3>{{ 'Properties' | translate }}</h3>
+					<p>{{ 'Select values from contacts; edit only when needed' | translate }}</p>
+					<div class="merge-field-actions">
+						<ion-button size="small" fill="outline" (click)="applyMasterAllFields()">{{ 'Use master for all' | translate }}</ion-button>
+						<ion-button size="small" fill="outline" (click)="fillBlankMergeFields()">{{ 'Fill blanks' | translate }}</ion-button>
+						<ion-button size="small" fill="clear" (click)="toggleMergeShowAllFields()">
+							{{ mergeShowAllFields ? ('Show conflicts only' | translate) : ('Show all fields' | translate) }}
+						</ion-button>
 					</div>
 				</div>
-			</div>
-		</aside>
-	</div>
+				<div class="merge-field-list" [formGroup]="mergeForm">
+					@for (field of visibleMergeFields; track trackByFieldKey($index, field)) {
+						<div class="merge-field-row">
+							<app-form-control
+								[field]="field.formField"
+								[showInput]="!!fieldEditMode[field.Key]"
+								(change)="onMergeFieldControlChange(field.Key)"
+								(controlChange)="onMergeFieldControlChange(field.Key)"
+							>
+								@if (!fieldEditMode[field.Key]) {
+									<a label title="{{ 'Edit value' | translate }}" (click)="enableFieldEdit(field.Key)">
+										<ion-icon slot="icon-only" name="create-outline"></ion-icon>
+									</a>
+								}
+								@if (fieldEditMode[field.Key] && field.Options?.length) {
+									<a label title="{{ 'Select from contacts' | translate }}" (click)="disableFieldEdit(field.Key)">
+										<ion-icon slot="icon-only" name="apps-outline"></ion-icon>
+									</a>
+								}
+								@if (!fieldEditMode[field.Key] && field.Options?.length) {
+									<div control>
+										@for (opt of field.Options; track opt) {
+											<ion-button
+												size="small"
+												[fill]="mergeFieldValues[field.Key] === opt.Value ? 'solid' : 'outline'"
+												[color]="mergeFieldValues[field.Key] === opt.Value ? 'primary' : 'medium'"
+												(click)="pickMergeFieldOption(field.Key, opt.SourceIds[0], opt.Value)"
+											>
+												{{ formatMergeFieldOption(field.Key, opt.Value) || '—' }}
+											</ion-button>
+										}
+									</div>
+								}
+							</app-form-control>
+						</div>
+					}
+					@if (mergeAddressOptions.length) {
+						<div class="merge-prop-block">
+							<div class="merge-prop-head">
+								<strong>{{ 'Addresses' | translate }}</strong>
+								<div>
+									<ion-button size="small" fill="clear" (click)="selectAllMergeAddresses(true)">{{ 'All' | translate }}</ion-button>
+									<ion-button size="small" fill="clear" (click)="selectAllMergeAddresses(false)">{{ 'None' | translate }}</ion-button>
+								</div>
+							</div>
+							<ion-list lines="full">
+								@for (a of mergeAddressOptions; track trackByAddressId($index, a)) {
+									<ion-item>
+										<ion-checkbox
+											slot="start"
+											[(ngModel)]="selectedAddressKeys[a.Key]"
+											[ngModelOptions]="{ standalone: true }"
+											(ngModelChange)="refreshMergeResultPreview()"
+										></ion-checkbox>
+										<ion-label>
+											<h3>{{ formatAddressLine(a) }}</h3>
+										</ion-label>
+									</ion-item>
+								}
+							</ion-list>
+						</div>
+					}
+					@if (mergeTaxOptions.length) {
+						<div class="merge-prop-block">
+							<div class="merge-prop-head">
+								<strong>{{ 'Tax info (MST)' | translate }}</strong>
+								<div>
+									<ion-button size="small" fill="clear" (click)="selectAllMergeTaxes(true)">{{ 'All' | translate }}</ion-button>
+									<ion-button size="small" fill="clear" (click)="selectAllMergeTaxes(false)">{{ 'None' | translate }}</ion-button>
+								</div>
+							</div>
+							<ion-list lines="full">
+								@for (t of mergeTaxOptions; track trackByTaxId($index, t)) {
+									<ion-item>
+										<ion-checkbox
+											slot="start"
+											[(ngModel)]="selectedTaxKeys[t.Key]"
+											[ngModelOptions]="{ standalone: true }"
+											(ngModelChange)="onTaxSelectionChange(t.Key)"
+										></ion-checkbox>
+										<ion-label>
+											<h3>{{ t.TaxCode || '—' }}</h3>
+											@if (t.CompanyName) {
+												<p>{{ t.CompanyName }}</p>
+											}
+										</ion-label>
+										<ion-button
+											slot="end"
+											size="small"
+											[fill]="defaultTaxKey === t.Key ? 'solid' : 'outline'"
+											[color]="defaultTaxKey === t.Key ? 'primary' : 'medium'"
+											[disabled]="!selectedTaxKeys[t.Key]"
+											(click)="setDefaultTaxKey(t.Key)"
+										>
+											{{ 'Default' | translate }}
+										</ion-button>
+									</ion-item>
+								}
+							</ion-list>
+						</div>
+					}
+				</div>
+			</section>
+			<aside class="merge-panel merge-panel-preview">
+				<div class="merge-preview-sticky">
+					<div class="merge-panel-head">
+						<h3>{{ 'Final result' | translate }}</h3>
+						<p>{{ 'Master' | translate }} #{{ mergeMasterId }} · {{ 'Duplicates will be disabled' | translate }}</p>
+					</div>
+					<ion-list lines="none" class="merge-preview-scalar">
+						@for (row of mergeScalarPreviewRows; track trackByFieldKey($index, row)) {
+							<ion-item>
+								<ion-label>
+									<p>{{ row.key | translate }}</p>
+									<h3>{{ row.key === 'IsPersonal' ? (row.value | translate) : row.value }}</h3>
+								</ion-label>
+							</ion-item>
+						}
+					</ion-list>
+					@if (mergeSelectedAddressesPreview.length) {
+						<div class="merge-child-block">
+							<h4>{{ 'Addresses' | translate }} ({{ mergeSelectedAddressesPreview.length }})</h4>
+							<ul>
+								@for (a of mergeSelectedAddressesPreview; track trackByAddressId($index, a)) {
+									<li>
+										{{ formatAddressLine(a) }}
+									</li>
+								}
+							</ul>
+						</div>
+					}
+					@if (mergeSelectedTaxPreview.length) {
+						<div class="merge-child-block">
+							<h4>{{ 'Tax info (MST)' | translate }} ({{ mergeSelectedTaxPreview.length }})</h4>
+							<ul>
+								@for (t of mergeSelectedTaxPreview; track trackByTaxId($index, t)) {
+									<li>
+										<ion-text [color]="defaultTaxKey === t.Key ? 'primary' : 'medium'">
+											{{ t.TaxCode || '—' }}
+											@if (t.CompanyName) {
+												<span>· {{ t.CompanyName }}</span>
+											}
+											@if (defaultTaxKey === t.Key) {
+												<span> &nbsp;<ion-icon color="warning" name="star"></ion-icon></span>
+											}
+										</ion-text>
+									</li>
+								}
+							</ul>
+						</div>
+					}
+					<div class="merge-related-block">
+						<h4>{{ 'Documents to move to master' | translate }}</h4>
+						<ul>
+							@if (mergeRelatedTotals.SaleOrders) {
+								<li>{{ mergeRelatedTotals.SaleOrders }} {{ 'Sale orders' | translate }}</li>
+							}
+							@if (mergeRelatedTotals.PurchaseOrders) {
+								<li>{{ mergeRelatedTotals.PurchaseOrders }} {{ 'Purchase orders' | translate }}</li>
+							}
+							@if (mergeRelatedTotals.Invoices) {
+								<li>{{ mergeRelatedTotals.Invoices }} {{ 'Invoices' | translate }}</li>
+							}
+							@if (mergeRelatedTotals.Payments) {
+								<li>{{ mergeRelatedTotals.Payments }} {{ 'Payments' | translate }}</li>
+							}
+							@if (mergeRelatedTotals.MemberCards) {
+								<li>{{ mergeRelatedTotals.MemberCards }} {{ 'Member card' | translate }}</li>
+							}
+							@if (mergeRelatedTotals.Documents) {
+								<li>
+									<strong>{{ mergeRelatedTotals.Documents }}</strong> {{ 'total documents' | translate }}
+								</li>
+							}
+							@if (!mergeRelatedTotals.Documents) {
+								<li>{{ 'No related documents' | translate }}</li>
+							}
+						</ul>
+						@for (entry of mergeRelatedByContactEntries; track entry) {
+							<div class="merge-by-contact">
+								<small>
+									#{{ entry.id }}
+									@if (entry.name) {
+										<span>· {{ entry.name }}</span>
+									}
+									:
+									{{ entry.summary || ('No related documents' | translate) }}
+								</small>
+							</div>
+						}
+					</div>
+				</div>
+			</aside>
+		</div>
+	}
 </ion-content>
 <ion-footer [translucent]="true" collapse="fade">
 	<ion-toolbar>

@@ -1,7 +1,7 @@
-import { Component, ChangeDetectorRef, inject } from '@angular/core';
+import { Component, ChangeDetectorRef, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormBuilder, FormControl, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
-import { AlertController, LoadingController, NavController } from '@ionic/angular';
+import { AlertController, LoadingController, NavController } from '@ionic/angular/lazy';
 import { PageBase } from 'src/app/page-base';
 import { EnvService } from 'src/app/services/core/env.service';
 import { ContractClauseService } from 'src/app/services/crm/contract-clause.service';
@@ -32,6 +32,7 @@ import {
 	templateUrl: './crm-contract-detail.page.html',
 	styleUrls: ['./crm-contract-detail.page.scss'],
 	standalone: false,
+	changeDetection: ChangeDetectionStrategy.Eager,
 	providers: [ContractClauseService],
 })
 export class CrmContractDetailPage extends PageBase {
@@ -244,18 +245,10 @@ export class CrmContractDetailPage extends PageBase {
 		this._relationsLoading = true;
 		const refId = Number(this.item?.RefContractID || 0);
 		try {
-			const childrenPromise = this.pageProvider
-				.read({ Take: 20, Skip: 0, RefContractID: id, ForceRefresh: true } as any, true)
-				.catch(() => ({ data: [] }));
-			const parentPromise =
-				refId > 0 && refId !== id
-					? this.pageProvider.getAnItem(refId).catch(() => null)
-					: Promise.resolve(null);
+			const childrenPromise = this.pageProvider.read({ Take: 20, Skip: 0, RefContractID: id, ForceRefresh: true } as any, true).catch(() => ({ data: [] }));
+			const parentPromise = refId > 0 && refId !== id ? this.pageProvider.getAnItem(refId).catch(() => null) : Promise.resolve(null);
 			const timeout = new Promise<{ timedOut: true }>((resolve) => setTimeout(() => resolve({ timedOut: true }), 8000));
-			const raced = await Promise.race([
-				Promise.all([childrenPromise, parentPromise]).then(([children, parentRes]) => ({ children, parentRes })),
-				timeout,
-			]);
+			const raced = await Promise.race([Promise.all([childrenPromise, parentPromise]).then(([children, parentRes]) => ({ children, parentRes })), timeout]);
 			if ((raced as any).timedOut) {
 				return;
 			}

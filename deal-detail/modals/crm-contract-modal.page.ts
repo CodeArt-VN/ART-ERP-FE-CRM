@@ -1,7 +1,7 @@
 import { CRM_ContractService } from '../../.services/contract.service';
-import { ChangeDetectorRef, Component, Input, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, Input, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
-import { AlertController, LoadingController, ModalController, NavController } from '@ionic/angular';
+import { AlertController, LoadingController, ModalController, NavController } from '@ionic/angular/lazy';
 import { PageBase } from 'src/app/page-base';
 import { EnvService } from 'src/app/services/core/env.service';
 import { CRM_ContractProvider, LIST_ContractTemplateProvider } from 'src/app/services/static/services.service';
@@ -14,6 +14,7 @@ import { CONTRACT_TRIGGER_TYPES, isPaymentPercentComplete, paymentPercentSum } f
 	selector: 'app-crm-contract-modal',
 	templateUrl: './crm-contract-modal.page.html',
 	standalone: false,
+	changeDetection: ChangeDetectionStrategy.Eager,
 	providers: [ContractClauseService],
 })
 export class CrmContractModalPage extends PageBase {
@@ -189,7 +190,7 @@ export class CrmContractModalPage extends PageBase {
 	}
 
 	private approvalPost(path: string): Promise<unknown> {
-		return this.pageProvider.runContractAction(path.replace('CRM/Contract/',''), { Ids: [this.contractId] });
+		return this.pageProvider.runContractAction(path.replace('CRM/Contract/', ''), { Ids: [this.contractId] });
 	}
 
 	/** Local save (not PageBase.saveChange) — keep header open after save by default. */
@@ -426,13 +427,7 @@ export class CrmContractModalPage extends PageBase {
 		if (!(await this.validatePayment())) return;
 		const force = this.contractStatus !== 'Approved';
 		try {
-			await this.env.showPrompt(
-				force ? 'Sign contract now (force sign if not approved)?' : 'Sign this contract?',
-				null,
-				'Sign contract',
-				'Sign',
-				'Cancel'
-			);
+			await this.env.showPrompt(force ? 'Sign contract now (force sign if not approved)?' : 'Sign this contract?', null, 'Sign contract', 'Sign', 'Cancel');
 		} catch {
 			return;
 		}

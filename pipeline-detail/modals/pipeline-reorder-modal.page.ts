@@ -1,6 +1,6 @@
-import { ChangeDetectorRef, Component, Input } from '@angular/core';
+import { ChangeDetectorRef, Component, Input, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { AlertController, LoadingController, ModalController, NavController } from '@ionic/angular';
+import { AlertController, LoadingController, ModalController, NavController } from '@ionic/angular/lazy';
 
 import { PageBase } from 'src/app/page-base';
 import { EnvService } from 'src/app/services/core/env.service';
@@ -11,6 +11,7 @@ import { changedSortRows, renumberRows, toPayload } from '../pipeline-config.uti
 @Component({
 	selector: 'app-pipeline-reorder-modal',
 	templateUrl: './pipeline-reorder-modal.page.html',
+	changeDetection: ChangeDetectionStrategy.Eager,
 	standalone: false,
 })
 export class PipelineReorderModalPage extends PageBase {

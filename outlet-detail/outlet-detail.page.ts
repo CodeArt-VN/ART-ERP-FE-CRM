@@ -1,5 +1,5 @@
-import { Component, ChangeDetectorRef } from '@angular/core';
-import { NavController, LoadingController, AlertController, PopoverController, ModalController } from '@ionic/angular';
+import { Component, ChangeDetectorRef, ChangeDetectionStrategy } from '@angular/core';
+import { NavController, LoadingController, AlertController, PopoverController, ModalController } from '@ionic/angular/lazy';
 import { PageBase } from 'src/app/page-base';
 import { ActivatedRoute } from '@angular/router';
 import { EnvService } from 'src/app/services/core/env.service';
@@ -18,6 +18,7 @@ declare var ggMap;
 	selector: 'app-outlet-detail',
 	templateUrl: './outlet-detail.page.html',
 	styleUrls: ['./outlet-detail.page.scss'],
+	changeDetection: ChangeDetectionStrategy.Eager,
 	standalone: false,
 })
 export class OutletDetailPage extends PageBase {
@@ -75,7 +76,7 @@ export class OutletDetailPage extends PageBase {
 			BillingAddress: [''],
 
 			Status: new FormControl({ value: '', disabled: true }),
-		
+
 			Addresses: this.formBuilder.array([]),
 			TaxInfos: this.formBuilder.array([]),
 			DeletedAddressFields: [],
@@ -126,15 +127,14 @@ export class OutletDetailPage extends PageBase {
 		}
 		this.setTaxInfos(this.item?.TaxInfos || []);
 		this.salesmanSearch();
-		super.loadedData(event);	
+		super.loadedData(event);
 		this.pageConfig.ShowRequestDataCorrection = false;
-		if(this.item?.Id>0 && this.item?.Status == 'Approved'){
-			this.requestProvider.read({Status:'["Unapproved","Pending"]',UDF01 : this.item.Id,Type:'DataCorrection'}).then((result:any)=>{
-				if(result && result.data.length>0){
+		if (this.item?.Id > 0 && this.item?.Status == 'Approved') {
+			this.requestProvider.read({ Status: '["Unapproved","Pending"]', UDF01: this.item.Id, Type: 'DataCorrection' }).then((result: any) => {
+				if (result && result.data.length > 0) {
 					this.pageConfig.ShowRequestDataCorrection = false;
-				}
-				else this.pageConfig.ShowRequestDataCorrection = true;
-			})
+				} else this.pageConfig.ShowRequestDataCorrection = true;
+			});
 		}
 	}
 
@@ -184,7 +184,7 @@ export class OutletDetailPage extends PageBase {
 	changeAddress(e) {
 		let groups = <FormArray>this.formGroup.controls.Addresses;
 		let fg = groups.controls.find((d) => d.get('Id').value == e.Id) as FormGroup;
-		if(!fg) fg = groups.controls.find((d) => !d.get('Id').value) as FormGroup;
+		if (!fg) fg = groups.controls.find((d) => !d.get('Id').value) as FormGroup;
 		if (fg) {
 			Object.keys(fg.controls).forEach((key) => {
 				if (fg.get(key) && fg.get(key).value !== e[key]) {
@@ -208,7 +208,6 @@ export class OutletDetailPage extends PageBase {
 		}
 		groups.removeAt(index);
 	}
-
 
 	patchTaxInfosValue() {
 		let groups = this.formGroup.get('TaxInfos') as FormArray;
@@ -248,15 +247,17 @@ export class OutletDetailPage extends PageBase {
 	changeTaxInfo(e) {
 		let groups = <FormArray>this.formGroup.controls.TaxInfos;
 		let fg = groups.controls.find((d) => d.get('Id').value == e.Id) as FormGroup;
-		if(!fg) fg = groups.controls.find((d) => !d.get('Id').value) as FormGroup;
+		if (!fg) fg = groups.controls.find((d) => !d.get('Id').value) as FormGroup;
 		if (fg) {
 			Object.keys(fg.controls).forEach((key) => {
 				if (fg.get(key) && fg.get(key).value !== e[key]) {
-					if(key == 'IsDefault' && e[key]) {
-						groups.controls.filter(d=> d.value.Id != fg.value.Id).forEach((g) => {
-							g.get('IsDefault').setValue(false); // Update the value
-							g.get('IsDefault').markAsDirty(); // Update the value
-						});
+					if (key == 'IsDefault' && e[key]) {
+						groups.controls
+							.filter((d) => d.value.Id != fg.value.Id)
+							.forEach((g) => {
+								g.get('IsDefault').setValue(false); // Update the value
+								g.get('IsDefault').markAsDirty(); // Update the value
+							});
 					}
 					fg.get(key).setValue(e[key]); // Update the value
 					fg.get(key).markAsDirty(); // Mark the control as dirty if the value changed
@@ -353,7 +354,6 @@ export class OutletDetailPage extends PageBase {
 		this.patchTaxInfosValue();
 		this.cdr.detectChanges();
 	}
-
 
 	removeTaxInfoLine(index) {
 		this.alertCtrl
@@ -484,7 +484,7 @@ export class OutletDetailPage extends PageBase {
 					IsPersonal: this.formGroup.get('IsPersonal').value,
 					IsOutlets: this.formGroup.get('IsOutlets').value,
 					WorkPhone: this.formGroup.get('WorkPhone').value,
-		
+
 					OtherPhone: this.formGroup.get('OtherPhone').value,
 					Website: this.formGroup.get('Website').value,
 					Email: this.formGroup.get('Email').value,
@@ -515,124 +515,124 @@ export class OutletDetailPage extends PageBase {
 						.map((s) => {
 							return {
 								Id: s.Id,
-								CompanyName:s.CompanyName,
-								TaxCode : s.TaxCode,
-								WorkPhone:s.WorkPhone,
-								Email:s.Email,
-								BillingAddress:s.BillingAddress,
-								IsDefault:s.IsDefault,
-								Remark:s.Remark,
+								CompanyName: s.CompanyName,
+								TaxCode: s.TaxCode,
+								WorkPhone: s.WorkPhone,
+								Email: s.Email,
+								BillingAddress: s.BillingAddress,
+								IsDefault: s.IsDefault,
+								Remark: s.Remark,
 							};
 						}),
 				},
 				model: {
 					title: 'Outlet',
 					type: 'BusinessPartner',
-					fields:[
+					fields: [
 						{
-						type:'Group',
-						groups: [
-							{
-								title: 'Phone number',
-								cols: { default: 12, xs: 12, sm: 12, md: 12, lg: 12, xl: 3 },
-								fields: [
-									{
-										id: 'WorkPhone',
-										type: 'text',
-										label: 'Work phone',
-										cols: { default: 'auto', xs: 12, sm: 12, md: 12, lg: 12, xl: 12 },
-									},
-								],
-							},
-							{
-								title: 'General information',
-								cols: { default: 12, xs: 12, sm: 12, md: 12, lg: 12, xl: 3 },
-								fields: [
-									{
-										id: 'Id',
-										type: 'number',
-										label: 'Id',
-										disabled: true,
-										cols: { default: 'auto', xs: 12, sm: 12, md: 12, lg: 12,xl:6 },
-									},
-									{
-										id: 'IDBranch',
-										type: 'number',
-										label: 'Branch',
-										disabled: true,
-										cols: { xs: 12, sm: 12, md: 12, lg: 12, xl: 6 },
-									},
-									{
-										id: 'Name',
-										type: 'text',
-										label: 'Name',
-										cols: { xs: 12, sm: 12, md: 12, lg: 12, xl: 6 },
-									},
-									{
-										id: 'CompanyName',
-										type: 'text',
-										label: 'CompanyName',
-										cols: { xs: 12, sm: 12, md: 12, lg: 12, xl: 6 },
-									},
-									{
-										id: 'OtherPhone',
-										type: 'text',
-										label: 'Other phone',
-										cols: { xs: 12, sm: 12, md: 12, lg: 12, xl: 6 },
-									},
-									{
-										id: 'IsPersonal',
-										type: 'checkbox',
-										label: 'Is personal',
-										cols: { xs: 12, sm: 12, md: 12, lg: 12, xl: 6 },
-									},
-								
-									{
-										id: 'Website',
-										type: 'text',
-										label: 'Website',
-										cols: { xs: 12, sm: 12, md: 12, lg: 12, xl: 6 },
-									},
-									{
-										id: 'Email',
-										type: 'email',
-										label: 'Email',
-										cols: { xs: 12, sm: 12, md: 12, lg: 12, xl: 6 },
-									},
-									//  { id: 'DeletedAddressFields',type:'nonRender'},
-								],
-							},
-							{
-								title: 'Addresses',
-								cols: { default: 12, xs: 12, sm: 12, md: 12, lg: 12, xl: 3 },
-								fields: [
-									{
-										id: 'Addresses',
-										type: 'addresses-component',
-									},
-								],
-							},
-							{
-								title: 'Billing address',
-								cols: { default: 12, xs: 12, sm: 12, md: 12, lg: 12, xl: 3 },
-								fields: [
-									{
-										id: 'TaxInfos',
-										type: 'tax-infos-component',
-									}]
-								}
-						],
-					}]
-					
+							type: 'Group',
+							groups: [
+								{
+									title: 'Phone number',
+									cols: { default: 12, xs: 12, sm: 12, md: 12, lg: 12, xl: 3 },
+									fields: [
+										{
+											id: 'WorkPhone',
+											type: 'text',
+											label: 'Work phone',
+											cols: { default: 'auto', xs: 12, sm: 12, md: 12, lg: 12, xl: 12 },
+										},
+									],
+								},
+								{
+									title: 'General information',
+									cols: { default: 12, xs: 12, sm: 12, md: 12, lg: 12, xl: 3 },
+									fields: [
+										{
+											id: 'Id',
+											type: 'number',
+											label: 'Id',
+											disabled: true,
+											cols: { default: 'auto', xs: 12, sm: 12, md: 12, lg: 12, xl: 6 },
+										},
+										{
+											id: 'IDBranch',
+											type: 'number',
+											label: 'Branch',
+											disabled: true,
+											cols: { xs: 12, sm: 12, md: 12, lg: 12, xl: 6 },
+										},
+										{
+											id: 'Name',
+											type: 'text',
+											label: 'Name',
+											cols: { xs: 12, sm: 12, md: 12, lg: 12, xl: 6 },
+										},
+										{
+											id: 'CompanyName',
+											type: 'text',
+											label: 'CompanyName',
+											cols: { xs: 12, sm: 12, md: 12, lg: 12, xl: 6 },
+										},
+										{
+											id: 'OtherPhone',
+											type: 'text',
+											label: 'Other phone',
+											cols: { xs: 12, sm: 12, md: 12, lg: 12, xl: 6 },
+										},
+										{
+											id: 'IsPersonal',
+											type: 'checkbox',
+											label: 'Is personal',
+											cols: { xs: 12, sm: 12, md: 12, lg: 12, xl: 6 },
+										},
+
+										{
+											id: 'Website',
+											type: 'text',
+											label: 'Website',
+											cols: { xs: 12, sm: 12, md: 12, lg: 12, xl: 6 },
+										},
+										{
+											id: 'Email',
+											type: 'email',
+											label: 'Email',
+											cols: { xs: 12, sm: 12, md: 12, lg: 12, xl: 6 },
+										},
+										//  { id: 'DeletedAddressFields',type:'nonRender'},
+									],
+								},
+								{
+									title: 'Addresses',
+									cols: { default: 12, xs: 12, sm: 12, md: 12, lg: 12, xl: 3 },
+									fields: [
+										{
+											id: 'Addresses',
+											type: 'addresses-component',
+										},
+									],
+								},
+								{
+									title: 'Billing address',
+									cols: { default: 12, xs: 12, sm: 12, md: 12, lg: 12, xl: 3 },
+									fields: [
+										{
+											id: 'TaxInfos',
+											type: 'tax-infos-component',
+										},
+									],
+								},
+							],
+						},
+					],
 				},
 				// cssClass: 'modal90',
 			},
-			cssClass: 'modal90'
+			cssClass: 'modal90',
 		});
 
 		await modal.present();
 		const { data } = await modal.onWillDismiss();
-	
 	}
 
 	segmentView = 's1';

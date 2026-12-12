@@ -217,7 +217,7 @@ describe('hall-booking.util', () => {
 				Tables: 8,
 				Guests: 80,
 				Remark: 'D2',
-				HoldExpiredAt: defaultHoldUntil(new Date(2026, 10, 25, 12, 0, 0)),
+				HoldExpiredAt: defaultHoldUntil(new Date(Date.now() + 24 * 3600 * 1000)),
 			},
 			{ Id: 9, IDHall: 99, DateTimeFrom: '2026-11-20T10:00:00', DateTimeTo: '2026-11-20T12:00:00', Status: 'Canceled' },
 		]);

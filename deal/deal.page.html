@@ -25,12 +25,12 @@
 			(selectedRowsChange)="showCommandBySelectedRows($event)"
 		>
 			<!-- One datatable column per property, so every property keeps its own filter.
-				 The card layout (blocks) is done in the scss, not by putting several properties in one cell. -->
+      The card layout (blocks) is done in the scss, not by putting several properties in one cell. -->
 
 			<datatable-column [checkbox]="true" name=""></datatable-column>
 
 			<!-- Card = 2 rows x 2 columns, the second row merged. Block 2 comes first in the DOM so its right floats sit in the
-				 top-right corner and the left floats of block 1 flow (and wrap) in the space left of it. -->
+      top-right corner and the left floats of block 1 flow (and wrap) in the space left of it. -->
 			<!-- Block 2 (top right, min-content): stage bar, the amount comes under it (see below) -->
 			<datatable-column class="col-status" name="Stage" property="IDStage" filterControlType="ng-select" [filterDataSource]="stageFilterList" [filterBindValue]="'Id'">
 				<ng-template let-i="row" datatable-cell-template>
@@ -41,15 +41,18 @@
 						[style.grid-template-columns]="'1fr repeat(' + (i._Stages?.length || 1) + ', var(--bar-width))'"
 						(click)="openStageTimeline($event, i)"
 					>
+						@for (s of i._Stages; track s; let k = $index) {
 						<span
 							class="bar"
 							[ngClass]="{ active: s.Id == i.IDStage }"
 							[ngStyle]="{ 'background-color': 'var(--ion-color-' + s.Color + ')' }"
-							*ngFor="let s of i._Stages; let k = index"
 							[style.grid-column]="k + 2"
 							[title]="s.Name"
 						></span>
-						<ion-text class="bar-title" [color]="i._Stage?.Color"> {{ i._Stage ? i._Stage.Name : ('No pipeline yet' | translate) }} </ion-text>
+						}
+						<ion-text class="bar-title" [color]="$safeNavigationMigration(i._Stage?.Color)">
+							{{ i._Stage ? i._Stage.Name : ('No pipeline yet' | translate) }}
+						</ion-text>
 					</span>
 				</ng-template>
 			</datatable-column>
@@ -71,19 +74,23 @@
 				[filterBindValue]="'Id'"
 			>
 				<ng-template let-i="row" datatable-cell-template>
-					<ion-chip outline color="primary" *ngIf="i.IDType" [title]="serviceTypeName(i.IDType)">
+					@if (i.IDType) {
+					<ion-chip outline color="primary" [title]="serviceTypeName(i.IDType)">
 						<ion-icon [name]="i._TypeIcon"></ion-icon>
 						<ion-label>{{ serviceTypeName(i.IDType) }}</ion-label>
 					</ion-chip>
+					}
 				</ng-template>
 			</datatable-column>
 
 			<datatable-column class="col-chip col-guests" name="Guests" property="NumberOfGuests" filterControlType="number">
 				<ng-template let-i="row" datatable-cell-template>
-					<ion-chip outline color="medium" *ngIf="i.NumberOfGuests" [title]="'Guests' | translate">
+					@if (i.NumberOfGuests) {
+					<ion-chip outline color="medium" [title]="'Guests' | translate">
 						<ion-icon name="people-outline"></ion-icon>
 						<ion-label>{{ i.NumberOfGuests | number: '1.0-0' }}</ion-label>
 					</ion-chip>
+					}
 				</ng-template>
 			</datatable-column>
 
@@ -98,18 +105,22 @@
 
 			<datatable-column class="col-chip col-probability" name="Probability" property="Probability" filterControlType="number">
 				<ng-template let-i="row" datatable-cell-template>
-					<ion-chip outline color="primary" *ngIf="i.Probability != null && !i.IsClosed" [title]="'Probability' | translate">
+					@if (i.Probability != null && !i.IsClosed) {
+					<ion-chip outline color="primary" [title]="'Probability' | translate">
 						<ion-label>{{ i.Probability }}%</ion-label>
 					</ion-chip>
+					}
 				</ng-template>
 			</datatable-column>
 
 			<datatable-column class="col-chip col-days" name="Days in stage" property="StageChangedDate" filterControlType="date">
 				<ng-template let-i="row" datatable-cell-template>
-					<ion-chip outline color="medium" *ngIf="daysInStage(i) != null" [title]="'Days in stage' | translate">
+					@if (daysInStage(i) != null) {
+					<ion-chip outline color="medium" [title]="'Days in stage' | translate">
 						<ion-icon name="time-outline"></ion-icon>
 						<ion-label>{{ daysInStage(i) }} {{ 'days' | translate }}</ion-label>
 					</ion-chip>
+					}
 				</ng-template>
 			</datatable-column>
 
@@ -123,33 +134,38 @@
 				[filterBindValue]="'Id'"
 			>
 				<ng-template let-i="row" datatable-cell-template>
-					<ion-chip outline color="medium" *ngIf="i._Owner" [title]="'Owner' | translate">
+					@if (i._Owner) {
+					<ion-chip outline color="medium" [title]="'Owner' | translate">
 						<ion-icon name="person-circle-outline"></ion-icon>
 						<ion-label>{{ i._Owner }}</ion-label>
 					</ion-chip>
+					}
 				</ng-template>
 			</datatable-column>
 
 			<!-- Block 2, last line: the amount. Absolute inside the stage float (3 lines high), so it takes no part in the float rules
-				 and the customer line is free to sit beside the stage. -->
+      and the customer line is free to sit beside the stage. -->
 			<datatable-column class="col-number bold" format="1.0-0" name="Amount" property="Amount"></datatable-column>
 
 			<!-- Block 3 (second row, merged = full width): customer, then deal name + status chip, remark -->
 			<datatable-column class="col-name col-customer" name="Customer" property="IDContact" [canSort]="false">
 				<ng-template let-i="row" datatable-cell-template>
-					<span class="customer-line" *ngIf="i._Customer || i.IDContact">
+					@if (i._Customer || i.IDContact) {
+					<span class="customer-line">
 						<ion-icon
 							class="customer-type-icon"
 							[color]="i._CustomerIsPersonal ? 'success' : 'warning'"
 							[name]="i._CustomerIsPersonal ? 'person-outline' : 'business-outline'"
 						></ion-icon>
-						<a *ngIf="i.IDContact; else customerPlain" href="javascript:void(0)" class="clickable" (click)="openPartnerProfile($event, i)">
+						@if (i.IDContact) {
+						<a href="javascript:void(0)" class="clickable" (click)="openPartnerProfile($event, i)">
 							<ion-text color="dark">{{ i._Customer }}</ion-text>
 						</a>
-						<ng-template #customerPlain>
-							<ion-text color="dark">{{ i._Customer }}</ion-text>
-						</ng-template>
+						} @else {
+						<ion-text color="dark">{{ i._Customer }}</ion-text>
+						}
 					</span>
+					}
 				</ng-template>
 			</datatable-column>
 

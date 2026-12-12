@@ -1,6 +1,6 @@
-import { ChangeDetectorRef, Component, Input } from '@angular/core';
+import { ChangeDetectorRef, Component, Input, ChangeDetectionStrategy } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
-import { AlertController, LoadingController, ModalController, NavController } from '@ionic/angular';
+import { AlertController, LoadingController, ModalController, NavController } from '@ionic/angular/lazy';
 import { TranslateService } from '@ngx-translate/core';
 import { PageBase } from 'src/app/page-base';
 import { EnvService } from 'src/app/services/core/env.service';
@@ -11,6 +11,7 @@ import { CRM_ContactService } from '../../.services/contact.service';
 	selector: 'app-bp-tax-address-modal',
 	templateUrl: './bp-tax-address-modal.component.html',
 	styleUrls: ['./bp-tax-address-modal.component.scss'],
+	changeDetection: ChangeDetectionStrategy.Eager,
 	standalone: false,
 })
 export class BpTaxAddressModal extends PageBase {
@@ -40,7 +41,7 @@ export class BpTaxAddressModal extends PageBase {
 			IDPartner: [''],
 			Id: [''],
 			Code: [''],
-			Name: ['',Validators.required],
+			Name: ['', Validators.required],
 			CompanyName: ['', Validators.required],
 			TaxCode: ['', Validators.required],
 			WorkPhone: [''],
@@ -80,7 +81,8 @@ export class BpTaxAddressModal extends PageBase {
 
 	changeIsDefault(form: FormGroup) {
 		if (!this.canEdit) return;
-		this.contactService.changeIsDefaultTaxAddresses({
+		this.contactService
+			.changeIsDefaultTaxAddresses({
 				Id: form.get('Id').value,
 				Value: form.get('IsDefault').value,
 				IDPartner: this.IDPartner,
@@ -180,7 +182,8 @@ export class BpTaxAddressModal extends PageBase {
 		}
 
 		this.showSpinner = true;
-		this.contactService.searchUnitInforByTaxCode({
+		this.contactService
+			.searchUnitInforByTaxCode({
 				TaxCode: value,
 			})
 			.then((result: any) => {

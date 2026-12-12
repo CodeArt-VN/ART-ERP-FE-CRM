@@ -1,8 +1,8 @@
 import { CRM_OpportunityService } from '../../.services/opportunity.service';
-import { ChangeDetectorRef, Component, Input } from '@angular/core';
+import { ChangeDetectorRef, Component, Input, ChangeDetectionStrategy } from '@angular/core';
 import { FormBuilder } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
-import { AlertController, LoadingController, ModalController, NavController } from '@ionic/angular';
+import { AlertController, LoadingController, ModalController, NavController } from '@ionic/angular/lazy';
 
 import { PageBase } from 'src/app/page-base';
 import { EnvService } from 'src/app/services/core/env.service';
@@ -13,6 +13,7 @@ import { gateMessages, isTaskFinished, missingRequiredFields } from '../pipeline
 @Component({
 	selector: 'app-stage-transition-modal',
 	templateUrl: './stage-transition-modal.page.html',
+	changeDetection: ChangeDetectionStrategy.Eager,
 	standalone: false,
 })
 export class StageTransitionModalPage extends PageBase {

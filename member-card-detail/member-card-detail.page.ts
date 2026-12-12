@@ -1,7 +1,7 @@
-import { Component, ChangeDetectorRef } from '@angular/core';
+import { Component, ChangeDetectorRef, ChangeDetectionStrategy } from '@angular/core';
 import { FormBuilder, Validators, FormControl } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
-import { NavController, LoadingController, AlertController } from '@ionic/angular';
+import { NavController, LoadingController, AlertController } from '@ionic/angular/lazy';
 
 import { PageBase } from 'src/app/page-base';
 import { CommonService } from 'src/app/services/core/common.service';
@@ -12,10 +12,10 @@ import { BRA_BranchProvider, CRM_ContactProvider, CRM_MemberCardProvider } from 
 	selector: 'app-member-card-detail',
 	templateUrl: './member-card-detail.page.html',
 	styleUrls: ['./member-card-detail.page.scss'],
+	changeDetection: ChangeDetectionStrategy.Eager,
 	standalone: false,
 })
 export class MemberCardDetailPage extends PageBase {
-
 	statusList = [];
 	typeList = [];
 	subTypeList = [];
@@ -60,18 +60,13 @@ export class MemberCardDetailPage extends PageBase {
 	}
 
 	preLoadData(event?: any): void {
-		Promise.all([
-			this.env.getStatus('StandardApprovalStatus'), 
-			this.env.getType('MemberCardType'),
-			this.env.getType('MemberCardSubType')]).then((values: any) => {
+		Promise.all([this.env.getStatus('StandardApprovalStatus'), this.env.getType('MemberCardType'), this.env.getType('MemberCardSubType')]).then((values: any) => {
 			this.statusList = values[0];
 			this.typeList = values[1];
 			this.subTypeList = values[2];
 			super.preLoadData(event);
 		});
 	}
-
-	
 
 	loadedData(event?: any, ignoredFromGroup?: boolean): void {
 		if (this.item._Member) {
@@ -80,8 +75,6 @@ export class MemberCardDetailPage extends PageBase {
 		this._memberDataSource.initSearch();
 		super.loadedData(event, ignoredFromGroup);
 	}
-;
-
 	_memberDataSource = this.buildSelectDataSource((term) => {
 		return this.contactProvider.search({ SkipAddress: true, SortBy: ['Id_desc'], Take: 20, Skip: 0, Keyword: term });
 	});

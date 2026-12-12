@@ -2,9 +2,11 @@
 	<ion-toolbar>
 		<ion-title>{{ 'Billing address' | translate }}</ion-title>
 		<ion-buttons slot="primary">
-			<ion-button title="{{ 'Delete' | translate }}" *ngIf="this.item?.Id && pageConfig.canDelete" (click)="delete()">
-				<ion-icon color="danger" slot="icon-only" name="trash-outline"></ion-icon>
-			</ion-button>
+			@if (this.item?.Id && pageConfig.canDelete) {
+				<ion-button title="{{ 'Delete' | translate }}" (click)="delete()">
+					<ion-icon color="danger" slot="icon-only" name="trash-outline"></ion-icon>
+				</ion-button>
+			}
 			<ion-button title="{{ 'Close' | translate }}" color="secondary" (click)="closeModal()">
 				<ion-icon slot="icon-only" name="close"></ion-icon>
 			</ion-button>
@@ -32,24 +34,24 @@
 						</span>
 					</div>
 
-					<app-form-control
-						*ngIf="hasTaxCode"
-						[field]="{ id: 'TaxCode', label: 'Tax identification number', type: 'text', form: formGroup }"
-						(change)="changeTaxCode($event)"
-					></app-form-control>
+					@if (hasTaxCode) {
+						<app-form-control
+							[field]="{ id: 'TaxCode', label: 'Tax identification number', type: 'text', form: formGroup }"
+							(change)="changeTaxCode($event)"
+						></app-form-control>
+					}
 
-					<app-form-control
-						*ngIf="!hasTaxCode"
-						[field]="{ id: 'Name', label: 'Buyer', type: 'text', form: formGroup }"
-						(change)="saveAddress(formGroup)"
-					></app-form-control>
+					@if (!hasTaxCode) {
+						<app-form-control [field]="{ id: 'Name', label: 'Buyer', type: 'text', form: formGroup }" (change)="saveAddress(formGroup)"></app-form-control>
+					}
 					<app-form-control [field]="{ id: 'CompanyName', label: 'Company name', type: 'text', form: formGroup }" (change)="saveAddress(formGroup)"></app-form-control>
 					<app-form-control [field]="{ id: 'BillingAddress', label: 'Address', type: 'text', form: formGroup }" (change)="saveAddress(formGroup)"></app-form-control>
-					<app-form-control
-						*ngIf="!hasTaxCode"
-						[field]="{ id: 'IdentityCardNumber', label: 'Identity card number', type: 'text', form: formGroup }"
-						(change)="saveAddress(formGroup)"
-					></app-form-control>
+					@if (!hasTaxCode) {
+						<app-form-control
+							[field]="{ id: 'IdentityCardNumber', label: 'Identity card number', type: 'text', form: formGroup }"
+							(change)="saveAddress(formGroup)"
+						></app-form-control>
+					}
 					<app-form-control [field]="{ id: 'Email', label: 'Email', type: 'text', form: formGroup }" (change)="saveAddress(formGroup)"></app-form-control>
 				</ion-col>
 			</ion-row>

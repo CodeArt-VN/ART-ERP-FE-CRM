@@ -1,6 +1,6 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
-import { NavController, ModalController, AlertController, LoadingController, PopoverController } from '@ionic/angular';
+import { NavController, ModalController, AlertController, LoadingController, PopoverController } from '@ionic/angular/lazy';
 import { Location } from '@angular/common';
 import { PageBase } from 'src/app/page-base';
 import { EnvService } from 'src/app/services/core/env.service';
@@ -12,6 +12,7 @@ import { HALL_FLOORS, HALL_KINDS, centerDivider, centerOptions, floorDivider, co
 	selector: 'app-hall',
 	templateUrl: 'hall.page.html',
 	styleUrls: ['hall.page.scss'],
+	changeDetection: ChangeDetectionStrategy.Eager,
 	standalone: false,
 })
 export class HallPage extends PageBase {

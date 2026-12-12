@@ -1,11 +1,12 @@
-import { Component, Input } from '@angular/core';
-import { PopoverController } from '@ionic/angular';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
+import { PopoverController } from '@ionic/angular/lazy';
 import { StageTimelineStep } from './deal-list.util';
 
 @Component({
 	selector: 'app-deal-stage-timeline-popover',
 	templateUrl: 'deal-stage-timeline.popover.html',
 	styleUrls: ['deal-stage-timeline.popover.scss'],
+	changeDetection: ChangeDetectionStrategy.Eager,
 	standalone: false,
 })
 export class DealStageTimelinePopoverComponent {

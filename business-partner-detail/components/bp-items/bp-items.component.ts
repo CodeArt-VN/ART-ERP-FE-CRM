@@ -1,7 +1,7 @@
-import { Component, ChangeDetectorRef, Input, Output, EventEmitter, ViewChild } from '@angular/core';
+import { Component, ChangeDetectorRef, Input, Output, EventEmitter, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { FormBuilder, FormGroup, Validators, FormControl, FormArray } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
-import { AlertController, LoadingController, ModalController, NavController } from '@ionic/angular';
+import { AlertController, LoadingController, ModalController, NavController } from '@ionic/angular/lazy';
 import { PageBase } from 'src/app/page-base';
 import { EnvService } from 'src/app/services/core/env.service';
 import { WMS_ItemProvider } from 'src/app/services/static/services.service';
@@ -15,6 +15,7 @@ import { ItemPickerPage } from 'src/app/pages/WMS/item-picker/item-picker.page';
 	selector: 'app-bp-items',
 	templateUrl: './bp-items.component.html',
 	styleUrls: ['./bp-items.component.scss'],
+	changeDetection: ChangeDetectionStrategy.Eager,
 	standalone: false,
 })
 export class BPItemsComponent extends PageBase {
@@ -162,10 +163,7 @@ export class BPItemsComponent extends PageBase {
 		const formData: FormData = new FormData();
 		formData.append('fileKey', event.target.files[0], event.target.files[0].name);
 		this.env
-			.showLoading(
-				'Please wait for a few moments',
-				this.pageProvider.importItemInVendor(this.id, formData)
-			)
+			.showLoading('Please wait for a few moments', this.pageProvider.importItemInVendor(this.id, formData))
 			.then((resp: any) => {
 				this.refresh();
 				if (resp.ErrorList && resp.ErrorList.length) {
@@ -215,7 +213,7 @@ export class BPItemsComponent extends PageBase {
 		if (data && data.length) {
 			let postDTO = {
 				IDVendor: this.id,
-				Items: data.map(i => ({ Id: i.Id }))
+				Items: data.map((i) => ({ Id: i.Id })),
 			};
 
 			this.env

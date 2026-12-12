@@ -1,14 +1,10 @@
-import { ChangeDetectorRef, Component, Input } from '@angular/core';
+import { ChangeDetectorRef, Component, Input, ChangeDetectionStrategy } from '@angular/core';
 import { FormArray, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
-import { AlertController, LoadingController, ModalController, NavController } from '@ionic/angular';
+import { AlertController, LoadingController, ModalController, NavController } from '@ionic/angular/lazy';
 import { PageBase } from 'src/app/page-base';
 import { EnvService } from 'src/app/services/core/env.service';
-import {
-	CRM_ContactProvider,
-	CRM_HallProvider,
-	CRM_OpportunityProvider,
-} from 'src/app/services/static/services.service';
+import { CRM_ContactProvider, CRM_HallProvider, CRM_OpportunityProvider } from 'src/app/services/static/services.service';
 import { CRM_HallBookingService } from '../.services/hall-booking.service';
 import {
 	HallEventSlotInput,
@@ -45,6 +41,7 @@ import {
 	selector: 'app-hall-book-modal',
 	templateUrl: './hall-book-modal.page.html',
 	styleUrls: ['./hall-book-modal.page.scss'],
+	changeDetection: ChangeDetectionStrategy.Eager,
 	standalone: false,
 })
 export class HallBookModalPage extends PageBase {
@@ -235,11 +232,7 @@ export class HallBookModalPage extends PageBase {
 
 	/** actionConfirm value — hall names for the matching rows (not deal name). */
 	private confirmLabel(action: 'submit' | 'approve' | 'disapprove' | 'cancel' | 'delete') {
-		return hallBookingActionConfirmLabel(
-			this.groupSlotRefs(),
-			action,
-			this.hall?.Name || this.booking?.HallName || 'Book schedule'
-		);
+		return hallBookingActionConfirmLabel(this.groupSlotRefs(), action, this.hall?.Name || this.booking?.HallName || 'Book schedule');
 	}
 
 	private approvalTargets(action: 'submit' | 'approve' | 'disapprove' | 'cancel' | 'delete') {
@@ -298,9 +291,7 @@ export class HallBookModalPage extends PageBase {
 		const targets = this.approvalTargets('delete');
 		if (!this.showDeleteBooking || !targets.length || this.busy || this.submitAttempt) return;
 		this.env
-			.actionConfirm('delete', targets.length, this.confirmLabel('delete'), this.pageConfig.pageTitle, () =>
-				this.pageProvider.delete(targets)
-			)
+			.actionConfirm('delete', targets.length, this.confirmLabel('delete'), this.pageConfig.pageTitle, () => this.pageProvider.delete(targets))
 			.then(() => {
 				this.env.showMessage('DELETE_RESULT_SUCCESS', 'success');
 				this.submitAttempt = false;
@@ -531,13 +522,7 @@ export class HallBookModalPage extends PageBase {
 		};
 	}
 
-	private async loadSlotsForOpportunity(
-		oppId: number,
-		preferredBooking: any,
-		hallId: any,
-		seedStatus: string,
-		opts?: { appendNewSlot?: boolean }
-	) {
+	private async loadSlotsForOpportunity(oppId: number, preferredBooking: any, hallId: any, seedStatus: string, opts?: { appendNewSlot?: boolean }) {
 		const appendNew = !!opts?.appendNewSlot;
 		const rows = await this.loadOppBookings(oppId);
 		const slots = groupOppBookingsIntoEventSlots(rows);
@@ -748,31 +733,19 @@ export class HallBookModalPage extends PageBase {
 
 	private newEventSlotGroup(slot: HallEventSlotInput = {}): FormGroup {
 		const status = bookModalStatusValue(slot.status) || 'Hold';
-		let from =
-			toDateTimeLocalValue(slot.dateTimeFrom) ||
-			(slot.dateKey ? `${slot.dateKey}T${slot.timeFrom || '11:00'}` : '') ||
-			'';
-		let to =
-			toDateTimeLocalValue(slot.dateTimeTo) ||
-			(slot.dateKey ? `${slot.dateKey}T${slot.timeTo || '15:00'}` : '') ||
-			'';
+		let from = toDateTimeLocalValue(slot.dateTimeFrom) || (slot.dateKey ? `${slot.dateKey}T${slot.timeFrom || '11:00'}` : '') || '';
+		let to = toDateTimeLocalValue(slot.dateTimeTo) || (slot.dateKey ? `${slot.dateKey}T${slot.timeTo || '15:00'}` : '') || '';
 		if (from) to = adjustEventSlotToAfterFrom(from, to, from);
 		return this.formBuilder.group({
 			DateTimeFrom: [from, Validators.required],
 			DateTimeTo: [to, Validators.required],
-			IDHalls: [
-				slot.hallIds || [],
-				(c) => (Array.isArray(c.value) && c.value.map(Number).some((id) => Number.isFinite(id) && id > 0) ? null : { required: true }),
-			],
+			IDHalls: [slot.hallIds || [], (c) => (Array.isArray(c.value) && c.value.map(Number).some((id) => Number.isFinite(id) && id > 0) ? null : { required: true })],
 			Tables: [slot.tables ?? null],
 			Guests: [slot.guests ?? null],
 			Remark: [slot.remark || ''],
 			// Status view-only — change only via Submit / Approve / Disapprove / Cancel APIs.
 			Status: [{ value: status, disabled: true }, Validators.required],
-			HoldExpiredAt: [
-				slot.holdExpiredAt || (status === 'Hold' ? toDateTimeLocalValue(defaultHoldUntil()) : ''),
-				status === 'Hold' ? [Validators.required] : [],
-			],
+			HoldExpiredAt: [slot.holdExpiredAt || (status === 'Hold' ? toDateTimeLocalValue(defaultHoldUntil()) : ''), status === 'Hold' ? [Validators.required] : []],
 			HallBookingIds: [slot.hallBookingIds || {}],
 		});
 	}
@@ -813,9 +786,7 @@ export class HallBookModalPage extends PageBase {
 			end.setHours(15, 0, 0, 0);
 			nextTo = toDateTimeLocalValue(end);
 		}
-		const prevHalls = (hallIds?.length ? hallIds : prevRaw?.IDHalls || [])
-			.map(Number)
-			.filter((id) => Number.isFinite(id) && id > 0);
+		const prevHalls = (hallIds?.length ? hallIds : prevRaw?.IDHalls || []).map(Number).filter((id) => Number.isFinite(id) && id > 0);
 		this.pushEventSlot({
 			dateTimeFrom: nextFrom,
 			dateTimeTo: nextTo,
@@ -995,8 +966,7 @@ export class HallBookModalPage extends PageBase {
 	private async runCancelOnIds(ids: number[]) {
 		const list = [...new Set((ids || []).map(Number).filter((id) => Number.isFinite(id) && id > 0))];
 		if (this.busy || !list.length) return;
-		const prompt =
-			list.length === 1 ? 'Do you want to cancel this booking?' : 'Do you want to cancel the selected hall bookings?';
+		const prompt = list.length === 1 ? 'Do you want to cancel this booking?' : 'Do you want to cancel the selected hall bookings?';
 		try {
 			await this.env.showPrompt(prompt, null, 'Cancel booking');
 		} catch {
@@ -1113,12 +1083,7 @@ export class HallBookModalPage extends PageBase {
 			this.closeModal({ saved: true, results: [res] });
 		} catch (err: any) {
 			const bodyErr = err?.error;
-			const msg =
-				this.bookFailureMessage(bodyErr) ||
-				bodyErr?.Message ||
-				bodyErr?.message ||
-				err?.message ||
-				'Cannot save';
+			const msg = this.bookFailureMessage(bodyErr) || bodyErr?.Message || bodyErr?.message || err?.message || 'Cannot save';
 			this.env.showMessage(msg, 'danger');
 		} finally {
 			this.busy = false;
@@ -1140,5 +1105,4 @@ export class HallBookModalPage extends PageBase {
 		if (Array.isArray(res.Errors) && res.Errors.length) return String(res.Errors[0]);
 		return fallback;
 	}
-
 }

@@ -4,12 +4,15 @@
 			<ion-button color="dark"> {{ title | translate }} </ion-button>
 		</ion-buttons>
 		<ion-buttons slot="end">
-			<ion-button *ngIf="currentStep === 1" fill="clear" [disabled]="isBusy" (click)="addNewRequest()" [title]="'Add customers' | translate">
+			@if (currentStep === 1) {
+			<ion-button fill="clear" [disabled]="isBusy" (click)="addNewRequest()" [title]="'Add customers' | translate">
 				<ion-icon slot="icon-only" name="person-add-outline"></ion-icon>
 			</ion-button>
-			<ion-button *ngIf="currentStep === 1" fill="clear" [disabled]="isBusy" (click)="openImportFilePicker()" [title]="'Import Excel' | translate">
+			} @if (currentStep === 1) {
+			<ion-button fill="clear" [disabled]="isBusy" (click)="openImportFilePicker()" [title]="'Import Excel' | translate">
 				<ion-icon slot="icon-only" name="cloud-upload-outline"></ion-icon>
 			</ion-button>
+			}
 			<ion-button (click)="closeModal()" fill="clear" [title]="'Close' | translate">
 				<ion-icon slot="icon-only" name="close"></ion-icon>
 			</ion-button>
@@ -30,201 +33,208 @@
 
 <ion-content [fullscreen]="true" appScrollbarTheme forceOverscroll="false" [class.is-empty-queue]="currentStep === 1 && !filteredRequestList.length">
 	<!-- STEP 1: Queue -->
-	<ng-container *ngIf="currentStep === 1">
-		<app-page-message
-			[itemsLength]="filteredRequestList.length"
-			[showSpinner]="false"
-			message="No customers selected"
-			subMessage="Add customers or import Excel to start writing membership cards."
-			[minHeight]="'200px'"
-		>
-			<div class="empty-actions">
-				<ion-button color="primary" size="small" (click)="addNewRequest()">
-					<ion-icon slot="start" name="person-add-outline"></ion-icon>
-					{{ 'Add customers' | translate }}
+	@if (currentStep === 1) {
+	<app-page-message
+		[itemsLength]="filteredRequestList.length"
+		[showSpinner]="false"
+		message="No customers selected"
+		subMessage="Add customers or import Excel to start writing membership cards."
+		[minHeight]="'200px'"
+	>
+		<div class="empty-actions">
+			<ion-button color="primary" size="small" (click)="addNewRequest()">
+				<ion-icon slot="start" name="person-add-outline"></ion-icon>
+				{{ 'Add customers' | translate }}
+			</ion-button>
+			<ion-button fill="outline" color="primary" size="small" (click)="openImportFilePicker()">
+				<ion-icon slot="start" name="cloud-upload-outline"></ion-icon>
+				{{ 'Import Excel' | translate }}
+			</ion-button>
+		</div>
+	</app-page-message>
+	@if (filteredRequestList.length) { @if (hasImportSummary) {
+	<ion-list-header>
+		<ion-label>{{ 'Import result' | translate }}</ion-label>
+		@if (importChecklistUrl) {
+		<ion-button fill="clear" size="small" (click)="downloadImportChecklist()"> {{ 'Download checklist' | translate }} </ion-button>
+		}
+	</ion-list-header>
+	<ion-list [inset]="true">
+		<ion-item>
+			<ion-label>{{ 'Total rows' | translate }}</ion-label>
+			<ion-note slot="end">{{ importSummary?.TotalRows || 0 }}</ion-note>
+		</ion-item>
+		<ion-item>
+			<ion-label>{{ 'Queued' | translate }}</ion-label>
+			<ion-note slot="end" color="primary">{{ lastImportedQueueCount }}</ion-note>
+		</ion-item>
+		<ion-item>
+			<ion-label>{{ 'Created contacts' | translate }}</ion-label>
+			<ion-note slot="end">{{ importSummary?.CreatedContactCount || 0 }}</ion-note>
+		</ion-item>
+		<ion-item>
+			<ion-label>{{ 'Invalid rows' | translate }}</ion-label>
+			<ion-note slot="end" color="danger">{{ importSummary?.InvalidRowCount || 0 }}</ion-note>
+		</ion-item>
+	</ion-list>
+	}
+	<ion-list [inset]="true">
+		<app-virtual-viewport #queueVp="virtualViewport" mode="page" class="page-mode" [items]="filteredRequestList" idKey="requestId" [defaultItemSize]="72">
+			@for (request of queueVp.renderedItems; track trackByRequest($index, request)) {
+			<ion-item
+				[button]="true"
+				[detail]="false"
+				(click)="selectRequest(request)"
+				[class.item-selected]="selectedRequest?.requestId === request.requestId"
+				[virtualItemMeasure]="request.requestId"
+				[measureGeneration]="queueVp.measureGeneration"
+				(heightMeasured)="queueVp.onItemMeasured(request.requestId, $event)"
+			>
+				<ion-icon
+					slot="start"
+					[name]="request.requestStatus === 'Completed' ? 'checkmark-circle' : 'card-outline'"
+					[color]="request.requestStatus === 'Completed' ? 'success' : request.requestStatus === 'Failed' ? 'danger' : 'medium'"
+				></ion-icon>
+				<ion-label>
+					<p>
+						@if (request.selectedContactId) {
+						<ion-text color="primary">#{{ request.selectedContactId }}</ion-text>
+						} @if (request.selectedContact?.Code) {
+						<b> {{ request.selectedContact.Code }}</b>
+						}
+					</p>
+					<h4 class="ion-text-wrap">
+						@if (request.displayName) {
+						<span>{{ request.displayName }}</span>
+						}
+					</h4>
+					@if (request.selectedContact?.CompanyName) {
+					<p>{{ request.selectedContact.CompanyName }}</p>
+					} @if (!request.selectedContactId) {
+					<p>
+						<ion-text color="warning">{{ 'Contact is not assigned yet.' | translate }}</ion-text>
+					</p>
+					} @if (request.displayCode) {
+					<p>{{ 'Card Code' | translate }}: {{ request.displayCode }}</p>
+					}
+				</ion-label>
+				<ion-button color="danger" slot="end" fill="clear" (click)="removeQueuedRequest(request, $event)" [disabled]="isBusy">
+					<ion-icon slot="icon-only" name="trash-outline"></ion-icon>
 				</ion-button>
-				<ion-button fill="outline" color="primary" size="small" (click)="openImportFilePicker()">
-					<ion-icon slot="start" name="cloud-upload-outline"></ion-icon>
-					{{ 'Import Excel' | translate }}
-				</ion-button>
-			</div>
-		</app-page-message>
-
-		<ng-container *ngIf="filteredRequestList.length">
-			<ng-container *ngIf="hasImportSummary">
-				<ion-list-header>
-					<ion-label>{{ 'Import result' | translate }}</ion-label>
-					<ion-button *ngIf="importChecklistUrl" fill="clear" size="small" (click)="downloadImportChecklist()"> {{ 'Download checklist' | translate }} </ion-button>
-				</ion-list-header>
-				<ion-list [inset]="true">
-					<ion-item>
-						<ion-label>{{ 'Total rows' | translate }}</ion-label>
-						<ion-note slot="end">{{ importSummary?.TotalRows || 0 }}</ion-note>
-					</ion-item>
-					<ion-item>
-						<ion-label>{{ 'Queued' | translate }}</ion-label>
-						<ion-note slot="end" color="primary">{{ lastImportedQueueCount }}</ion-note>
-					</ion-item>
-					<ion-item>
-						<ion-label>{{ 'Created contacts' | translate }}</ion-label>
-						<ion-note slot="end">{{ importSummary?.CreatedContactCount || 0 }}</ion-note>
-					</ion-item>
-					<ion-item>
-						<ion-label>{{ 'Invalid rows' | translate }}</ion-label>
-						<ion-note slot="end" color="danger">{{ importSummary?.InvalidRowCount || 0 }}</ion-note>
-					</ion-item>
-				</ion-list>
-			</ng-container>
-
-			<ion-list [inset]="true">
-				<app-virtual-viewport
-					#queueVp="virtualViewport"
-					mode="page"
-					class="page-mode"
-					[items]="filteredRequestList"
-					idKey="requestId"
-					[defaultItemSize]="72"
-				>
-					<ion-item
-						*ngFor="let request of queueVp.renderedItems; trackBy: trackByRequest"
-						[button]="true"
-						[detail]="false"
-						(click)="selectRequest(request)"
-						[class.item-selected]="selectedRequest?.requestId === request.requestId"
-						[virtualItemMeasure]="request.requestId"
-						[measureGeneration]="queueVp.measureGeneration"
-						(heightMeasured)="queueVp.onItemMeasured(request.requestId, $event)"
-					>
-						<ion-icon
-							slot="start"
-							[name]="request.requestStatus === 'Completed' ? 'checkmark-circle' : 'card-outline'"
-							[color]="request.requestStatus === 'Completed' ? 'success' : request.requestStatus === 'Failed' ? 'danger' : 'medium'"
-						></ion-icon>
-						<ion-label>
-							<p>
-								<ion-text color="primary" *ngIf="request.selectedContactId">#{{ request.selectedContactId }}</ion-text>
-								<b *ngIf="request.selectedContact?.Code"> {{ request.selectedContact.Code }}</b>
-							</p>
-							<h4 class="ion-text-wrap">
-								<span *ngIf="request.displayName">{{ request.displayName }}</span>
-							</h4>
-							<p *ngIf="request.selectedContact?.CompanyName">{{ request.selectedContact.CompanyName }}</p>
-							<p *ngIf="!request.selectedContactId">
-								<ion-text color="warning">{{ 'Contact is not assigned yet.' | translate }}</ion-text>
-							</p>
-							<p *ngIf="request.displayCode">{{ 'Card Code' | translate }}: {{ request.displayCode }}</p>
-						</ion-label>
-						<ion-button color="danger" slot="end" fill="clear" (click)="removeQueuedRequest(request, $event)" [disabled]="isBusy">
-							<ion-icon slot="icon-only" name="trash-outline"></ion-icon>
-						</ion-button>
-					</ion-item>
-				</app-virtual-viewport>
-			</ion-list>
-		</ng-container>
-	</ng-container>
+			</ion-item>
+			}
+		</app-virtual-viewport>
+	</ion-list>
+	} }
 
 	<!-- STEP 2: Write -->
-	<ng-container *ngIf="currentStep === 2">
-		<ion-list [inset]="true">
-			<ion-item [class.is-error]="writePhase === 'error'" [class.is-success]="writePhase === 'success' || writePhase === 'completed'">
-				<ion-spinner *ngIf="isBusy" slot="start" name="crescent"></ion-spinner>
-				<ion-icon
-					*ngIf="!isBusy"
-					slot="start"
-					[name]="writePhase === 'completed' || writePhase === 'success' ? 'checkmark-circle' : writePhase === 'error' ? 'alert-circle' : 'radio-outline'"
-					[color]="writePhase === 'completed' || writePhase === 'success' ? 'success' : writePhase === 'error' ? 'danger' : 'primary'"
-				></ion-icon>
-				<ion-label class="ion-text-wrap">
-					<h2>{{ writeStateLabel | translate }}</h2>
-					<p *ngIf="statusMessage">{{ statusMessage | translate }}</p>
-					<p *ngIf="errorMessage">
-						<ion-text color="danger">{{ errorMessage | translate }}</ion-text>
-					</p>
-				</ion-label>
-			</ion-item>
-		</ion-list>
-
-		<ng-container *ngIf="selectedRequest">
-			<ion-list [inset]="true">
-				<ion-item>
-					<ion-icon color="primary" slot="start" name="person-outline"></ion-icon>
+	@if (currentStep === 2) {
+	<ion-list [inset]="true">
+		<ion-item [class.is-error]="writePhase === 'error'" [class.is-success]="writePhase === 'success' || writePhase === 'completed'">
+			@if (isBusy) {
+			<ion-spinner slot="start" name="crescent"></ion-spinner>
+			} @if (!isBusy) {
+			<ion-icon
+				slot="start"
+				[name]="writePhase === 'completed' || writePhase === 'success' ? 'checkmark-circle' : writePhase === 'error' ? 'alert-circle' : 'radio-outline'"
+				[color]="writePhase === 'completed' || writePhase === 'success' ? 'success' : writePhase === 'error' ? 'danger' : 'primary'"
+			></ion-icon>
+			}
+			<ion-label class="ion-text-wrap">
+				<h2>{{ writeStateLabel | translate }}</h2>
+				@if (statusMessage) {
+				<p>{{ statusMessage | translate }}</p>
+				} @if (errorMessage) {
+				<p>
+					<ion-text color="danger">{{ errorMessage | translate }}</ion-text>
+				</p>
+				}
+			</ion-label>
+		</ion-item>
+	</ion-list>
+	@if (selectedRequest) {
+	<ion-list [inset]="true">
+		<ion-item>
+			<ion-icon color="primary" slot="start" name="person-outline"></ion-icon>
+			<ion-label>
+				<h2 class="ion-text-wrap">
+					@if (selectedContactId) {
+					<ion-text color="primary">#{{ selectedContactId }}</ion-text>
+					} @if (selectedContact?.Code) {
+					<b> {{ selectedContact.Code }}</b>
+					} @if (selectedRequest.displayName) {
+					<span> {{ selectedRequest.displayName }}</span>
+					}
+				</h2>
+				@if (selectedContact?.CompanyName) {
+				<p>{{ selectedContact.CompanyName }}</p>
+				}
+			</ion-label>
+		</ion-item>
+		<ion-item>
+			<ion-icon color="primary" slot="start" name="phone-portrait-outline"></ion-icon>
+			<ion-label>{{ 'Writer' | translate }}</ion-label>
+			<ion-note slot="end">{{ activeWriterLabel | translate }}</ion-note>
+		</ion-item>
+		@if (lastDetectedSerial) {
+		<ion-item>
+			<ion-icon color="primary" slot="start" name="barcode-outline"></ion-icon>
+			<ion-label>{{ 'Card serial' | translate }}</ion-label>
+			<ion-note slot="end" color="primary">{{ lastDetectedSerial }}</ion-note>
+		</ion-item>
+		}
+		<ion-item>
+			<ion-label>{{ 'Progress' | translate }}</ion-label>
+			<ion-note slot="end">{{ completedRequestCount }}/{{ totalRequestCount }}</ion-note>
+		</ion-item>
+		<ion-item lines="none">
+			<ion-progress-bar [value]="batchProgressValue"></ion-progress-bar>
+		</ion-item>
+	</ion-list>
+	} @if (batchQueuePreview.length) {
+	<ion-list [inset]="true">
+		<app-virtual-viewport #batchVp="virtualViewport" mode="page" class="page-mode" [items]="batchQueuePreview" idKey="requestId" [defaultItemSize]="72">
+			@for (request of batchVp.renderedItems; track trackByRequest($index, request)) {
+			<ion-item-sliding
+				[virtualItemMeasure]="request.requestId"
+				[measureGeneration]="batchVp.measureGeneration"
+				(heightMeasured)="batchVp.onItemMeasured(request.requestId, $event)"
+			>
+				<ion-item [class.item-selected]="selectedRequest?.requestId === request.requestId">
 					<ion-label>
+						<p>
+							@if (request.selectedContactId) {
+							<ion-text color="primary">#{{ request.selectedContactId }}</ion-text>
+							} @if (request.selectedContact?.Code) {
+							<b> {{ request.selectedContact.Code }}</b>
+							}
+						</p>
 						<h2 class="ion-text-wrap">
-							<ion-text color="primary" *ngIf="selectedContactId">#{{ selectedContactId }}</ion-text>
-							<b *ngIf="selectedContact?.Code"> {{ selectedContact.Code }}</b>
-							<span *ngIf="selectedRequest.displayName"> {{ selectedRequest.displayName }}</span>
+							@if (request.displayName) {
+							<span> {{ request.displayName }}</span>
+							}
 						</h2>
-						<p *ngIf="selectedContact?.CompanyName">{{ selectedContact.CompanyName }}</p>
+						@if (request.selectedContact?.CompanyName) {
+						<p>{{ request.selectedContact.CompanyName }}</p>
+						}
 					</ion-label>
+					<ion-badge slot="end" [color]="queueBadgeColor(request)">{{ queueBadgeLabel(request) | translate }}</ion-badge>
 				</ion-item>
-				<ion-item>
-					<ion-icon color="primary" slot="start" name="phone-portrait-outline"></ion-icon>
-					<ion-label>{{ 'Writer' | translate }}</ion-label>
-					<ion-note slot="end">{{ activeWriterLabel | translate }}</ion-note>
-				</ion-item>
-				<ion-item *ngIf="lastDetectedSerial">
-					<ion-icon color="primary" slot="start" name="barcode-outline"></ion-icon>
-					<ion-label>{{ 'Card serial' | translate }}</ion-label>
-					<ion-note slot="end" color="primary">{{ lastDetectedSerial }}</ion-note>
-				</ion-item>
-				<ion-item>
-					<ion-label>{{ 'Progress' | translate }}</ion-label>
-					<ion-note slot="end">{{ completedRequestCount }}/{{ totalRequestCount }}</ion-note>
-				</ion-item>
-				<ion-item lines="none">
-					<ion-progress-bar [value]="batchProgressValue"></ion-progress-bar>
-				</ion-item>
-			</ion-list>
-		</ng-container>
-
-		<ng-container *ngIf="batchQueuePreview.length">
-			<ion-list [inset]="true">
-				<app-virtual-viewport
-					#batchVp="virtualViewport"
-					mode="page"
-					class="page-mode"
-					[items]="batchQueuePreview"
-					idKey="requestId"
-					[defaultItemSize]="72"
-				>
-					<ion-item-sliding
-						*ngFor="let request of batchVp.renderedItems; trackBy: trackByRequest"
-						[virtualItemMeasure]="request.requestId"
-						[measureGeneration]="batchVp.measureGeneration"
-						(heightMeasured)="batchVp.onItemMeasured(request.requestId, $event)"
-					>
-						<ion-item [class.item-selected]="selectedRequest?.requestId === request.requestId">
-							<ion-label>
-								<p>
-									<ion-text color="primary" *ngIf="request.selectedContactId">#{{ request.selectedContactId }}</ion-text>
-									<b *ngIf="request.selectedContact?.Code"> {{ request.selectedContact.Code }}</b>
-								</p>
-								<h2 class="ion-text-wrap">
-									<span *ngIf="request.displayName"> {{ request.displayName }}</span>
-								</h2>
-								<p *ngIf="request.selectedContact?.CompanyName">{{ request.selectedContact.CompanyName }}</p>
-							</ion-label>
-							<ion-badge slot="end" [color]="queueBadgeColor(request)">{{ queueBadgeLabel(request) | translate }}</ion-badge>
-						</ion-item>
-						<ion-item-options side="end">
-							<ion-item-option color="danger" [disabled]="isBusy" (click)="removeQueuedRequest(request, $event)">
-								<ion-icon slot="icon-only" name="trash-outline"></ion-icon>
-							</ion-item-option>
-						</ion-item-options>
-					</ion-item-sliding>
-				</app-virtual-viewport>
-			</ion-list>
-		</ng-container>
-	</ng-container>
+				<ion-item-options side="end">
+					<ion-item-option color="danger" [disabled]="isBusy" (click)="removeQueuedRequest(request, $event)">
+						<ion-icon slot="icon-only" name="trash-outline"></ion-icon>
+					</ion-item-option>
+				</ion-item-options>
+			</ion-item-sliding>
+			}
+		</app-virtual-viewport>
+	</ion-list>
+	} }
 </ion-content>
 
 <input #importFileInput type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden (change)="onImportFileSelected($event)" />
 
-<ion-modal
-	[isOpen]="contactPickerOpen"
-	(didPresent)="onContactPickerDidPresent()"
-	(didDismiss)="onContactPickerDismiss()"
->
+<ion-modal [isOpen]="contactPickerOpen" (didPresent)="onContactPickerDidPresent()" (didDismiss)="onContactPickerDismiss()">
 	<ng-template>
 		<ion-header [translucent]="true" collapse="fade">
 			<ion-toolbar class="no-padding">
@@ -254,60 +264,59 @@
 				</ion-button>
 			</div>
 
-			<ng-container *ngIf="!contactPickerLoading; else loadingContacts">
-				<ion-list [inset]="true" *ngIf="!contactPickerOptions.length">
-					<ion-item>
-						<ion-icon color="medium" slot="start" name="people-outline"></ion-icon>
-						<ion-label>{{ 'No customers found' | translate }}</ion-label>
-					</ion-item>
-				</ion-list>
-
-				<ion-list [inset]="true" *ngIf="contactPickerOptions.length">
-					<app-virtual-viewport
-						#contactVp="virtualViewport"
-						mode="page"
-						class="page-mode"
-						[items]="contactPickerOptions"
-						idKey="Id"
-						[defaultItemSize]="72"
+			@if (!contactPickerLoading) { @if (!contactPickerOptions.length) {
+			<ion-list [inset]="true">
+				<ion-item>
+					<ion-icon color="medium" slot="start" name="people-outline"></ion-icon>
+					<ion-label>{{ 'No customers found' | translate }}</ion-label>
+				</ion-item>
+			</ion-list>
+			} @if (contactPickerOptions.length) {
+			<ion-list [inset]="true">
+				<app-virtual-viewport #contactVp="virtualViewport" mode="page" class="page-mode" [items]="contactPickerOptions" idKey="Id" [defaultItemSize]="72">
+					@for (contact of contactVp.renderedItems; track trackByContact($index, contact)) {
+					<ion-item
+						button
+						detail="false"
+						[disabled]="isContactQueued(contact.Id)"
+						(click)="toggleContactPickerSelection(contact)"
+						[virtualItemMeasure]="contact.Id"
+						[measureGeneration]="contactVp.measureGeneration"
+						(heightMeasured)="contactVp.onItemMeasured(contact.Id, $event)"
 					>
-						<ion-item
-							*ngFor="let contact of contactVp.renderedItems; trackBy: trackByContact"
-							button
-							detail="false"
+						<ion-checkbox
+							slot="start"
+							[checked]="isContactPickerSelected(contact.Id)"
 							[disabled]="isContactQueued(contact.Id)"
-							(click)="toggleContactPickerSelection(contact)"
-							[virtualItemMeasure]="contact.Id"
-							[measureGeneration]="contactVp.measureGeneration"
-							(heightMeasured)="contactVp.onItemMeasured(contact.Id, $event)"
-						>
-							<ion-checkbox
-								slot="start"
-								[checked]="isContactPickerSelected(contact.Id)"
-								[disabled]="isContactQueued(contact.Id)"
-								(click)="$event.stopPropagation()"
-								(ionChange)="onContactCheckboxChange(contact, $event)"
-							></ion-checkbox>
-							<ion-label class="ion-text-wrap">
-								<p>
-									<ion-text color="primary">#{{ contact.Id }}</ion-text>
-									<b *ngIf="contact.Code"> {{ contact.Code }}</b>
-								</p>
-								<h2>{{ contact.Name || ('Customer #' + contact.Id) }}</h2>
-								<p *ngIf="contact.CompanyName">{{ contact.CompanyName }}</p>
-								<p *ngIf="contact.Phone1">{{ contact.Phone1 }}</p>
-							</ion-label>
-							<ion-badge slot="end" *ngIf="isContactQueued(contact.Id)" color="medium">{{ 'Queued' | translate }}</ion-badge>
-						</ion-item>
-					</app-virtual-viewport>
-				</ion-list>
-			</ng-container>
-
-			<ng-template #loadingContacts>
-				<div class="ion-padding ion-text-center">
-					<ion-spinner name="crescent"></ion-spinner>
-				</div>
-			</ng-template>
+							(click)="$event.stopPropagation()"
+							(ionChange)="onContactCheckboxChange(contact, $event)"
+						></ion-checkbox>
+						<ion-label class="ion-text-wrap">
+							<p>
+								<ion-text color="primary">#{{ contact.Id }}</ion-text>
+								@if (contact.Code) {
+								<b> {{ contact.Code }}</b>
+								}
+							</p>
+							<h2>{{ contact.Name || ('Customer #' + contact.Id) }}</h2>
+							@if (contact.CompanyName) {
+							<p>{{ contact.CompanyName }}</p>
+							} @if (contact.Phone1) {
+							<p>{{ contact.Phone1 }}</p>
+							}
+						</ion-label>
+						@if (isContactQueued(contact.Id)) {
+						<ion-badge slot="end" color="medium">{{ 'Queued' | translate }}</ion-badge>
+						}
+					</ion-item>
+					}
+				</app-virtual-viewport>
+			</ion-list>
+			} } @else {
+			<div class="ion-padding ion-text-center">
+				<ion-spinner name="crescent"></ion-spinner>
+			</div>
+			}
 		</ion-content>
 
 		<ion-footer [translucent]="true" collapse="fade">
@@ -330,22 +339,20 @@
 <ion-footer [translucent]="true" collapse="fade">
 	<ion-toolbar class="no-padding">
 		<div slot="start">
-			<ion-button *ngIf="currentStep === 2" (click)="goToPreviousStep()" fill="clear" color="warning" [disabled]="isBusy">
+			@if (currentStep === 2) {
+			<ion-button (click)="goToPreviousStep()" fill="clear" color="warning" [disabled]="isBusy">
 				<ion-icon slot="start" name="arrow-back"></ion-icon>
 				{{ 'Back' | translate }}
 			</ion-button>
+			}
 		</div>
 		<div slot="end">
-			<ion-button
-				*ngIf="filteredRequestList.length > 0 && currentStep === 1"
-				(click)="clearQueue()"
-				color="danger"
-				fill="clear"
-				[disabled]="isBusy || (!totalRequestCount && currentStep === 1)"
-			>
+			@if (filteredRequestList.length > 0 && currentStep === 1) {
+			<ion-button (click)="clearQueue()" color="danger" fill="clear" [disabled]="isBusy || (!totalRequestCount && currentStep === 1)">
 				<ion-icon slot="start" name="trash-outline"></ion-icon>
 				{{ 'Clear' | translate }}
 			</ion-button>
+			}
 			<ion-button (click)="handlePrimaryAction()" [strong]="true" color="primary" [disabled]="isPrimaryDisabled">
 				<ion-icon slot="start" [name]="currentStep === 1 ? 'card-outline' : writePhase === 'completed' ? 'checkmark' : 'refresh'"></ion-icon>
 				{{ footerPrimaryLabel | translate }}

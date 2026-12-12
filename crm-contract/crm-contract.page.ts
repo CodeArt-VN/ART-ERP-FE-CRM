@@ -1,22 +1,16 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { Location } from '@angular/common';
-import { NavController, ModalController, AlertController, LoadingController, PopoverController } from '@ionic/angular';
+import { NavController, ModalController, AlertController, LoadingController, PopoverController } from '@ionic/angular/lazy';
 import { PageBase } from 'src/app/page-base';
 import { EnvService } from 'src/app/services/core/env.service';
 import { CRM_ContactProvider, CRM_ContractProvider } from 'src/app/services/static/services.service';
-import {
-	applyContractRowViews,
-	contractStatusColor,
-	indexById,
-	isContractOverdue,
-	missingIds,
-	normalizeContractStatus,
-} from './crm-contract.util';
+import { applyContractRowViews, contractStatusColor, indexById, isContractOverdue, missingIds, normalizeContractStatus } from './crm-contract.util';
 
 @Component({
 	selector: 'app-crm-contract',
 	templateUrl: 'crm-contract.page.html',
 	styleUrls: ['crm-contract.page.scss'],
+	changeDetection: ChangeDetectionStrategy.Eager,
 	standalone: false,
 })
 export class CrmContractPage extends PageBase {

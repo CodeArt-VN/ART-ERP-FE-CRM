@@ -8,9 +8,9 @@
 					</ion-list-header>
 					<div>
 						<!-- <ion-button fill="clear" size="small">
-					<ion-icon slot="start" name="cloud-upload"></ion-icon>
-					{{ 'Import product/price list' | translate }}
-				</ion-button> -->
+            <ion-icon slot="start" name="cloud-upload"></ion-icon>
+            {{ 'Import product/price list' | translate }}
+          </ion-button> -->
 						<ion-button fill="clear" size="small" (click)="onClickImport()">
 							<ion-icon slot="start" name="cloud-upload"></ion-icon>
 							{{ 'Import product' | translate }}
@@ -38,8 +38,8 @@
 									{{ 'Product name' | translate }}
 								</div>
 								<!-- <div class="col-money cell">
-							{{ 'Price' | translate }}
-						</div> -->
+              {{ 'Price' | translate }}
+            </div> -->
 								<div class="col-icon cell">
 									<ion-button fill="clear" (click)="openItemModel()">
 										<ion-icon slot="icon-only" name="add"></ion-icon>
@@ -51,29 +51,35 @@
 									</ion-button>
 								</div>
 							</header>
-							<ng-container formArrayName="Items" *ngIf="!pageConfig.showSpinner">
-								<div class="row" [ngClass]="{ odd: j % 2 != 0 }" *ngFor="let c of formGroup.get('Items')['controls']; let j = index">
-									<ng-container [formGroup]="c">
-										<div class="col-checkbox cell">
-											<input class="c-checkbox" type="checkbox" formControlName="Checked" />
+							@if (!pageConfig.showSpinner) {
+								<ng-container formArrayName="Items">
+									@for (c of formGroup.get('Items')['controls']; track c; let j = $index) {
+										<div class="row" [ngClass]="{ odd: j % 2 != 0 }">
+											<ng-container [formGroup]="c">
+												<div class="col-checkbox cell">
+													<input class="c-checkbox" type="checkbox" formControlName="Checked" />
+												</div>
+												<div class="col-id cell">
+													<a [routerLink]="['/item/' + c.controls._Item.value.Id]">{{ c.controls._Item.value.Id }}</a>
+												</div>
+												<div class="col-code cell">
+													{{ c.controls._Item.value.Code }}
+												</div>
+												<div class="col-name cell">
+													{{ c.controls._Item.value.Name }}
+												</div>
+												<div class="col-icon cell">
+													@if (pageConfig.canEdit) {
+														<ion-button fill="clear" size="small" (click)="removeItem(j)" title="{{ 'Delete' | translate }}">
+															<ion-icon slot="icon-only" name="trash-outline"></ion-icon>
+														</ion-button>
+													}
+												</div>
+											</ng-container>
 										</div>
-										<div class="col-id cell">
-											<a [routerLink]="['/item/' + c.controls._Item.value.Id]">{{ c.controls._Item.value.Id }}</a>
-										</div>
-										<div class="col-code cell">
-											{{ c.controls._Item.value.Code }}
-										</div>
-										<div class="col-name cell">
-											{{ c.controls._Item.value.Name }}
-										</div>
-										<div class="col-icon cell">
-											<ion-button fill="clear" size="small" *ngIf="pageConfig.canEdit" (click)="removeItem(j)" title="{{ 'Delete' | translate }}">
-												<ion-icon slot="icon-only" name="trash-outline"></ion-icon>
-											</ion-button>
-										</div>
-									</ng-container>
-								</div>
-							</ng-container>
+									}
+								</ng-container>
+							}
 						</section>
 
 						<ion-button size="small" fill="outline" (click)="openItemModel()"> <ion-icon slot="start" name="add"></ion-icon>{{ 'Add items' | translate }} </ion-button>

@@ -1,7 +1,7 @@
-import { Component, ChangeDetectorRef, Input, Output, EventEmitter } from '@angular/core';
+import { Component, ChangeDetectorRef, Input, Output, EventEmitter, ChangeDetectionStrategy } from '@angular/core';
 import { FormBuilder, Validators, FormControl } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
-import { AlertController, LoadingController, NavController } from '@ionic/angular';
+import { AlertController, LoadingController, NavController } from '@ionic/angular/lazy';
 import { PageBase } from 'src/app/page-base';
 import { EnvService } from 'src/app/services/core/env.service';
 import {
@@ -20,6 +20,7 @@ import { BRA_Branch, WMS_AllocationStrategy, WMS_CartonGroup, WMS_Location, WMS_
 	selector: 'app-bp-storer-info',
 	templateUrl: './bp-storer-info.component.html',
 	styleUrls: ['./bp-storer-info.component.scss'],
+	changeDetection: ChangeDetectionStrategy.Eager,
 	standalone: false,
 })
 export class BpStorerInfoComponent extends PageBase {
@@ -33,7 +34,6 @@ export class BpStorerInfoComponent extends PageBase {
 	zoneList: WMS_Zone[] = [];
 	locationList: WMS_Location[] = [];
 	branchList: BRA_Branch[] = [];
-
 
 	constructor(
 		public pageProvider: WMS_StorerConfigProvider,
@@ -95,13 +95,10 @@ export class BpStorerInfoComponent extends PageBase {
 	preLoadData(event?: any): void {
 		this.id = this.bpId;
 		this.branchList = lib.cloneObject(this.env.branchList);
-		Promise.all([
-			this.cartonGroupProvider.read()
-		]).then((res: any) => {
+		Promise.all([this.cartonGroupProvider.read()]).then((res: any) => {
 			this.cartonGroupList = res[0]['data'];
 			super.preLoadData(event);
 		});
-		
 	}
 
 	loadedData() {
@@ -132,14 +129,16 @@ export class BpStorerInfoComponent extends PageBase {
 			this.allocationStrategyProvider.read({ IDBranch: selectedWarehouseId }),
 			this.locationProvider.read({ IDBranch: selectedWarehouseId }),
 			this.zoneProvider.read({ IDBranch: selectedWarehouseId }),
-		]).then((res:any) => {
-			this.putawayStrategyList = res[0]['data'];
-			this.allocationStrategyList = res[1]['data'];
-			this.locationList = res[2]['data'];
-			this.zoneList = res[3]['data'];
-		}).finally(() => {
-			this.isChangingWarehouse = false;
-		});
+		])
+			.then((res: any) => {
+				this.putawayStrategyList = res[0]['data'];
+				this.allocationStrategyList = res[1]['data'];
+				this.locationList = res[2]['data'];
+				this.zoneList = res[3]['data'];
+			})
+			.finally(() => {
+				this.isChangingWarehouse = false;
+			});
 	}
 
 	async saveChange() {

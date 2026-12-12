@@ -6,9 +6,11 @@
 	<ion-refresher [disabled]="!pageConfig.refresher" slot="fixed" (ionRefresh)="refresh($event)">
 		<ion-refresher-content></ion-refresher-content>
 	</ion-refresher>
-	<ion-fab *ngIf="pageConfig.isShowFeature" class="feature" vertical="top" horizontal="end" slot="fixed">
+	@if (pageConfig.isShowFeature) {
+	<ion-fab class="feature" vertical="top" horizontal="end" slot="fixed">
 		<div class="ion-padding"></div>
 	</ion-fab>
+	}
 
 	<app-page-title class="ion-padding safe-max-width" [pageConfig]="pageConfig"></app-page-title>
 
@@ -89,42 +91,54 @@
 					<div>
 						<span class="outlet-name clickable" [routerLink]="['/'+pageConfig.pageName+'/'+i.Id]">{{i.Name}}</span>
 
-						<ng-container *ngFor="let a of i.Addresses">
-							<div class="address" *ngIf="hasOutletAddressContent(a)">
-								<ion-text color="medium">
-									<span *ngIf="a.Contact || a.Phone1">
-										<ion-icon color="success" name="call" *ngIf="a.Phone1"></ion-icon>
-										<b *ngIf="a.Contact">{{a.Contact}}</b>
-										<a [href]="'tel:'+a.Phone1" *ngIf="a.Phone1"> {{a.Phone1}}</a>
-									</span>
-									<span *ngIf="(a.Contact || a.Phone1) && formatOutletAddressLine(a)"><br /></span>
-									<span *ngIf="formatOutletAddressLine(a) as addrLine">{{addrLine}}</span>
-								</ion-text>
-							</div>
-						</ng-container>
+						@for (a of i.Addresses; track a) { @if (hasOutletAddressContent(a)) {
+						<div class="address">
+							<ion-text color="medium">
+								@if (a.Contact || a.Phone1) {
+								<span>
+									@if (a.Phone1) {
+									<ion-icon color="success" name="call"></ion-icon>
+									} @if (a.Contact) {
+									<b>{{a.Contact}}</b>
+									} @if (a.Phone1) {
+									<a [href]="'tel:'+a.Phone1"> {{a.Phone1}}</a>
+									}
+								</span>
+								} @if ((a.Contact || a.Phone1) && formatOutletAddressLine(a)) {
+								<span><br /></span>
+								} @if (formatOutletAddressLine(a); as addrLine) {
+								<span>{{addrLine}}</span>
+								}
+							</ion-text>
+						</div>
+						} }
 					</div>
 				</ng-template>
 			</datatable-column>
 			<datatable-column class="col-saleMan" name="Sales staff" property="Owner">
 				<ng-template let-i="row" datatable-cell-template>
-					<ng-container *ngIf="i._Owner">
-						<ion-icon class="show-small-inline" name="person-circle-outline"></ion-icon>
-						<span>{{ i._Owner.FullName }}</span>
-					</ng-container>
+					@if (i._Owner) {
+					<ion-icon class="show-small-inline" name="person-circle-outline"></ion-icon>
+					<span>{{ i._Owner.FullName }}</span>
+					}
 				</ng-template>
 			</datatable-column>
 			<datatable-column class="col-code" name="Code" property="Code"></datatable-column>
-			<datatable-column class="col-status" name="Status" property="Status" filterControlType="ng-select" [filterDataSource]="statusList" filterBindValue="Code" filterBindLabel="Name">
+			<datatable-column
+				class="col-status"
+				name="Status"
+				property="Status"
+				filterControlType="ng-select"
+				[filterDataSource]="statusList"
+				filterBindValue="Code"
+				filterBindLabel="Name"
+			>
 				<ng-template let-i="row" datatable-cell-template>
 					<span class="bar-holder">
 						<ion-text class="bar-title" [color]="i.StatusColor">{{i.StatusText}}</ion-text>
-						<span
-							class="bar"
-							[ngClass]="{active: s.Code==i.Status}"
-							[ngStyle]="{'background-color': 'var(--ion-color-'+s.Color+')'}"
-							*ngFor="let s of statusList"
-							[title]="s.Name"
-						></span>
+						@for (s of statusList; track s) {
+						<span class="bar" [ngClass]="{active: s.Code==i.Status}" [ngStyle]="{'background-color': 'var(--ion-color-'+s.Color+')'}" [title]="s.Name"></span>
+						}
 					</span>
 				</ng-template>
 			</datatable-column>

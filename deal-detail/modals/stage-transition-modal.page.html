@@ -18,55 +18,72 @@
 					<ion-card class="ion-no-margin ion-margin-bottom" [color]="isLostTarget ? 'light' : undefined">
 						<ion-card-content>
 							<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 6px">
-								<ion-chip color="medium" outline="true" *ngIf="currentStage">
+								@if (currentStage) {
+								<ion-chip color="medium" outline="true">
 									<ion-label>{{ currentStage.Name }}</ion-label>
 								</ion-chip>
-								<ion-icon name="arrow-forward-outline" *ngIf="currentStage"></ion-icon>
-								<ion-chip [color]="isLostTarget ? 'danger' : 'primary'" *ngIf="targetStage">
+								} @if (currentStage) {
+								<ion-icon name="arrow-forward-outline"></ion-icon>
+								} @if (targetStage) {
+								<ion-chip [color]="isLostTarget ? 'danger' : 'primary'">
 									<ion-label>{{ targetStage.Name }}</ion-label>
 								</ion-chip>
-								<ion-badge *ngIf="targetStage" [color]="isLostTarget ? 'danger' : 'success'">{{ targetStage.Probability }}%</ion-badge>
+								} @if (targetStage) {
+								<ion-badge [color]="isLostTarget ? 'danger' : 'success'">{{ targetStage.Probability }}%</ion-badge>
+								}
 							</div>
-							<ion-note *ngIf="targetStage?.Guide" style="white-space: pre-line">{{ targetStage.Guide }}</ion-note>
+							@if (targetStage?.Guide) {
+							<ion-note style="white-space: pre-line">{{ targetStage.Guide }}</ion-note>
+							}
 						</ion-card-content>
 					</ion-card>
 
 					<!-- Client pre-check warnings -->
-					<ion-card *ngIf="missingFields.length || pendingTasks.length" class="ion-no-margin ion-margin-bottom" color="warning">
+					@if (missingFields.length || pendingTasks.length) {
+					<ion-card class="ion-no-margin ion-margin-bottom" color="warning">
 						<ion-card-content>
-							<div *ngIf="missingFields.length">
+							@if (missingFields.length) {
+							<div>
 								<b>{{ 'Missing required fields' | translate }}:</b>
 								<span> {{ missingFields.join(', ') }}</span>
 							</div>
-							<div *ngIf="pendingTasks.length">
+							} @if (pendingTasks.length) {
+							<div>
 								<b>{{ 'Pending required tasks' | translate }}:</b>
 								<span> {{ pendingTasks.join(', ') }}</span>
 							</div>
+							}
 						</ion-card-content>
 					</ion-card>
+					}
 
 					<!-- Server gate refusal -->
-					<ion-card *ngIf="serverGateMessages.length" class="ion-no-margin ion-margin-bottom" color="danger">
+					@if (serverGateMessages.length) {
+					<ion-card class="ion-no-margin ion-margin-bottom" color="danger">
 						<ion-card-content>
 							<b>{{ 'Cannot move to this stage' | translate }}:</b>
-							<div *ngFor="let m of serverGateMessages">{{ m }}</div>
+							@for (m of serverGateMessages; track m) {
+							<div>{{ m }}</div>
+							}
 						</ion-card-content>
 					</ion-card>
+					}
 				</ion-col>
 
-				<ion-col size="12" *ngIf="isLostTarget">
+				@if (isLostTarget) {
+				<ion-col size="12">
 					<app-form-control
 						[field]="{ id: 'IDLostReason', label: 'Lost reason', type: 'ng-select', dataSource: lostReasonList, bindValue: 'Id', bindLabel: 'Name', form: formGroup, appendTo: '#stage-transition-modal' }"
 					></app-form-control>
 					<app-form-control [field]="{ id: 'LostRemark', label: 'Lost remark', type: 'textarea', form: formGroup }"></app-form-control>
 				</ion-col>
+				}
 
 				<ion-col size="12">
 					<app-form-control [field]="{ id: 'Note', label: 'Stage note', type: 'textarea', form: formGroup }"></app-form-control>
-					<app-form-control
-						*ngIf="canForceMoveStage && hasGateWarnings"
-						[field]="{ id: 'Force', label: 'Force move (skip gates)', type: 'checkbox', form: formGroup }"
-					></app-form-control>
+					@if (canForceMoveStage && hasGateWarnings) {
+					<app-form-control [field]="{ id: 'Force', label: 'Force move (skip gates)', type: 'checkbox', form: formGroup }"></app-form-control>
+					}
 				</ion-col>
 			</ion-row>
 		</ion-grid>

@@ -36,15 +36,20 @@
 						<a class="bold">
 							<ion-text color="dark">{{i.Name}}</ion-text>
 						</a>
-						<div *ngIf="i.Brand">{{i.Brand.Name}}</div>
-						<div *ngIf="i.RewardCategory">{{i.RewardCategory.Name}}</div>
+						@if (i.Brand) {
+						<div>{{i.Brand.Name}}</div>
+						} @if (i.RewardCategory) {
+						<div>{{i.RewardCategory.Name}}</div>
+						}
 					</div>
 				</ng-template>
 			</datatable-column>
 
 			<datatable-column class="col-status" name="Status" property="Status" filterControlType="ng-select" [filterDataSource]="statusList">
 				<ng-template let-i="row" datatable-cell-template>
-					<ion-badge [color]="i._Status?.Color" [title]="i._Status?.Name"> {{i._Status?.Name | translate}} </ion-badge>
+					<ion-badge [color]="$safeNavigationMigration(i._Status?.Color)" [title]="$safeNavigationMigration(i._Status?.Name)">
+						{{$safeNavigationMigration(i._Status?.Name) | translate}}
+					</ion-badge>
 				</ng-template>
 			</datatable-column>
 		</app-data-table>

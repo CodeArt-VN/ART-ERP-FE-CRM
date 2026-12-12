@@ -1,20 +1,15 @@
-import { ChangeDetectorRef, Component, Input, OnInit, inject } from '@angular/core';
-import { LoadingController, ModalController } from '@ionic/angular';
+import { ChangeDetectorRef, Component, Input, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
+import { LoadingController, ModalController } from '@ionic/angular/lazy';
 import { PageBase } from 'src/app/page-base';
 import { EnvService } from 'src/app/services/core/env.service';
 import { ContractClauseService } from 'src/app/services/crm/contract-clause.service';
-import {
-	buildAllocateLines,
-	hasAllocateLines,
-	paymentTermsForAllocate,
-	resolveDefaultContractId,
-	resolveIncomingPaymentId,
-} from './allocate-payment-clauses.util';
+import { buildAllocateLines, hasAllocateLines, paymentTermsForAllocate, resolveDefaultContractId, resolveIncomingPaymentId } from './allocate-payment-clauses.util';
 
 @Component({
 	selector: 'app-allocate-payment-modal',
 	templateUrl: './allocate-payment-modal.page.html',
 	standalone: false,
+	changeDetection: ChangeDetectionStrategy.Eager,
 	providers: [ContractClauseService],
 })
 export class AllocatePaymentModalPage extends PageBase implements OnInit {

@@ -32,13 +32,9 @@
 			<datatable-column class="col-status" name="Tasks" property="Id" [canSort]="false" [canFilter]="false">
 				<ng-template let-i="row" datatable-cell-template>
 					<span class="bar-holder" [style.grid-template-columns]="'1fr repeat(' + (i._Tasks?.length || 1) + ', var(--bar-width))'">
-						<span
-							class="bar"
-							[ngClass]="{ active: t.Current, done: t.Done && !t.Current }"
-							*ngFor="let t of i._Tasks; let k = index"
-							[style.grid-column]="k + 2"
-							[title]="t.Name"
-						></span>
+						@for (t of i._Tasks; track t; let k = $index) {
+						<span class="bar" [ngClass]="{ active: t.Current, done: t.Done && !t.Current }" [style.grid-column]="k + 2" [title]="t.Name"></span>
+						}
 						<ion-text class="bar-title" [color]="i._Task ? (i._Task.Done ? 'success' : 'primary') : 'medium'">
 							{{ i._Task ? i._Task.Name : ('No tasks yet' | translate) }}
 						</ion-text>
@@ -55,7 +51,12 @@
 
 			<datatable-column class="col-chip col-date" name="Event date" property="EventDate" filterControlType="date">
 				<ng-template let-i="row" datatable-cell-template>
-					<ion-chip class="date-chip" outline [color]="isContractOverdue(i) ? 'danger' : 'medium'" [title]="(isContractOverdue(i) ? 'Overdue' : 'Event date') | translate">
+					<ion-chip
+						class="date-chip"
+						outline
+						[color]="isContractOverdue(i) ? 'danger' : 'medium'"
+						[title]="(isContractOverdue(i) ? 'Overdue' : 'Event date') | translate"
+					>
 						<ion-icon name="calendar-outline"></ion-icon>
 						<ion-label>{{ i.EventDate | date: 'dd/MM/yyyy' }}</ion-label>
 					</ion-chip>
@@ -64,18 +65,22 @@
 
 			<datatable-column class="col-chip col-guests" name="Guests" property="NumberOfGuests" filterControlType="number">
 				<ng-template let-i="row" datatable-cell-template>
-					<ion-chip outline color="medium" *ngIf="i.NumberOfGuests" [title]="'Guests' | translate">
+					@if (i.NumberOfGuests) {
+					<ion-chip outline color="medium" [title]="'Guests' | translate">
 						<ion-icon name="people-outline"></ion-icon>
 						<ion-label>{{ i.NumberOfGuests | number: '1.0-0' }}</ion-label>
 					</ion-chip>
+					}
 				</ng-template>
 			</datatable-column>
 
 			<datatable-column class="col-chip col-code" name="Code" property="Code">
 				<ng-template let-i="row" datatable-cell-template>
-					<ion-chip outline color="medium" *ngIf="i.Code" [title]="'Code' | translate">
+					@if (i.Code) {
+					<ion-chip outline color="medium" [title]="'Code' | translate">
 						<ion-label>{{ i.Code }}</ion-label>
 					</ion-chip>
+					}
 				</ng-template>
 			</datatable-column>
 

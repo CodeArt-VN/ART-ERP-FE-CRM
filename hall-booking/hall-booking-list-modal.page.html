@@ -46,18 +46,27 @@
 			</datatable-column>
 			<datatable-column class="col-chip col-date" name="Time" property="DateTimeFrom" [canFilter]="false" [canSort]="false">
 				<ng-template let-i="row" datatable-cell-template>
-					<ng-container *ngIf="timeChip(i) as t">
-						<ion-chip outline color="medium" [title]="t.label">
-							<ion-icon name="time-outline"></ion-icon>
-							<ion-label *ngIf="t.sameDay; else crossDayTime">{{ t.date }} <strong>{{ t.time }}</strong></ion-label>
-							<ng-template #crossDayTime>
-								<ion-label>{{ t.label }}</ion-label>
-							</ng-template>
-						</ion-chip>
-					</ng-container>
+					@if (timeChip(i); as t) {
+					<ion-chip outline color="medium" [title]="t.label">
+						<ion-icon name="time-outline"></ion-icon>
+						@if (t.sameDay) {
+						<ion-label>{{ t.date }} <strong>{{ t.time }}</strong></ion-label>
+						} @else {
+						<ion-label>{{ t.label }}</ion-label>
+						}
+					</ion-chip>
+					}
 				</ng-template>
 			</datatable-column>
-			<datatable-column class="col-status" name="Status" property="Status" filterControlType="ng-select" [filterDataSource]="statusList" filterBindValue="Code" filterBindLabel="Name">
+			<datatable-column
+				class="col-status"
+				name="Status"
+				property="Status"
+				filterControlType="ng-select"
+				[filterDataSource]="statusList"
+				filterBindValue="Code"
+				filterBindLabel="Name"
+			>
 				<ng-template let-i="row" datatable-cell-template>
 					<ion-badge [color]="statusColor(i.Status)">{{ i.Status | translate }}</ion-badge>
 				</ng-template>

@@ -1,7 +1,7 @@
-import { ChangeDetectorRef, Component, EventEmitter, Input, Output } from '@angular/core';
+import { ChangeDetectorRef, Component, EventEmitter, Input, Output, ChangeDetectionStrategy } from '@angular/core';
 import { FormBuilder, FormControl, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
-import { AlertController, LoadingController, NavController } from '@ionic/angular';
+import { AlertController, LoadingController, NavController } from '@ionic/angular/lazy';
 import { TranslateService } from '@ngx-translate/core';
 import { PageBase } from 'src/app/page-base';
 import { EnvService } from 'src/app/services/core/env.service';
@@ -13,10 +13,10 @@ import { CRM_ContactService } from '../../../.services/contact.service';
 	selector: 'app-tax-info',
 	templateUrl: './tax-info.component.html',
 	styleUrls: ['./tax-info.component.scss'],
+	changeDetection: ChangeDetectionStrategy.Eager,
 	standalone: false,
 })
 export class TaxInfoComponent extends PageBase {
-	
 	@Input() canEdit;
 
 	@Input() set config(value) {
@@ -51,7 +51,7 @@ export class TaxInfoComponent extends PageBase {
 		super();
 		this.pageConfig.isDetailPage = true;
 		this.formGroup = this.formBuilder.group({
-			Id:new FormControl({value:'', disabled: true}),
+			Id: new FormControl({ value: '', disabled: true }),
 			//IDPartner:new FormControl({value:'', disabled: true}),
 			CompanyName: ['', Validators.required],
 			TaxCode: ['', Validators.required],
@@ -74,7 +74,6 @@ export class TaxInfoComponent extends PageBase {
 		this.pageConfig.canEdit = this.canEdit;
 		if (!this.canEdit) this.formGroup?.disable();
 	}
-
 
 	@Output() onChange = new EventEmitter();
 	submitChange(event = null) {

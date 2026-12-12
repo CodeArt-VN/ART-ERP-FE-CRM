@@ -9,7 +9,9 @@
 	</ion-toolbar>
 </ion-header>
 <ion-content [fullscreen]="true" appScrollbarTheme class="ion-padding">
-	<app-reorder *ngIf="list.length > 0" [items]="list" sortProperty="Sort" (reoder)="onReorder($event)"></app-reorder>
+	@if (list.length > 0) {
+	<app-reorder [items]="list" sortProperty="Sort" (reoder)="onReorder($event)"></app-reorder>
+	}
 </ion-content>
 <ion-footer [translucent]="true" collapse="fade">
 	<ion-toolbar>

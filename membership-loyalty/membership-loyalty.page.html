@@ -34,21 +34,36 @@
 					<div [routerLink]="['/'+pageConfig.pageName+'/'+i.Id]">
 						<a class="bold">
 							<ion-text color="dark">{{i.Name}}</ion-text>
-							<small *ngIf="i.IsTriggerable">{{'Triggerable'}}</small>
+							@if (i.IsTriggerable) {
+							<small>{{'Triggerable'}}</small>
+							}
 						</a>
-						<div *ngIf="i.Remark">{{i.Remark}}</div>
+						@if (i.Remark) {
+						<div>{{i.Remark}}</div>
+						}
 					</div>
 				</ng-template>
 			</datatable-column>
 			<datatable-column class="col-name" name="Contact" property="_Contact.Name">
 				<ng-template let-i="row" datatable-cell-template>
-					<span *ngIf="i._Contact.Name" class="bold">{{i._Contact.Name}}</span>
+					@if (i._Contact.Name) {
+					<span class="bold">{{i._Contact.Name}}</span>
+					}
 				</ng-template>
 			</datatable-column>
-			<datatable-column class="col-name" name="Policy Level" property="_PolLevel.ID" filterControlType="ng-select"
-				[filterDataSource]="polLevelList" filterBindValue="Id" filterBindLabel="Name">
+			<datatable-column
+				class="col-name"
+				name="Policy Level"
+				property="_PolLevel.ID"
+				filterControlType="ng-select"
+				[filterDataSource]="polLevelList"
+				filterBindValue="Id"
+				filterBindLabel="Name"
+			>
 				<ng-template let-i="row" datatable-cell-template>
-					<span *ngIf="i._PolLevel.Name" class="bold">{{i._PolLevel.Name}}</span>
+					@if (i._PolLevel.Name) {
+					<span class="bold">{{i._PolLevel.Name}}</span>
+					}
 				</ng-template>
 			</datatable-column>
 			<datatable-column class="col-name" format="1.0-0" name="Point" property="Point"></datatable-column>

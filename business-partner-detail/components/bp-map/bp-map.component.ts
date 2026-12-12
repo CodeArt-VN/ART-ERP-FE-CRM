@@ -1,9 +1,9 @@
 import { HttpClient } from '@angular/common/http';
-import { Component, ChangeDetectorRef, Input, Output, EventEmitter, ViewChild } from '@angular/core';
+import { Component, ChangeDetectorRef, Input, Output, EventEmitter, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { FormBuilder, FormGroup, Validators, FormControl, FormArray } from '@angular/forms';
 import { GoogleMap, MapInfoWindow, MapMarker } from '@angular/google-maps';
 import { ActivatedRoute } from '@angular/router';
-import { AlertController, LoadingController, NavController } from '@ionic/angular';
+import { AlertController, LoadingController, NavController } from '@ionic/angular/lazy';
 import { Observable, of } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
 import { PageBase } from 'src/app/page-base';
@@ -14,6 +14,7 @@ import { CRM_PartnerAddressProvider } from 'src/app/services/static/services.ser
 	selector: 'app-bp-map',
 	templateUrl: './bp-map.component.html',
 	styleUrls: ['./bp-map.component.scss'],
+	changeDetection: ChangeDetectionStrategy.Eager,
 	standalone: false,
 })
 export class BpMapComponent extends PageBase {

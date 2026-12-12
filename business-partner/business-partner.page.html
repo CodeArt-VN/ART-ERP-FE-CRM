@@ -4,66 +4,53 @@
 <ion-content appScrollbarTheme class="scrollx" [fullscreen]="true">
 	<app-page-title class="ion-padding safe-max-width" [pageConfig]="pageConfig"></app-page-title>
 
-	<ion-fab *ngIf="pageConfig.isShowFeature && pageConfig.canMerge " class="feature duplicate-feature" vertical="top" horizontal="end"
-		slot="fixed">
+	@if (pageConfig.isShowFeature && pageConfig.canMerge ) {
+	<ion-fab class="feature duplicate-feature" vertical="top" horizontal="end" slot="fixed">
 		<div class="duplicate-feature-body">
 			<div class="duplicate-feature-head">
 				<ion-list-header lines="full">
 					<ion-label>{{'Find duplicates' | translate}}</ion-label>
 				</ion-list-header>
-
 				<ion-radio-group (ionChange)="changeDuplicateKeywork($event)" [value]="'WorkPhone'">
 					<ion-item>
-						<ion-radio slot="start" aria-label="Danger" [value]="'WorkPhone'" color="primary" class="radio-icon"
-							mode="md"></ion-radio>
+						<ion-radio slot="start" aria-label="Danger" [value]="'WorkPhone'" color="primary" class="radio-icon" mode="md"></ion-radio>
 						<ion-label style="white-space: normal">{{'WorkPhone' | translate}}</ion-label>
 					</ion-item>
 					<ion-item>
-						<ion-radio slot="start" aria-label="Danger" [value]="'TaxCode'" color="primary" class="radio-icon"
-							mode="md"></ion-radio>
+						<ion-radio slot="start" aria-label="Danger" [value]="'TaxCode'" color="primary" class="radio-icon" mode="md"></ion-radio>
 						<ion-label style="white-space: normal">{{'TaxCode' | translate}}</ion-label>
 					</ion-item>
 				</ion-radio-group>
 				<div class="ion-padding">
 					<ion-button (click)="findByDuplicate()" expand="block">{{'Find...'| translate}}</ion-button>
 				</div>
-
-				<ion-list-header lines="full" *ngIf="mergeFunction.items.length">
+				@if (mergeFunction.items.length) {
+				<ion-list-header lines="full">
 					<ion-label>{{'Duplicate contacts' | translate}}</ion-label>
 				</ion-list-header>
-
-				<app-page-message [itemsLength]="mergeFunction.items.length"
-					[showSpinner]="mergeFunction.showSpinner"></app-page-message>
+				}
+				<app-page-message [itemsLength]="mergeFunction.items.length" [showSpinner]="mergeFunction.showSpinner"></app-page-message>
 			</div>
-
-			<ion-list *ngIf="mergeFunction.items.length && mergeFunction.showSpinner==false" class="duplicate-list">
-				<app-virtual-viewport
-					#dupVp="virtualViewport"
-					mode="container"
-					class="container-mode"
-					[items]="mergeFunction.items"
-					idKey="Value"
-					[defaultItemSize]="48"
-				>
-					<ion-item
-						lines="full"
-						*ngFor="let i of dupVp.renderedItems; trackBy: trackByDuplicateValue"
-						[virtualItemMeasure]="i.Value"
-						[measureGeneration]="dupVp.measureGeneration"
-						(heightMeasured)="dupVp.onItemMeasured(i.Value, $event)"
-					>
+			@if (mergeFunction.items.length && mergeFunction.showSpinner==false) {
+			<ion-list class="duplicate-list">
+				<app-virtual-viewport #dupVp="virtualViewport" mode="container" class="container-mode" [items]="mergeFunction.items" idKey="Value" [defaultItemSize]="48">
+					@for (i of dupVp.renderedItems; track trackByDuplicateValue($index, i)) {
+					<ion-item lines="full" [virtualItemMeasure]="i.Value" [measureGeneration]="dupVp.measureGeneration" (heightMeasured)="dupVp.onItemMeasured(i.Value, $event)">
 						<ion-icon size="small" slot="start" name="search"></ion-icon>
-						<ion-label *ngIf="findByValue=='TaxCode'" clickable
-							(click)="query.TaxCode_eq=i.Value;refresh()">{{i.Value}}</ion-label>
-						<ion-label *ngIf="findByValue=='WorkPhone'" clickable
-							(click)="query.WorkPhone_eq=i.Value;refresh()">{{i.Value}}</ion-label>
+						@if (findByValue=='TaxCode') {
+						<ion-label clickable (click)="query.TaxCode_eq=i.Value;refresh()">{{i.Value}}</ion-label>
+						} @if (findByValue=='WorkPhone') {
+						<ion-label clickable (click)="query.WorkPhone_eq=i.Value;refresh()">{{i.Value}}</ion-label>
+						}
 						<ion-note color="primary">{{i.Count}}</ion-note>
 					</ion-item>
+					}
 				</app-virtual-viewport>
 			</ion-list>
+			}
 		</div>
 	</ion-fab>
-
+	}
 
 	<div class="safe-max-width">
 		<app-data-table
@@ -93,8 +80,7 @@
 					></ion-icon>
 				</ng-template>
 				<ng-template let-i="row" datatable-cell-template>
-					<ion-icon class="min-btn" [color]="i.IsPersonal?'success':'warning'"
-						[name]="i.IsPersonal?'person-outline':'business-outline'"></ion-icon>
+					<ion-icon class="min-btn" [color]="i.IsPersonal?'success':'warning'" [name]="i.IsPersonal?'person-outline':'business-outline'"></ion-icon>
 				</ng-template>
 			</datatable-column>
 			<datatable-column class="col-name" name="Name" property="Name">
@@ -103,12 +89,13 @@
 						<a class="bold">
 							<ion-text color="dark">{{i.Name}}</ion-text>
 						</a>
-						<div *ngIf="i.Remark">{{i.Remark}}</div>
+						@if (i.Remark) {
+						<div>{{i.Remark}}</div>
+						}
 					</div>
 				</ng-template>
 			</datatable-column>
-			<datatable-column class="col-code" name="Telephone" property="WorkPhone">
-			</datatable-column>
+			<datatable-column class="col-code" name="Telephone" property="WorkPhone"> </datatable-column>
 			<datatable-column class="col-id flag-filter" name="abbreviation of outlet" property="IsOutlets">
 				<ng-template datatable-filter-template>
 					<ion-icon
@@ -118,7 +105,9 @@
 					></ion-icon>
 				</ng-template>
 				<ng-template let-i="row" datatable-cell-template>
-					<ion-icon class="min-btn" *ngIf="i.IsOutlets" name="checkmark"></ion-icon>
+					@if (i.IsOutlets) {
+					<ion-icon class="min-btn" name="checkmark"></ion-icon>
+					}
 				</ng-template>
 			</datatable-column>
 			<datatable-column class="col-id flag-filter" name="abbreviation of storer" property="IsStorer">
@@ -130,7 +119,9 @@
 					></ion-icon>
 				</ng-template>
 				<ng-template let-i="row" datatable-cell-template>
-					<ion-icon class="min-btn" *ngIf="i.IsStorer" name="checkmark"></ion-icon>
+					@if (i.IsStorer) {
+					<ion-icon class="min-btn" name="checkmark"></ion-icon>
+					}
 				</ng-template>
 			</datatable-column>
 			<datatable-column class="col-id flag-filter" name="abbreviation of vendor" property="IsVendor">
@@ -142,7 +133,9 @@
 					></ion-icon>
 				</ng-template>
 				<ng-template let-i="row" datatable-cell-template>
-					<ion-icon class="min-btn" *ngIf="i.IsVendor" name="checkmark"></ion-icon>
+					@if (i.IsVendor) {
+					<ion-icon class="min-btn" name="checkmark"></ion-icon>
+					}
 				</ng-template>
 			</datatable-column>
 			<datatable-column class="col-id flag-filter" name="abbreviation of carrier" property="IsCarrier">
@@ -154,7 +147,9 @@
 					></ion-icon>
 				</ng-template>
 				<ng-template let-i="row" datatable-cell-template>
-					<ion-icon class="min-btn" *ngIf="i.IsCarrier" name="checkmark"></ion-icon>
+					@if (i.IsCarrier) {
+					<ion-icon class="min-btn" name="checkmark"></ion-icon>
+					}
 				</ng-template>
 			</datatable-column>
 			<datatable-column class="col-id flag-filter" name="abbreviation of branch" property="IsBranch">
@@ -166,7 +161,9 @@
 					></ion-icon>
 				</ng-template>
 				<ng-template let-i="row" datatable-cell-template>
-					<ion-icon class="min-btn" *ngIf="i.IsBranch" name="checkmark"></ion-icon>
+					@if (i.IsBranch) {
+					<ion-icon class="min-btn" name="checkmark"></ion-icon>
+					}
 				</ng-template>
 			</datatable-column>
 			<datatable-column class="col-id flag-filter" name="abbreviation of staff" property="IsStaff">
@@ -178,16 +175,16 @@
 					></ion-icon>
 				</ng-template>
 				<ng-template let-i="row" datatable-cell-template>
-					<ion-icon class="min-btn" *ngIf="i.IsStaff" name="checkmark"></ion-icon>
+					@if (i.IsStaff) {
+					<ion-icon class="min-btn" name="checkmark"></ion-icon>
+					}
 				</ng-template>
 			</datatable-column>
-			<datatable-column class="col-status" name="Status" property="Status" filterControlType="ng-select"
-				[filterDataSource]="statusList">
+			<datatable-column class="col-status" name="Status" property="Status" filterControlType="ng-select" [filterDataSource]="statusList">
 				<ng-template let-i="row" datatable-cell-template>
 					<ion-badge [color]="i.StatusColor" [title]="i.StatusText"> {{i.StatusText | translate}} </ion-badge>
 				</ng-template>
 			</datatable-column>
-
 		</app-data-table>
 	</div>
 </ion-content>

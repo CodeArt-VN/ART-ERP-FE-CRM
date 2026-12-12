@@ -6,23 +6,24 @@
 		</ion-button>
 	</div>
 
-	<ol class="stage-timeline-list" *ngIf="steps?.length; else empty">
-		<li
-			class="stage-timeline-item"
-			*ngFor="let s of steps; let first = first; let last = last"
-			[class.is-current]="s.isCurrent"
-			[style.--step-color]="'var(--ion-color-' + s.color + ')'"
-		>
+	@if (steps?.length) {
+	<ol class="stage-timeline-list">
+		@for (s of steps; track s; let first = $first; let last = $last) {
+		<li class="stage-timeline-item" [class.is-current]="s.isCurrent" [style.--step-color]="'var(--ion-color-' + s.color + ')'">
 			<div class="stage-timeline-marker" aria-hidden="true">
-				<span class="stage-timeline-line stage-timeline-line-top" *ngIf="!first"></span>
+				@if (!first) {
+				<span class="stage-timeline-line stage-timeline-line-top"></span>
+				}
 				<span class="stage-timeline-node"></span>
-				<span class="stage-timeline-line stage-timeline-line-bottom" *ngIf="!last"></span>
+				@if (!last) {
+				<span class="stage-timeline-line stage-timeline-line-bottom"></span>
+				}
 			</div>
 			<div class="stage-timeline-name">{{ s.Name }}</div>
 		</li>
+		}
 	</ol>
-
-	<ng-template #empty>
-		<ion-note color="medium" class="stage-timeline-empty">{{ 'No pipeline yet' | translate }}</ion-note>
-	</ng-template>
+	} @else {
+	<ion-note color="medium" class="stage-timeline-empty">{{ 'No pipeline yet' | translate }}</ion-note>
+	}
 </div>

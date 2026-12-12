@@ -1,6 +1,6 @@
 import { CRM_RewardCategoryService } from 'src/app/pages/CRM/.services/reward-category.service';
-import { Component, ChangeDetectorRef, ViewChild, ElementRef, QueryList, ViewChildren } from '@angular/core';
-import { NavController, LoadingController, AlertController } from '@ionic/angular';
+import { Component, ChangeDetectorRef, ViewChild, ElementRef, QueryList, ViewChildren, ChangeDetectionStrategy } from '@angular/core';
+import { NavController, LoadingController, AlertController } from '@ionic/angular/lazy';
 import { PageBase } from 'src/app/page-base';
 import { ActivatedRoute } from '@angular/router';
 import { EnvService } from 'src/app/services/core/env.service';
@@ -17,6 +17,7 @@ declare var Quill: any;
 	selector: 'app-reward-category-detail',
 	templateUrl: './reward-category-detail.page.html',
 	styleUrls: ['./reward-category-detail.page.scss'],
+	changeDetection: ChangeDetectionStrategy.Eager,
 	standalone: false,
 })
 export class RewardCategoryDetailPage extends PageBase {

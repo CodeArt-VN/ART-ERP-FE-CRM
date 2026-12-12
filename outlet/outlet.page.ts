@@ -1,21 +1,17 @@
-import { Component, ViewChild } from '@angular/core';
-import { NavController, ModalController, AlertController, LoadingController, PopoverController } from '@ionic/angular';
+import { Component, ViewChild, ChangeDetectionStrategy } from '@angular/core';
+import { NavController, ModalController, AlertController, LoadingController, PopoverController } from '@ionic/angular/lazy';
 import { EnvService } from 'src/app/services/core/env.service';
 import { PageBase } from 'src/app/page-base';
 import { BRA_BranchProvider, CRM_ContactProvider } from 'src/app/services/static/services.service';
 import { lib } from 'src/app/services/static/global-functions';
 import { DataTableComponent } from 'src/app/components/data-table/data-table.component';
-import {
-	formatOutletAddressLine,
-	hasOutletAddressContent,
-	mapOutletNameFilterToCustomerName,
-	nextIsPersonalFilter,
-} from './outlet-filter.util';
+import { formatOutletAddressLine, hasOutletAddressContent, mapOutletNameFilterToCustomerName, nextIsPersonalFilter } from './outlet-filter.util';
 
 @Component({
 	selector: 'app-outlet',
 	templateUrl: 'outlet.page.html',
 	styleUrls: ['outlet.page.scss'],
+	changeDetection: ChangeDetectionStrategy.Eager,
 	standalone: false,
 })
 export class OutletPage extends PageBase {

@@ -1,6 +1,6 @@
 import { CRM_BrandService } from 'src/app/pages/CRM/.services/brand.service';
-import { Component, ChangeDetectorRef, ViewChild, ElementRef, QueryList, ViewChildren } from '@angular/core';
-import { NavController, LoadingController, AlertController } from '@ionic/angular';
+import { Component, ChangeDetectorRef, ViewChild, ElementRef, QueryList, ViewChildren, ChangeDetectionStrategy } from '@angular/core';
+import { NavController, LoadingController, AlertController } from '@ionic/angular/lazy';
 import { PageBase } from 'src/app/page-base';
 import { ActivatedRoute } from '@angular/router';
 import { EnvService } from 'src/app/services/core/env.service';
@@ -17,6 +17,7 @@ declare var Quill: any;
 	selector: 'app-brand-detail',
 	templateUrl: './brand-detail.page.html',
 	styleUrls: ['./brand-detail.page.scss'],
+	changeDetection: ChangeDetectionStrategy.Eager,
 	standalone: false,
 })
 export class BrandDetailPage extends PageBase {
