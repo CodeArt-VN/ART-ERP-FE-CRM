@@ -4,7 +4,7 @@ import { ModalController, NavController } from '@ionic/angular/lazy';
 import { Capacitor } from '@capacitor/core';
 import { concat, firstValueFrom, Observable, of, Subject } from 'rxjs';
 import { catchError, distinctUntilChanged, map, switchMap, tap } from 'rxjs/operators';
-import { NFC, NDEFWriteOptions } from '@art-erp/capacitor-nfc';
+import { NFC, NDEFWriteOptions } from '@hungvq/capacitor-nfc';
 import { PageBase } from 'src/app/page-base';
 import { EnvService } from 'src/app/services/core/env.service';
 import { CRM_ContactProvider, CRM_MemberCardProvider } from 'src/app/services/static/services.service';
