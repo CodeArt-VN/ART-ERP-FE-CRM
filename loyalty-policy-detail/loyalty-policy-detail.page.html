@@ -3,7 +3,8 @@
 </ion-header>
 
 <ion-content [fullscreen]="true" appScrollbarTheme class="ion-padding">
-	<div class="main-view" *ngIf="item && pageConfig.showSpinner==false">
+	@if (item && pageConfig.showSpinner==false) {
+	<div class="main-view">
 		<app-page-title class="ion-padding safe-max-width" [pageConfig]="pageConfig"></app-page-title>
 		<div class="row-full shadow full-screen">
 			<ion-toolbar color="primary">
@@ -13,7 +14,8 @@
 					</ion-segment-button>
 				</ion-segment>
 			</ion-toolbar>
-			<div *ngIf="segmentView == 's1'">
+			@if (segmentView == 's1') {
+			<div>
 				<ion-grid fixed>
 					<form [formGroup]="formGroup">
 						<!-- Points earning rules information' -->
@@ -26,7 +28,6 @@
 							<ion-col size="12" size-sm size-xl="4">
 								<app-form-control [field]="{id: 'Code', label: 'Code', type: 'text', form: formGroup }" (change)="saveChange()"> </app-form-control>
 								<app-form-control [field]="{id: 'Name', label: 'Name', type: 'text', form: formGroup }" (change)="saveChange()"> </app-form-control>
-
 								<app-form-control
 									[field]="{id: 'IDPolLevel', label: 'Level policy', type: 'ng-select',  dataSource: polLevelList, bindLabel:'Name',  bindValue: 'Id' ,form: formGroup }"
 									(change)="saveChange()"
@@ -37,23 +38,18 @@
 									(change)="saveChange()"
 								>
 								</app-form-control>
-
 								<app-form-control
 									[field]="{id: 'CalculationMethod', label: 'Calculation method', type: 'ng-select',  dataSource: calculationMethodList, bindLabel:'Name',  bindValue: 'Code' ,form: formGroup }"
 									(change)="changeCalculationMethod()"
 								>
 								</app-form-control>
-
-								<app-form-control *ngIf="_isValue" [field]="{id: 'Value', label: 'Value', type: 'number', form: formGroup }" (change)="saveChange()">
-								</app-form-control>
-
-								<app-form-control
-									*ngIf="_isConversionRate"
-									[field]="{id: 'ConversionRate', label: 'Conversion rate', type: 'number', form: formGroup }"
-									(change)="changeConversionRate()"
-								>
+								@if (_isValue) {
+								<app-form-control [field]="{id: 'Value', label: 'Value', type: 'number', form: formGroup }" (change)="saveChange()"> </app-form-control>
+								} @if (_isConversionRate) {
+								<app-form-control [field]="{id: 'ConversionRate', label: 'Conversion rate', type: 'number', form: formGroup }" (change)="changeConversionRate()">
 									<small label>{{conversionRateValue}} VND = 1 point</small>
 								</app-form-control>
+								}
 							</ion-col>
 							<ion-col size="12" size-sm size-xl="4">
 								<app-form-control [field]="{id: 'PointConversionRate', label: 'Point conversion rate', type: 'number', form: formGroup }" (change)="saveChange()">
@@ -63,16 +59,13 @@
 									(change)="saveChange()"
 								>
 								</app-form-control>
-
 								<app-form-control
 									[field]="{id: 'Status', label: 'Status', type: 'ng-select-status',  dataSource: statusList, bindLabel:'Name',  bindValue: 'Code' ,form: formGroup }"
 									(change)="saveChange()"
 								>
 								</app-form-control>
-
 								<app-form-control [field]="{id: 'StartDate', label: 'Start date', type: 'datetime-local',form: formGroup }" (change)="saveChange()">
 								</app-form-control>
-
 								<div class="c-control">
 									<input
 										type="checkbox"
@@ -84,19 +77,14 @@
 									/>
 									<label class="c-label checkbox">{{'Never expired' | translate}} </label>
 								</div>
-
-								<app-form-control
-									*ngIf="!_isNeverExpired"
-									[field]="{id: 'EndDate', label: 'End date', type: 'datetime-local',form: formGroup }"
-									(change)="saveChange()"
-								>
-								</app-form-control>
+								@if (!_isNeverExpired) {
+								<app-form-control [field]="{id: 'EndDate', label: 'End date', type: 'datetime-local',form: formGroup }" (change)="saveChange()"> </app-form-control>
+								}
 							</ion-col>
 						</ion-row>
-
 						<!-- Other information -->
-
-						<ion-row class="hr-group" *ngIf="item.Id">
+						@if (item.Id) {
+						<ion-row class="hr-group">
 							<ion-col size="12" size-sm="12" size-md="12" size-xl="3">
 								<ion-list-header class="ion-no-padding">
 									<ion-label color="primary">{{'Other information' | translate}}</ion-label>
@@ -112,10 +100,13 @@
 								<app-form-control [field]="{id: 'Remark', type: 'textarea', form: formGroup }" (change)="saveChange()"></app-form-control>
 							</ion-col>
 						</ion-row>
+						}
 					</form>
 				</ion-grid>
 			</div>
+			}
 		</div>
 	</div>
+	}
 	<app-page-message [itemsLength]="item? 1: 0" [showSpinner]="pageConfig.showSpinner"></app-page-message>
 </ion-content>

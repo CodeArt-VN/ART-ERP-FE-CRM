@@ -1,5 +1,5 @@
-import { Component, ChangeDetectorRef } from '@angular/core';
-import { NavController, ModalController, LoadingController, AlertController, PopoverController } from '@ionic/angular';
+import { Component, ChangeDetectorRef, ChangeDetectionStrategy } from '@angular/core';
+import { NavController, ModalController, LoadingController, AlertController, PopoverController } from '@ionic/angular/lazy';
 import { PageBase } from 'src/app/page-base';
 import { ActivatedRoute } from '@angular/router';
 import { EnvService } from 'src/app/services/core/env.service';
@@ -18,6 +18,7 @@ declare var ggMap;
 	selector: 'app-business-partner-detail',
 	templateUrl: './business-partner-detail.page.html',
 	styleUrls: ['./business-partner-detail.page.scss'],
+	changeDetection: ChangeDetectionStrategy.Eager,
 	standalone: false,
 })
 export class BusinessPartnerDetailPage extends PageBase {
@@ -123,7 +124,7 @@ export class BusinessPartnerDetailPage extends PageBase {
 		'CRMUDF99',
 		'CRMUDF100',
 	];
-	
+
 	keysCRMLotableConfig = [
 		'CRMLotableDate10',
 		'CRMLotableDate11',
@@ -144,9 +145,9 @@ export class BusinessPartnerDetailPage extends PageBase {
 		'CRMLotableText01',
 		'CRMLotableText02',
 		'CRMLotableText03',
-		'CRMLotableText04'
-	]
-	
+		'CRMLotableText04',
+	];
+
 	optionGroup = [
 		{
 			Code: 'bp-management-information',

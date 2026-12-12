@@ -1,6 +1,6 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { Location } from '@angular/common';
-import { NavController, ModalController, AlertController, LoadingController, PopoverController } from '@ionic/angular';
+import { NavController, ModalController, AlertController, LoadingController, PopoverController } from '@ionic/angular/lazy';
 import { PageBase } from 'src/app/page-base';
 import { EnvService } from 'src/app/services/core/env.service';
 import { LIST_ContractTemplateProvider } from 'src/app/services/static/services.service';
@@ -10,6 +10,7 @@ import { publicListRemark, templateHasContent } from './crm-contract-template.ut
 	selector: 'app-crm-contract-template',
 	templateUrl: 'crm-contract-template.page.html',
 	styleUrls: ['crm-contract-template.page.scss'],
+	changeDetection: ChangeDetectionStrategy.Eager,
 	standalone: false,
 })
 export class CrmContractTemplatePage extends PageBase {

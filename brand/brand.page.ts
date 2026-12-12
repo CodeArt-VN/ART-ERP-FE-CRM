@@ -1,5 +1,5 @@
-import { Component } from '@angular/core';
-import { NavController, ModalController, AlertController, LoadingController, PopoverController } from '@ionic/angular';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
+import { NavController, ModalController, AlertController, LoadingController, PopoverController } from '@ionic/angular/lazy';
 import { EnvService } from 'src/app/services/core/env.service';
 import { PageBase } from 'src/app/page-base';
 import { CRM_BrandProvider } from 'src/app/services/static/services.service';
@@ -11,14 +11,12 @@ import { environment } from 'src/environments/environment';
 	selector: 'app-brand',
 	templateUrl: 'brand.page.html',
 	styleUrls: ['brand.page.scss'],
+	changeDetection: ChangeDetectionStrategy.Eager,
 	standalone: false,
 })
 export class BrandPage extends PageBase {
-
-	
 	imageServer = environment.posImagesServer;
 	noImage = 'assets/avartar-empty.jpg';
-
 
 	constructor(
 		public pageProvider: CRM_BrandProvider,

@@ -1,7 +1,7 @@
-import { Component, ChangeDetectorRef, Input, Output, EventEmitter } from '@angular/core';
+import { Component, ChangeDetectorRef, Input, Output, EventEmitter, ChangeDetectionStrategy } from '@angular/core';
 import { FormBuilder, FormGroup, Validators, FormControl, FormArray } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
-import { AlertController, LoadingController, NavController } from '@ionic/angular';
+import { AlertController, LoadingController, NavController } from '@ionic/angular/lazy';
 import { from } from 'rxjs';
 import { PageBase } from 'src/app/page-base';
 import { EnvService } from 'src/app/services/core/env.service';
@@ -12,6 +12,7 @@ import { CRM_OutletsProvider, SYS_TypeProvider, WMS_StorerProvider } from 'src/a
 	selector: 'app-bp-outlet-info',
 	templateUrl: './bp-outlet-info.component.html',
 	styleUrls: ['./bp-outlet-info.component.scss'],
+	changeDetection: ChangeDetectionStrategy.Eager,
 	standalone: false,
 })
 export class BpOutletInfoComponent extends PageBase {

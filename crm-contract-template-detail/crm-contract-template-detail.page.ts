@@ -1,25 +1,21 @@
-import { Component, ChangeDetectorRef, inject } from '@angular/core';
+import { Component, ChangeDetectorRef, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormBuilder, FormControl, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
-import { AlertController, LoadingController, NavController } from '@ionic/angular';
+import { AlertController, LoadingController, NavController } from '@ionic/angular/lazy';
 import { PageBase } from 'src/app/page-base';
 import { EnvService } from 'src/app/services/core/env.service';
 import { ContractTemplateClauseService } from 'src/app/services/crm/contract-template-clause.service';
 import { LIST_ContractTemplateProvider } from 'src/app/services/static/services.service';
 import { clauseDepthMap } from '../deal-detail/deal-flow.util';
 import { CONTRACT_TRIGGER_TYPES } from '../deal-detail/modals/contract-clause.util';
-import {
-	CRM_CONTRACT_TEMPLATE_TOKENS,
-	defaultTemplateSegment,
-	filterClauses,
-	publicTemplateRemark,
-} from './crm-contract-template-detail.util';
+import { CRM_CONTRACT_TEMPLATE_TOKENS, defaultTemplateSegment, filterClauses, publicTemplateRemark } from './crm-contract-template-detail.util';
 
 @Component({
 	selector: 'app-crm-contract-template-detail',
 	templateUrl: './crm-contract-template-detail.page.html',
 	styleUrls: ['./crm-contract-template-detail.page.scss'],
 	standalone: false,
+	changeDetection: ChangeDetectionStrategy.Eager,
 	providers: [ContractTemplateClauseService],
 })
 export class CrmContractTemplateDetailPage extends PageBase {

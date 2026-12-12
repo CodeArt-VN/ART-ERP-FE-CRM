@@ -28,13 +28,15 @@
 <ion-footer [translucent]="true" collapse="fade">
 	<ion-toolbar>
 		<div slot="start">
-			<ion-button fill="outline" *ngIf="item?.Id && canDelete" (click)="delete()" color="danger">{{ 'Delete' | translate }}</ion-button>
+			@if (item?.Id && canDelete) {
+			<ion-button fill="outline" (click)="delete()" color="danger">{{ 'Delete' | translate }}</ion-button>
+			}
 		</div>
 		<div slot="end">
 			<ion-button fill="outline" color="warning" (click)="closeModal()">{{ 'Cancel' | translate }}</ion-button>
-			<ion-button *ngIf="canEdit" [strong]="true" (click)="saveChange()" [disabled]="busy || formGroup.invalid || (item?.Id && !formGroup.dirty)">
-				{{ 'Save' | translate }}
-			</ion-button>
+			@if (canEdit) {
+			<ion-button [strong]="true" (click)="saveChange()" [disabled]="busy || formGroup.invalid || (item?.Id && !formGroup.dirty)"> {{ 'Save' | translate }} </ion-button>
+			}
 		</div>
 	</ion-toolbar>
 </ion-footer>

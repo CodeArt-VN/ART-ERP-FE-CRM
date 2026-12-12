@@ -4,86 +4,106 @@
 	<div class="row-full shadow full-screen ion-padding">
 		<form [formGroup]="formGroup">
 			<div class="table-contain bp-tax-address-table">
-				<app-data-table *ngIf="!pageConfig.showSpinner"
-					class="responsive padding-number-right" [rows]="items"
-					[(query)]="query" 
-					[(selectedRows)]="selectedItems"
-					[showSpinner]="pageConfig.showSpinner">
-					<datatable-empty-message subMessage="Please click add new to start..."
-						[showImg]="false" minHeight="125px">
-						<ng-template datatable-empty-message-template>
-							<ion-button (click)="add()"
-								size="small" fill="outline" *ngIf="pageConfig.canEdit">
-								<ion-icon slot="start" name="add-outline"></ion-icon>
-								{{ 'Add billing address' | translate }}
-							</ion-button>
-						</ng-template>
-					</datatable-empty-message>
-					<datatable-column [checkbox]="true" name=""></datatable-column>
-					<datatable-column class="col-id" name="#" property="Id">
-						<ng-template let-i="row" datatable-cell-template>
-							<a class="clickable" (click)="showModal(i)">{{i?.Id}}</a>
-						</ng-template>
-					</datatable-column>
-					<datatable-column class="col-name tax-buyer" name="Buyer" property="Name">
-						<ng-template let-i="row" datatable-cell-template>
-							<span *ngIf="i.Name" class="sp-custom">{{ 'Buyer' | translate }}:</span>
-							<span *ngIf="i.Name">{{i.Name}}</span>
-						</ng-template>
-					</datatable-column>
-					<datatable-column class="col-name col-custom" name="Company name" property="CompanyName">
-						<ng-template let-i="row" datatable-cell-template>
-							<span *ngIf="i.CompanyName" class="sp-custom">{{ 'Company name' | translate }}:</span>
-							<span *ngIf="i.CompanyName">{{i.CompanyName}}</span>
-						</ng-template>
-					</datatable-column>
-					<datatable-column class="col-name col-custom" name="Tax code" property="TaxCode">
-						<ng-template let-i="row" datatable-cell-template>
-							<span *ngIf="i.TaxCode" class="sp-custom">{{ 'Tax code' | translate }}:</span>
-							<span *ngIf="i.TaxCode">{{i.TaxCode}}</span>
-						</ng-template>
-					</datatable-column>
-					<datatable-column class="col-name col-custom" name="Identity card number" property="IdentityCardNumber">
-						<ng-template let-i="row" datatable-cell-template>
-							<span *ngIf="i.IdentityCardNumber" class="sp-custom">{{ 'Identity card number' | translate }}:</span>
-							<span *ngIf="i.IdentityCardNumber">{{i?.IdentityCardNumber}}</span>
-						</ng-template>
-					</datatable-column>
-					<datatable-column class="col-name col-default-custom" name="Default" property="IsDefault">
-						<ng-template let-i="row" datatable-cell-template>
-							<span *ngIf="i.IsDefault" class="sp-custom">{{ 'Default' | translate }}:&nbsp;</span>
-							<ion-icon  class="min-btn" *ngIf="i.IsDefault" name="checkmark"></ion-icon>
-						</ng-template>
-					</datatable-column>
-					<datatable-column *ngIf="pageConfig.canEdit" class="col-icon" name="" property="Id">
-					<ng-template datatable-header-template>
-						<ion-button
-							*ngIf="pageConfig.canEdit && selectedItems.length > 0"
-							(click)="removeSelectedLine()"
-							size="small"
-							title="{{'Edit' | translate}}"
-							fill="clear"
-						>
-							<ion-icon color="danger" class="min-btn clickable" slot="icon-only" name="trash-outline"></ion-icon>
+				@if (!pageConfig.showSpinner) {
+					<app-data-table
+						class="responsive padding-number-right"
+						[rows]="items"
+						[(query)]="query"
+						[(selectedRows)]="selectedItems"
+						[showSpinner]="pageConfig.showSpinner"
+					>
+						<datatable-empty-message subMessage="Please click add new to start..." [showImg]="false" minHeight="125px">
+							<ng-template datatable-empty-message-template>
+								@if (pageConfig.canEdit) {
+									<ion-button (click)="add()" size="small" fill="outline">
+										<ion-icon slot="start" name="add-outline"></ion-icon>
+										{{ 'Add billing address' | translate }}
+									</ion-button>
+								}
+							</ng-template>
+						</datatable-empty-message>
+						<datatable-column [checkbox]="true" name=""></datatable-column>
+						<datatable-column class="col-id" name="#" property="Id">
+							<ng-template let-i="row" datatable-cell-template>
+								<a class="clickable" (click)="showModal(i)">{{ i?.Id }}</a>
+							</ng-template>
+						</datatable-column>
+						<datatable-column class="col-name tax-buyer" name="Buyer" property="Name">
+							<ng-template let-i="row" datatable-cell-template>
+								@if (i.Name) {
+									<span class="sp-custom">{{ 'Buyer' | translate }}:</span>
+								}
+								@if (i.Name) {
+									<span>{{ i.Name }}</span>
+								}
+							</ng-template>
+						</datatable-column>
+						<datatable-column class="col-name col-custom" name="Company name" property="CompanyName">
+							<ng-template let-i="row" datatable-cell-template>
+								@if (i.CompanyName) {
+									<span class="sp-custom">{{ 'Company name' | translate }}:</span>
+								}
+								@if (i.CompanyName) {
+									<span>{{ i.CompanyName }}</span>
+								}
+							</ng-template>
+						</datatable-column>
+						<datatable-column class="col-name col-custom" name="Tax code" property="TaxCode">
+							<ng-template let-i="row" datatable-cell-template>
+								@if (i.TaxCode) {
+									<span class="sp-custom">{{ 'Tax code' | translate }}:</span>
+								}
+								@if (i.TaxCode) {
+									<span>{{ i.TaxCode }}</span>
+								}
+							</ng-template>
+						</datatable-column>
+						<datatable-column class="col-name col-custom" name="Identity card number" property="IdentityCardNumber">
+							<ng-template let-i="row" datatable-cell-template>
+								@if (i.IdentityCardNumber) {
+									<span class="sp-custom">{{ 'Identity card number' | translate }}:</span>
+								}
+								@if (i.IdentityCardNumber) {
+									<span>{{ i?.IdentityCardNumber }}</span>
+								}
+							</ng-template>
+						</datatable-column>
+						<datatable-column class="col-name col-default-custom" name="Default" property="IsDefault">
+							<ng-template let-i="row" datatable-cell-template>
+								@if (i.IsDefault) {
+									<span class="sp-custom">{{ 'Default' | translate }}:&nbsp;</span>
+								}
+								@if (i.IsDefault) {
+									<ion-icon class="min-btn" name="checkmark"></ion-icon>
+								}
+							</ng-template>
+						</datatable-column>
+						@if (pageConfig.canEdit) {
+							<datatable-column class="col-icon" name="" property="Id">
+								<ng-template datatable-header-template>
+									@if (pageConfig.canEdit && selectedItems.length > 0) {
+										<ion-button (click)="removeSelectedLine()" size="small" title="{{ 'Edit' | translate }}" fill="clear">
+											<ion-icon color="danger" class="min-btn clickable" slot="icon-only" name="trash-outline"></ion-icon>
+										</ion-button>
+									}
+								</ng-template>
+								<ng-template let-i="row" let-idx="idx" datatable-cell-template>
+									<ion-icon color="danger" class="min-btn clickable" slot="icon-only" name="trash-outline" (click)="removeLine(idx)"></ion-icon>
+								</ng-template>
+							</datatable-column>
+						}
+					</app-data-table>
+				}
+
+				@if (pageConfig.canEdit && items?.length > 0) {
+					<div class="ion-padding">
+						<ion-button fill="clear" size="small" (click)="add()">
+							<ion-icon slot="start" name="add-circle-outline"></ion-icon>
+							{{ 'Add billing address' | translate }}
 						</ion-button>
-					</ng-template>
-					<ng-template let-i="row" let-idx="idx" datatable-cell-template>
-						<ion-icon color="danger" class="min-btn clickable" slot="icon-only" name="trash-outline" (click)="removeLine(idx)"></ion-icon>
-					</ng-template>
-				</datatable-column>
-				</app-data-table>
-				
-				<div class="ion-padding"
-					*ngIf="pageConfig.canEdit && items?.length > 0">
-					<ion-button fill="clear" size="small"
-						(click)="add()">
-						<ion-icon slot="start" name="add-circle-outline"></ion-icon>
-						{{ 'Add billing address' | translate }}
-					</ion-button>
-				</div>
+					</div>
+				}
 			</div>
 		</form>
 	</div>
 </div>
-
-

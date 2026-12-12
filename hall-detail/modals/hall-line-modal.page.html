@@ -19,12 +19,13 @@
 					<app-form-control [field]="{ id: 'AreaSqm', label: 'Area (m²)', type: 'number', form: formGroup }"></app-form-control>
 					<app-form-control [field]="{ id: 'SizeText', label: 'Size', type: 'text', form: formGroup }"></app-form-control>
 					<app-form-control [field]="{ id: 'MaxGuests', label: 'Max guests', type: 'number', mask: 'separator.0', form: formGroup }"></app-form-control>
-					<app-form-control
-						*ngFor="let c of capacityFields"
-						[field]="{ id: c.id, label: c.label, type: 'number', mask: 'separator.0', form: formGroup }"
-					></app-form-control>
+					@for (c of capacityFields; track c) {
+					<app-form-control [field]="{ id: c.id, label: c.label, type: 'number', mask: 'separator.0', form: formGroup }"></app-form-control>
+					}
 					<app-form-control [field]="{ id: 'Remark', label: 'Remark', type: 'textarea', form: formGroup }"></app-form-control>
-					<app-form-control *ngIf="item?.Id" [field]="{ id: 'IsDisabled', label: 'Disabled', type: 'checkbox', form: formGroup }"></app-form-control>
+					@if (item?.Id) {
+					<app-form-control [field]="{ id: 'IsDisabled', label: 'Disabled', type: 'checkbox', form: formGroup }"></app-form-control>
+					}
 				</ion-col>
 			</ion-row>
 		</ion-grid>
@@ -33,7 +34,9 @@
 <ion-footer [translucent]="true" collapse="fade">
 	<ion-toolbar>
 		<div slot="start">
-			<ion-button fill="outline" *ngIf="item?.Id && pageConfig.canDelete" (click)="delete()" color="danger">{{ 'Delete' | translate }}</ion-button>
+			@if (item?.Id && pageConfig.canDelete) {
+			<ion-button fill="outline" (click)="delete()" color="danger">{{ 'Delete' | translate }}</ion-button>
+			}
 		</div>
 		<div slot="end">
 			<ion-button fill="outline" color="warning" (click)="closeModal()">{{ 'Cancel' | translate }}</ion-button>

@@ -8,7 +8,7 @@ describe('CrmContractModalPage', () => {
 		p.canApprove = true;
 		p.canEdit = true;
 		p.formGroup = { get: () => ({ value: status }), getRawValue: () => ({ Id: id, Status: status }) } as any;
-		p.pageConfig = { canSubmit: true, canApprove: true };
+		p.pageConfig = { canSubmit: true, canApprove: true } as any;
 		return p;
 	}
 

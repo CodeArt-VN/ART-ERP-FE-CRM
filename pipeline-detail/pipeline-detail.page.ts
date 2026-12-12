@@ -1,11 +1,17 @@
-import { Component, ChangeDetectorRef } from '@angular/core';
+import { Component, ChangeDetectorRef, ChangeDetectionStrategy } from '@angular/core';
 import { FormBuilder, FormControl, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
-import { NavController, LoadingController, AlertController, ModalController } from '@ionic/angular';
+import { NavController, LoadingController, AlertController, ModalController } from '@ionic/angular/lazy';
 
 import { PageBase } from 'src/app/page-base';
 import { EnvService } from 'src/app/services/core/env.service';
-import { BRA_BranchProvider, CRM_PipelineProvider, CRM_PipelineRuleProvider, CRM_PipelineStageProvider, CRM_PipelineStageTaskProvider } from 'src/app/services/static/services.service';
+import {
+	BRA_BranchProvider,
+	CRM_PipelineProvider,
+	CRM_PipelineRuleProvider,
+	CRM_PipelineStageProvider,
+	CRM_PipelineStageTaskProvider,
+} from 'src/app/services/static/services.service';
 import {
 	CUSTOMER_HISTORIES,
 	CUSTOMER_TYPES,
@@ -32,6 +38,7 @@ import { crmServiceTypeDisplayName, findCrmServiceTypeById, partitionCrmServiceT
 	selector: 'app-pipeline-detail',
 	templateUrl: './pipeline-detail.page.html',
 	styleUrls: ['./pipeline-detail.page.scss'],
+	changeDetection: ChangeDetectionStrategy.Eager,
 	standalone: false,
 })
 export class PipelineDetailPage extends PageBase {
@@ -188,7 +195,11 @@ export class PipelineDetailPage extends PageBase {
 	}
 
 	editStage(s: any) {
-		return this.openModal(PipelineStageModalPage, { item: { ...s }, pipeline: this.item, tasks: tasksOfStage(this.tasks, s.Id), stages: this.stages, allTasks: this.tasks }, 'form-1column');
+		return this.openModal(
+			PipelineStageModalPage,
+			{ item: { ...s }, pipeline: this.item, tasks: tasksOfStage(this.tasks, s.Id), stages: this.stages, allTasks: this.tasks },
+			'form-1column'
+		);
 	}
 
 	addTask(s: any) {

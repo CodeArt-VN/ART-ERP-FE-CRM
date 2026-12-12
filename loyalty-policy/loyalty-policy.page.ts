@@ -1,5 +1,5 @@
-import { Component } from '@angular/core';
-import { NavController, ModalController, AlertController, LoadingController, PopoverController } from '@ionic/angular';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
+import { NavController, ModalController, AlertController, LoadingController, PopoverController } from '@ionic/angular/lazy';
 import { EnvService } from 'src/app/services/core/env.service';
 import { PageBase } from 'src/app/page-base';
 
@@ -10,6 +10,7 @@ import { Location } from '@angular/common';
 	selector: 'app-loyalty-policy',
 	templateUrl: 'loyalty-policy.page.html',
 	styleUrls: ['loyalty-policy.page.scss'],
+	changeDetection: ChangeDetectionStrategy.Eager,
 	standalone: false,
 })
 export class LoyaltyPolicyPage extends PageBase {
@@ -77,7 +78,8 @@ export class LoyaltyPolicyPage extends PageBase {
 									Ids: this.selectedItems.map((e) => e.Id),
 									Status: Status,
 								};
-								this.pageProvider.changeStatus(postDTO)
+								this.pageProvider
+									.changeStatus(postDTO)
 									.then((savedItem: any) => {
 										if (publishEventCode) {
 											this.env.publishEvent({

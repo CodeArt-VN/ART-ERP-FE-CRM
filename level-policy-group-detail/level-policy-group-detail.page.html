@@ -3,7 +3,8 @@
 </ion-header>
 
 <ion-content [fullscreen]="true" appScrollbarTheme class="ion-padding">
-	<div class="main-view" *ngIf="item && pageConfig.showSpinner==false">
+	@if (item && pageConfig.showSpinner==false) {
+	<div class="main-view">
 		<app-page-title class="ion-padding safe-max-width" [pageConfig]="pageConfig"></app-page-title>
 		<div class="row-full shadow full-screen">
 			<ion-toolbar color="primary">
@@ -19,8 +20,8 @@
 					</ion-segment-button>
 				</ion-segment>
 			</ion-toolbar>
-
-			<div *ngIf="segmentView == 's1'">
+			@if (segmentView == 's1') {
+			<div>
 				<ion-grid fixed>
 					<form [formGroup]="formGroup">
 						<ion-row class="hr-group">
@@ -40,8 +41,8 @@
 					</form>
 				</ion-grid>
 			</div>
-
-			<div class="ion-padding" *ngIf="segmentView == 's2'">
+			} @if (segmentView == 's2') {
+			<div class="ion-padding">
 				<app-data-table
 					class="box-shadow responsive"
 					[rows]="polLevelList"
@@ -58,7 +59,9 @@
 								<a class="bold">
 									<ion-text color="dark">{{i.Name}}</ion-text>
 								</a>
-								<div *ngIf="i.Remark">{{i.Remark}}</div>
+								@if (i.Remark) {
+								<div>{{i.Remark}}</div>
+								}
 							</div>
 						</ng-template>
 					</datatable-column>
@@ -67,8 +70,8 @@
 					<datatable-column class="col-number" name="Sort" property="Sort"></datatable-column>
 				</app-data-table>
 			</div>
-
-			<div *ngIf="segmentView == 's3'">
+			} @if (segmentView == 's3') {
+			<div>
 				<ion-grid fixed>
 					<form [formGroup]="formGroup">
 						<ion-row class="hr-group">
@@ -90,7 +93,9 @@
 					</form>
 				</ion-grid>
 			</div>
+			}
 		</div>
 	</div>
+	}
 	<app-page-message [itemsLength]="item? 1: 0" [showSpinner]="pageConfig.showSpinner"></app-page-message>
 </ion-content>

@@ -12,630 +12,574 @@
 		slot="fixed"
 	>
 		<app-page-message [itemsLength]="item?1:0" [showSpinner]="pageConfig.showSpinner"></app-page-message>
-		<div *ngIf="pageConfig.showSpinner==false">
+		@if (pageConfig.showSpinner==false) {
+		<div>
 			<ion-list lines="full">
 				<ion-item class="img-holder">
-					<div
-						style="margin: 0 auto"
-						class="avatar ion-padding"
-					>
+					<div style="margin: 0 auto" class="avatar ion-padding">
 						<img class="ion-margin" [src]="avatarURL" (error)="img.src = 'assets/avartar-empty.jpg'" #img />
 						<div>
-							<ion-button class="change-avatar" *ngIf="item.IsDisabled" color="danger" size="small"> {{'Resigned/ on pause' | translate}} </ion-button>
+							@if (item.IsDisabled) {
+							<ion-button class="change-avatar" color="danger" size="small"> {{'Resigned/ on pause' | translate}} </ion-button>
+							}
 						</div>
 						<input style="display: none" #importfile type="file" accept="image/*" />
-
 						<ion-label>
 							<h1 class="bold">{{formGroup.get('Name').value}}</h1>
 						</ion-label>
-
-						<div class="member-rank-badge" *ngIf="item._MembershipLoyalty?.length">
-							<ion-chip *ngFor="let m of item._MembershipLoyalty" [color]="m._PolLevel?.Color || 'primary'">
+						@if (item._MembershipLoyalty?.length) {
+						<div class="member-rank-badge">
+							@for (m of item._MembershipLoyalty; track m) {
+							<ion-chip [color]="m._PolLevel?.Color || 'primary'">
 								<ion-icon [name]="m._PolLevel?.Icon || 'ribbon-outline'"></ion-icon>
 								<ion-label>{{m._PolLevel?.Name || m.Name}}</ion-label>
 								<ion-note color="dark">{{(m.Point || 0) | number:'1.0-0'}} {{'Point' | translate}}</ion-note>
 							</ion-chip>
+							}
 						</div>
-
+						}
 						<ion-label class="ion-text-wrap ion-text-center" style="padding-top: 8px">
-							<ion-chip color="primary" *ngIf="formGroup.get('Code').value">
+							@if (formGroup.get('Code').value) {
+							<ion-chip color="primary">
 								<ion-icon name="barcode-outline"></ion-icon>
 								<ion-label>{{ formGroup.get('Code').value }}</ion-label>
 							</ion-chip>
-
-							<ion-chip color="danger" *ngIf="formGroup.get('WorkPhone').value">
+							} @if (formGroup.get('WorkPhone').value) {
+							<ion-chip color="danger">
 								<ion-icon name="call-outline"></ion-icon>
 								<ion-label>{{formGroup.get('WorkPhone').value }}</ion-label>
-								<ion-button *ngIf="formGroup.get('WorkPhone').value" href="https://zalo.me/{{formGroup.get('WorkPhone').value}}" target="_blank" fill="clear" color="primary" size="medium">
+								@if (formGroup.get('WorkPhone').value) {
+								<ion-button href="https://zalo.me/{{formGroup.get('WorkPhone').value}}" target="_blank" fill="clear" color="primary" size="medium">
 									<ion-icon slot="icon-only" name="zalo"></ion-icon>
 								</ion-button>
+								}
 							</ion-chip>
+							}
 						</ion-label>
 					</div>
 				</ion-item>
 			</ion-list>
-
 			<ion-list>
-				<ng-container *ngFor="let i of optionGroup">
-					@if(i.Condition == null || i.Condition(item)) {
-					<ion-item [color]="segmentView.Page == i.Code? 'primary': '' " button detail="true" class="clickable" (click)="loadNode(i)">
-						<ion-icon slot="start" aria-hidden="true" [name]="i.Icon"></ion-icon>
-						<ion-label class="ion-text-wrap">
-							<h3>{{i.Name | translate}}</h3>
-							<p>{{i.Remark | translate}}</p>
-						</ion-label>
-					</ion-item>
-					}
-				</ng-container>
-
+				@for (i of optionGroup; track i) { @if(i.Condition == null || i.Condition(item)) {
+				<ion-item [color]="segmentView.Page == i.Code? 'primary': '' " button detail="true" class="clickable" (click)="loadNode(i)">
+					<ion-icon slot="start" aria-hidden="true" [name]="i.Icon"></ion-icon>
+					<ion-label class="ion-text-wrap">
+						<h3>{{i.Name | translate}}</h3>
+						<p>{{i.Remark | translate}}</p>
+					</ion-label>
+				</ion-item>
+				} }
 				<!-- <ng-container *ngFor="let c of storerList; let j=index">
-					<ion-item button detail="true" class="clickable">
-						<ion-label class="ion-text-wrap">
-							<ion-icon slot="start" aria-hidden="true" name="business-outline"></ion-icon>
-							<h3>{{c.Name | translate}}</h3>
-						</ion-label>
-					</ion-item>
-				</ng-container> -->
+          <ion-item button detail="true" class="clickable">
+            <ion-label class="ion-text-wrap">
+              <ion-icon slot="start" aria-hidden="true" name="business-outline"></ion-icon>
+              <h3>{{c.Name | translate}}</h3>
+            </ion-label>
+          </ion-item>
+        </ng-container> -->
 			</ion-list>
 			<div class="ion-padding" style="padding-bottom: 0"></div>
 		</div>
+		}
 	</ion-fab>
-	<app-page-title
-		class="ion-padding safe-max-width"
-		[icon]="selectedOption.Icon"
-		color="primary"
-		[title]="selectedOption.Name"
-		[remark]="selectedOption.Remark"
-	></app-page-title>
+	<app-page-title class="ion-padding safe-max-width" [icon]="selectedOption.Icon" color="primary" [title]="selectedOption.Name" [remark]="selectedOption.Remark"></app-page-title>
 	<div class="safe-max-width">
 		<!-- component -->
 
 		<!-- Quản lý thông tin -->
-		<ng-container *ngIf="pageConfig.showSpinner == false && segmentView.Page == 'bp-management-information'">
-			<div class="main-view">
-				<div class="row-full shadow full-screen ion-padding">
-					<ion-grid fixed>
-						<form [formGroup]="formGroup">
-							<!-- Thông tin quản lý -->
-							<ion-row class="hr-group">
-								<ion-col size="12" size-sm="12" size-md="12" size-xl="3">
-									<ion-list-header class="ion-no-padding">
-										<ion-label color="primary">{{'Management information' | translate}}</ion-label>
-									</ion-list-header>
-								</ion-col>
-								<ion-col size="12" size-sm="6" size-xl="4">
-									<div class="c-control" *ngIf="item.Id">
-										<label class="c-label" for="Id">{{'Id' | translate}}</label>
-										<input class="c-input" id="Id" formControlName="Id" type="number" />
-									</div>
-									<div class="c-control">
-										<label class="c-label" for="Code"
-											>{{'Reference code' | translate}}
-											<span
-												*ngIf="!formGroup.controls.Code.valid && !formGroup.controls.Code.pending && (formGroup.controls.Code.dirty || submitAttempt)"
-												ion-text
-												color="danger"
-												>(*)</span
-											>
-										</label>
-										<input (change)="saveChange()" class="c-input" id="Code" formControlName="Code" type="text" />
-									</div>
-									<div class="c-control">
-										<label class="c-label" for="Name"
-											>{{'Name' | translate}}
-											<span
-												*ngIf="!formGroup.controls.Name.valid && !formGroup.controls.Name.pending && (formGroup.controls.Name.dirty || submitAttempt)"
-												ion-text
-												color="danger"
-												>(*)</span
-											>
-										</label>
-										<input (change)="saveChange()" class="c-input" id="Name" formControlName="Name" type="text" />
-									</div>
-									<app-form-control
-										*ngIf="!formGroup.controls.IsPersonal.value" (change)="saveChange()"
-										[field]="{id:'CompanyName', type : 'text', label: 'Company name', form : formGroup }"
-									></app-form-control>
-
-								</ion-col>
-								<ion-col size="12" size-sm="6" size-xl="4">
-									<div class="c-control">
-										<label class="c-label" for="WorkPhone"
-											>{{'Work phone number' | translate}}
-											<span
-												*ngIf="!formGroup.controls.WorkPhone.valid && !formGroup.controls.WorkPhone.pending && (formGroup.controls.WorkPhone.dirty || submitAttempt)"
-												ion-text
-												color="danger"
-												>(*)</span
-											>
-										</label>
-										<input (change)="saveChange()" class="c-input" formControlName="WorkPhone" type="text" />
-									</div>
-									<div class="c-control">
-										<label class="c-label" for="OtherPhone"
-											>{{'Telephone number (other)' | translate}}
-											<span
-												*ngIf="!formGroup.controls.OtherPhone.valid && !formGroup.controls.OtherPhone.pending && (formGroup.controls.OtherPhone.dirty || submitAttempt)"
-												ion-text
-												color="danger"
-												>(*)</span
-											>
-										</label>
-										<input (change)="saveChange()" class="c-input" formControlName="OtherPhone" type="text" />
-									</div>
-									<div class="c-control">
-										<label class="c-label" for="IDOwner"
-											>{{'Person in charge' | translate}}
-											<span
-												*ngIf="!formGroup.controls.IDOwner.valid && !formGroup.controls.IDOwner.pending && (formGroup.controls.IDOwner.dirty || submitAttempt)"
-												ion-text
-												color="danger"
-												>(*)</span
-											>
-										</label>
-										<ng-select
-											(change)="saveChange()"
-											class="c-input"
-											#IDOwner
-											formControlName="IDOwner"
-											labelForId="IDOwner"
-											[items]="salesmanList$ | async"
-											[typeahead]="salesmanListInput$"
-											[loading]="salesmanListLoading"
-											[virtualScroll]="true"
-											bindLabel="FullName"
-											bindValue="Id"
-											placeholder="{{'Search for name, code or phone number' | translate}}"
-										>
-											<ng-template ng-option-tmp let-i="item" let-search="searchTerm">
-												<div *ngIf="i">
-													<div>
-														<span [ngOptionHighlight]="search">{{i.FullName}}</span>
-													</div>
-													<small
-														>#<b><span class="important" [ngOptionHighlight]="search">{{i.Id}} - {{i.Code}}</span></b>
-														<span *ngIf="i.Phone">
-															| {{'Telephone' | translate}}:
-															<b [ngOptionHighlight]="search">{{i.Phone}}</b></span
-														></small
-													>
+		@if (pageConfig.showSpinner == false && segmentView.Page == 'bp-management-information') {
+		<div class="main-view">
+			<div class="row-full shadow full-screen ion-padding">
+				<ion-grid fixed>
+					<form [formGroup]="formGroup">
+						<!-- Thông tin quản lý -->
+						<ion-row class="hr-group">
+							<ion-col size="12" size-sm="12" size-md="12" size-xl="3">
+								<ion-list-header class="ion-no-padding">
+									<ion-label color="primary">{{'Management information' | translate}}</ion-label>
+								</ion-list-header>
+							</ion-col>
+							<ion-col size="12" size-sm="6" size-xl="4">
+								@if (item.Id) {
+								<div class="c-control">
+									<label class="c-label" for="Id">{{'Id' | translate}}</label>
+									<input class="c-input" id="Id" formControlName="Id" type="number" />
+								</div>
+								}
+								<div class="c-control">
+									<label class="c-label" for="Code"
+										>{{'Reference code' | translate}} @if (!formGroup.controls.Code.valid && !formGroup.controls.Code.pending && (formGroup.controls.Code.dirty
+										|| submitAttempt)) {
+										<span ion-text color="danger">(*)</span>
+										}
+									</label>
+									<input (change)="saveChange()" class="c-input" id="Code" formControlName="Code" type="text" />
+								</div>
+								<div class="c-control">
+									<label class="c-label" for="Name"
+										>{{'Name' | translate}} @if (!formGroup.controls.Name.valid && !formGroup.controls.Name.pending && (formGroup.controls.Name.dirty ||
+										submitAttempt)) {
+										<span ion-text color="danger">(*)</span>
+										}
+									</label>
+									<input (change)="saveChange()" class="c-input" id="Name" formControlName="Name" type="text" />
+								</div>
+								@if (!formGroup.controls.IsPersonal.value) {
+								<app-form-control (change)="saveChange()" [field]="{id:'CompanyName', type : 'text', label: 'Company name', form : formGroup }"></app-form-control>
+								}
+							</ion-col>
+							<ion-col size="12" size-sm="6" size-xl="4">
+								<div class="c-control">
+									<label class="c-label" for="WorkPhone"
+										>{{'Work phone number' | translate}} @if (!formGroup.controls.WorkPhone.valid && !formGroup.controls.WorkPhone.pending &&
+										(formGroup.controls.WorkPhone.dirty || submitAttempt)) {
+										<span ion-text color="danger">(*)</span>
+										}
+									</label>
+									<input (change)="saveChange()" class="c-input" formControlName="WorkPhone" type="text" />
+								</div>
+								<div class="c-control">
+									<label class="c-label" for="OtherPhone"
+										>{{'Telephone number (other)' | translate}} @if (!formGroup.controls.OtherPhone.valid && !formGroup.controls.OtherPhone.pending &&
+										(formGroup.controls.OtherPhone.dirty || submitAttempt)) {
+										<span ion-text color="danger">(*)</span>
+										}
+									</label>
+									<input (change)="saveChange()" class="c-input" formControlName="OtherPhone" type="text" />
+								</div>
+								<div class="c-control">
+									<label class="c-label" for="IDOwner"
+										>{{'Person in charge' | translate}} @if (!formGroup.controls.IDOwner.valid && !formGroup.controls.IDOwner.pending &&
+										(formGroup.controls.IDOwner.dirty || submitAttempt)) {
+										<span ion-text color="danger">(*)</span>
+										}
+									</label>
+									<ng-select
+										(change)="saveChange()"
+										class="c-input"
+										#IDOwner
+										formControlName="IDOwner"
+										labelForId="IDOwner"
+										[items]="salesmanList$ | async"
+										[typeahead]="salesmanListInput$"
+										[loading]="salesmanListLoading"
+										[virtualScroll]="true"
+										bindLabel="FullName"
+										bindValue="Id"
+										placeholder="{{'Search for name, code or phone number' | translate}}"
+									>
+										<ng-template ng-option-tmp let-i="item" let-search="searchTerm">
+											@if (i) {
+											<div>
+												<div>
+													<span [ngOptionHighlight]="search">{{i.FullName}}</span>
 												</div>
-											</ng-template>
-										</ng-select>
-									</div>
-								</ion-col>
-								<ion-col size="12" size-sm="6" size-xl="4" offset-xl="3">
-									<div class="c-control">
-										<span class="no-warp">
-											<input (change)="changeType('IsVendor')" class="c-checkbox" id="IsVendor" formControlName="IsVendor" type="checkbox" />
-											<label class="c-label checkbox" for="IsVendor"
-												>{{'Vendor' | translate}}
-												<span
-													*ngIf="!formGroup.controls.IsVendor.valid && !formGroup.controls.IsVendor.pending && (formGroup.controls.IsVendor.dirty || submitAttempt)"
-													ion-text
-													color="danger"
-													>(*)</span
+												<small
+													>#<b><span class="important" [ngOptionHighlight]="search">{{i.Id}} - {{i.Code}}</span></b>
+													@if (i.Phone) {
+													<span>
+														| {{'Telephone' | translate}}:
+														<b [ngOptionHighlight]="search">{{i.Phone}}</b></span
+													>
+													}</small
 												>
-											</label> </span
-										><br />
-
-										<span class="no-warp">
-											<input (change)="changeType('IsDistributor')" class="c-checkbox" id="IsDistributor" formControlName="IsDistributor" type="checkbox" />
-											<label class="c-label checkbox" for="IsDistributor"
-												>{{'Distributor' | translate}}
-												<span
-													*ngIf="!formGroup.controls.IsDistributor.valid && !formGroup.controls.IsDistributor.pending && (formGroup.controls.IsDistributor.dirty || submitAttempt)"
-													ion-text
-													color="danger"
-													>(*)</span
-												>
-											</label> </span
-										><br />
-										<span class="no-warp">
-											<input (change)="changeType('IsStorer')" class="c-checkbox" id="IsStorer" formControlName="IsStorer" type="checkbox" />
-											<label class="c-label checkbox" for="IsStorer"
-												>{{'Warehouse storage customer' | translate}}
-												<span
-													*ngIf="!formGroup.controls.IsStorer.valid && !formGroup.controls.IsStorer.pending && (formGroup.controls.IsStorer.dirty || submitAttempt)"
-													ion-text
-													color="danger"
-													>(*)</span
-												>
-											</label> </span
-										><br />
-										<span class="no-warp">
-											<input (change)="changeType('IsCarrier')" class="c-checkbox" id="IsCarrier" formControlName="IsCarrier" type="checkbox" />
-											<label class="c-label checkbox" for="IsCarrier"
-												>{{'Carrier' | translate}}
-												<span
-													*ngIf="!formGroup.controls.IsCarrier.valid && !formGroup.controls.IsCarrier.pending && (formGroup.controls.IsCarrier.dirty || submitAttempt)"
-													ion-text
-													color="danger"
-													>(*)</span
-												>
-											</label> </span
-										><br />
-										<span class="no-warp">
-											<input (change)="changeType('IsOutlets')" class="c-checkbox" id="IsOutlets" formControlName="IsOutlets" type="checkbox" />
-											<label class="c-label checkbox" for="IsOutlets"
-												>{{'Outlets' | translate}}
-												<span
-													*ngIf="!formGroup.controls.IsOutlets.valid && !formGroup.controls.IsOutlets.pending && (formGroup.controls.IsOutlets.dirty || submitAttempt)"
-													ion-text
-													color="danger"
-													>(*)</span
-												>
-											</label> </span
-										><br />
-										<span class="no-warp">
-											<input (change)="changeType('IsCustomer')" class="c-checkbox" id="IsCustomer" formControlName="IsCustomer" type="checkbox" />
-											<label class="c-label checkbox" for="IsCustomer"
-												>{{'Customer' | translate}}
-												<span
-													*ngIf="!formGroup.controls.IsCustomer.valid && !formGroup.controls.IsCustomer.pending && (formGroup.controls.IsCustomer.dirty || submitAttempt)"
-													ion-text
-													color="danger"
-													>(*)</span
-												>
-											</label> </span
-										><br />
-										<span class="no-warp">
-											<input
-												(change)="changeType('IsProvideReferenceCode')"
-												class="c-checkbox"
-												id="IsProvideReferenceCode"
-												formControlName="IsProvideReferenceCode"
-												type="checkbox"
-											/>
-											<label class="c-label checkbox" for="IsProvideReferenceCode"
-												>{{'Has dedicated customers' | translate}}
-												<span
-													*ngIf="!formGroup.controls.IsProvideReferenceCode.valid && !formGroup.controls.IsProvideReferenceCode.pending && (formGroup.controls.IsProvideReferenceCode.dirty || submitAttempt)"
-													ion-text
-													color="danger"
-													>(*)</span
-												>
-											</label>
-										</span>
-									</div>
-								</ion-col>
-								<ion-col size="12" size-sm="6" size-xl="4">
-									<div class="c-control">
-										<span class="no-warp">
-											<input (change)="onPersonalTypeChange()" id="IsPersonal1" type="radio" [value]="true" formControlName="IsPersonal" class="c-checkbox" />
-											<label class="c-label radio" for="IsPersonal1">
-												<span>{{'Individual' | translate}}</span>
-											</label>
-										</span>
-										<span class="no-warp">
-											<input (change)="onPersonalTypeChange()" id="IsPersonal2" type="radio" [value]="false" formControlName="IsPersonal" class="c-checkbox" />
-											<label class="c-label radio" for="IsPersonal2">
-												<span>{{'Organization' | translate}}</span>
-												<span
-													*ngIf="!formGroup.controls.IsPersonal.valid && !formGroup.controls.IsPersonal.pending && (formGroup.controls.IsPersonal.dirty || submitAttempt)"
-													ion-text
-													color="danger"
-													>(*)</span
-												>
-											</label>
-										</span>
-									</div>
-									<div class="c-control">
-										<span class="no-warp" *ngIf="formGroup.controls.IsPersonal.value">
-											<input (change)="saveChange()" class="c-checkbox" id="IsStaff" formControlName="IsStaff" type="checkbox" />
-											<label class="c-label checkbox" for="IsStaff"
-												>{{'Staff' | translate}}
-												<span
-													*ngIf="!formGroup.controls.IsStaff.valid && !formGroup.controls.IsStaff.pending && (formGroup.controls.IsStaff.dirty || submitAttempt)"
-													ion-text
-													color="danger"
-													>(*)</span
-												>
-											</label>
-										</span>
-										<span class="no-warp" *ngIf="!formGroup.controls.IsPersonal.value">
-											<input (change)="saveChange()" class="c-checkbox" id="IsBranch" formControlName="IsBranch" type="checkbox" />
-											<label class="c-label checkbox" for="IsBranch"
-												>{{'Internal unit' | translate}}
-												<span
-													*ngIf="!formGroup.controls.IsBranch.valid && !formGroup.controls.IsBranch.pending && (formGroup.controls.IsBranch.dirty || submitAttempt)"
-													ion-text
-													color="danger"
-													>(*)</span
-												>
-											</label>
-										</span>
-									</div>
-									<div class="c-control">
-										<span class="no-warp">
-											<input (change)="saveChange()" class="c-checkbox" id="IsDisabled" formControlName="IsDisabled" type="checkbox" />
-											<label class="c-label checkbox" for="IsDisabled"
-												>{{'Pause' | translate}}
-												<span
-													*ngIf="!formGroup.controls.IsDisabled.valid && !formGroup.controls.IsDisabled.pending && (formGroup.controls.IsDisabled.dirty || submitAttempt)"
-													ion-text
-													color="danger"
-													>(*)</span
-												>
-											</label>
-										</span>
-									</div>
-								</ion-col>
-							</ion-row>
-
-							<!-- Bảng giá -->
-							<ion-row class="hr-group">
-								<ion-col size="12" size-sm="12" size-md="12" size-xl="3">
-									<ion-list-header class="ion-no-padding">
-										<ion-label color="primary">{{'Price list' | translate}}</ion-label>
-									</ion-list-header>
-								</ion-col>
-								<ion-col size="12" size-sm="6" size-xl="4">
-									<div class="c-control">
-										<label class="c-label" for="IDPriceList"
-											>{{'Selling price list' | translate}}
-											<ion-icon
-												class="clickable"
-												(click)='nav("/price-list/" + this.formGroup.controls.IDPriceList?.value)'
-												slot="icon-only"
-												name="open-outline"
-												color="primary"
-											></ion-icon>
+											</div>
+											}
+										</ng-template>
+									</ng-select>
+								</div>
+							</ion-col>
+							<ion-col size="12" size-sm="6" size-xl="4" offset-xl="3">
+								<div class="c-control">
+									<span class="no-warp">
+										<input (change)="changeType('IsVendor')" class="c-checkbox" id="IsVendor" formControlName="IsVendor" type="checkbox" />
+										<label class="c-label checkbox" for="IsVendor"
+											>{{'Vendor' | translate}} @if (!formGroup.controls.IsVendor.valid && !formGroup.controls.IsVendor.pending &&
+											(formGroup.controls.IsVendor.dirty || submitAttempt)) {
+											<span ion-text color="danger">(*)</span>
+											}
+										</label> </span
+									><br />
+									<span class="no-warp">
+										<input (change)="changeType('IsDistributor')" class="c-checkbox" id="IsDistributor" formControlName="IsDistributor" type="checkbox" />
+										<label class="c-label checkbox" for="IsDistributor"
+											>{{'Distributor' | translate}} @if (!formGroup.controls.IsDistributor.valid && !formGroup.controls.IsDistributor.pending &&
+											(formGroup.controls.IsDistributor.dirty || submitAttempt)) {
+											<span ion-text color="danger">(*)</span>
+											}
+										</label> </span
+									><br />
+									<span class="no-warp">
+										<input (change)="changeType('IsStorer')" class="c-checkbox" id="IsStorer" formControlName="IsStorer" type="checkbox" />
+										<label class="c-label checkbox" for="IsStorer"
+											>{{'Warehouse storage customer' | translate}} @if (!formGroup.controls.IsStorer.valid && !formGroup.controls.IsStorer.pending &&
+											(formGroup.controls.IsStorer.dirty || submitAttempt)) {
+											<span ion-text color="danger">(*)</span>
+											}
+										</label> </span
+									><br />
+									<span class="no-warp">
+										<input (change)="changeType('IsCarrier')" class="c-checkbox" id="IsCarrier" formControlName="IsCarrier" type="checkbox" />
+										<label class="c-label checkbox" for="IsCarrier"
+											>{{'Carrier' | translate}} @if (!formGroup.controls.IsCarrier.valid && !formGroup.controls.IsCarrier.pending &&
+											(formGroup.controls.IsCarrier.dirty || submitAttempt)) {
+											<span ion-text color="danger">(*)</span>
+											}
+										</label> </span
+									><br />
+									<span class="no-warp">
+										<input (change)="changeType('IsOutlets')" class="c-checkbox" id="IsOutlets" formControlName="IsOutlets" type="checkbox" />
+										<label class="c-label checkbox" for="IsOutlets"
+											>{{'Outlets' | translate}} @if (!formGroup.controls.IsOutlets.valid && !formGroup.controls.IsOutlets.pending &&
+											(formGroup.controls.IsOutlets.dirty || submitAttempt)) {
+											<span ion-text color="danger">(*)</span>
+											}
+										</label> </span
+									><br />
+									<span class="no-warp">
+										<input (change)="changeType('IsCustomer')" class="c-checkbox" id="IsCustomer" formControlName="IsCustomer" type="checkbox" />
+										<label class="c-label checkbox" for="IsCustomer"
+											>{{'Customer' | translate}} @if (!formGroup.controls.IsCustomer.valid && !formGroup.controls.IsCustomer.pending &&
+											(formGroup.controls.IsCustomer.dirty || submitAttempt)) {
+											<span ion-text color="danger">(*)</span>
+											}
+										</label> </span
+									><br />
+									<span class="no-warp">
+										<input
+											(change)="changeType('IsProvideReferenceCode')"
+											class="c-checkbox"
+											id="IsProvideReferenceCode"
+											formControlName="IsProvideReferenceCode"
+											type="checkbox"
+										/>
+										<label class="c-label checkbox" for="IsProvideReferenceCode"
+											>{{'Has dedicated customers' | translate}} @if (!formGroup.controls.IsProvideReferenceCode.valid &&
+											!formGroup.controls.IsProvideReferenceCode.pending && (formGroup.controls.IsProvideReferenceCode.dirty || submitAttempt)) {
+											<span ion-text color="danger">(*)</span>
+											}
 										</label>
-										<app-input-control
-											(change)="saveChange()"
-											[field]="{id:'IDPriceList',
+									</span>
+								</div>
+							</ion-col>
+							<ion-col size="12" size-sm="6" size-xl="4">
+								<div class="c-control">
+									<span class="no-warp">
+										<input (change)="onPersonalTypeChange()" id="IsPersonal1" type="radio" [value]="true" formControlName="IsPersonal" class="c-checkbox" />
+										<label class="c-label radio" for="IsPersonal1">
+											<span>{{'Individual' | translate}}</span>
+										</label>
+									</span>
+									<span class="no-warp">
+										<input (change)="onPersonalTypeChange()" id="IsPersonal2" type="radio" [value]="false" formControlName="IsPersonal" class="c-checkbox" />
+										<label class="c-label radio" for="IsPersonal2">
+											<span>{{'Organization' | translate}}</span>
+											@if (!formGroup.controls.IsPersonal.valid && !formGroup.controls.IsPersonal.pending && (formGroup.controls.IsPersonal.dirty ||
+											submitAttempt)) {
+											<span ion-text color="danger">(*)</span>
+											}
+										</label>
+									</span>
+								</div>
+								<div class="c-control">
+									@if (formGroup.controls.IsPersonal.value) {
+									<span class="no-warp">
+										<input (change)="saveChange()" class="c-checkbox" id="IsStaff" formControlName="IsStaff" type="checkbox" />
+										<label class="c-label checkbox" for="IsStaff"
+											>{{'Staff' | translate}} @if (!formGroup.controls.IsStaff.valid && !formGroup.controls.IsStaff.pending &&
+											(formGroup.controls.IsStaff.dirty || submitAttempt)) {
+											<span ion-text color="danger">(*)</span>
+											}
+										</label>
+									</span>
+									} @if (!formGroup.controls.IsPersonal.value) {
+									<span class="no-warp">
+										<input (change)="saveChange()" class="c-checkbox" id="IsBranch" formControlName="IsBranch" type="checkbox" />
+										<label class="c-label checkbox" for="IsBranch"
+											>{{'Internal unit' | translate}} @if (!formGroup.controls.IsBranch.valid && !formGroup.controls.IsBranch.pending &&
+											(formGroup.controls.IsBranch.dirty || submitAttempt)) {
+											<span ion-text color="danger">(*)</span>
+											}
+										</label>
+									</span>
+									}
+								</div>
+								<div class="c-control">
+									<span class="no-warp">
+										<input (change)="saveChange()" class="c-checkbox" id="IsDisabled" formControlName="IsDisabled" type="checkbox" />
+										<label class="c-label checkbox" for="IsDisabled"
+											>{{'Pause' | translate}} @if (!formGroup.controls.IsDisabled.valid && !formGroup.controls.IsDisabled.pending &&
+											(formGroup.controls.IsDisabled.dirty || submitAttempt)) {
+											<span ion-text color="danger">(*)</span>
+											}
+										</label>
+									</span>
+								</div>
+							</ion-col>
+						</ion-row>
+						<!-- Bảng giá -->
+						<ion-row class="hr-group">
+							<ion-col size="12" size-sm="12" size-md="12" size-xl="3">
+								<ion-list-header class="ion-no-padding">
+									<ion-label color="primary">{{'Price list' | translate}}</ion-label>
+								</ion-list-header>
+							</ion-col>
+							<ion-col size="12" size-sm="6" size-xl="4">
+								<div class="c-control">
+									<label class="c-label" for="IDPriceList"
+										>{{'Selling price list' | translate}}
+										<ion-icon
+											class="clickable"
+											(click)='nav("/price-list/" + $safeNavigationMigration(this.formGroup.controls.IDPriceList?.value))'
+											slot="icon-only"
+											name="open-outline"
+											color="primary"
+										></ion-icon>
+									</label>
+									<app-input-control
+										(change)="saveChange()"
+										[field]="{id:'IDPriceList',
 											 label:'Selling price list',type:'ng-select-async',
 											 dataSource:_PriceListDataSource,bindLabel:'Name',bindValue:'Id',form:formGroup, placeholder:'no price list for reference',
 											 appendTo:'#ng-select-header',clearable:true}"
-										></app-input-control>
-									</div>
-
-									<div class="c-control" *ngIf="formGroup.controls.IsVendor.value">
-										<label class="c-label" for="IDPriceListForVendor"
-											>{{'Purchase price list' | translate}}
-											<ion-icon
-												class="clickable"
-												(click)='nav("/price-list/" + this.formGroup.controls.IDPriceListForVendor?.value)'
-												slot="icon-only"
-												name="open-outline"
-												color="primary"
-											></ion-icon>
-										</label>
-										<app-input-control
-											(change)="saveChange()"
-											[field]="{id:'IDPriceListForVendor',
+									></app-input-control>
+								</div>
+								@if (formGroup.controls.IsVendor.value) {
+								<div class="c-control">
+									<label class="c-label" for="IDPriceListForVendor"
+										>{{'Purchase price list' | translate}}
+										<ion-icon
+											class="clickable"
+											(click)='nav("/price-list/" + $safeNavigationMigration(this.formGroup.controls.IDPriceListForVendor?.value))'
+											slot="icon-only"
+											name="open-outline"
+											color="primary"
+										></ion-icon>
+									</label>
+									<app-input-control
+										(change)="saveChange()"
+										[field]="{id:'IDPriceListForVendor',
 											 label:'Purchase price list',type:'ng-select-async',
 											 dataSource:_PriceListVendorDataSource,bindLabel:'Name',bindValue:'Id',form:formGroup, placeholder:'no price list for reference',
 											 appendTo:'#ng-select-header',clearable:true}"
-										></app-input-control>
-									</div>
-								</ion-col>
-								<ion-col size="12" size-sm="6" size-xl="4"> </ion-col>
-							</ion-row>
-
-							<!-- Other information -->
-							<ion-row class="hr-group" *ngIf="item.Id">
-								<ion-col size="12" size-sm="12" size-md="12" size-xl="3">
-									<ion-list-header class="ion-no-padding">
-										<ion-label color="primary">{{'Other information' | translate}}</ion-label>
-									</ion-list-header>
-								</ion-col>
-								<ion-col size="12" size-sm size-xl="4">
-									<app-form-control [field]="{id:'CreatedBy', type : 'text', label: 'Created by', form : formGroup }"></app-form-control>
-									<app-form-control [field]="{id:'CreatedDate', type : 'span-datetime', label: 'Created date', form : formGroup }"></app-form-control>
-									<app-form-control [field]="{id:'ModifiedBy', type : 'text', label: 'Last modified by', form : formGroup }"></app-form-control>
-									<app-form-control [field]="{id:'ModifiedDate', type : 'span-datetime', label: 'Last modified date', form : formGroup }"></app-form-control>
-								</ion-col>
-								<ion-col size="12" size-sm size-xl="4">
-									<app-form-control
-										[field]="{id:'IDBranch', type : 'branch-breadcrumbs', label: 'Branch', form : formGroup, dataSource:env.branchList }"
-									></app-form-control>
-									<app-form-control [field]="{id:'Remark', type : 'textarea', label: 'Remark', form : formGroup }" (change)="saveChange()"></app-form-control>
-								</ion-col>
-							</ion-row>
-						</form>
-					</ion-grid>
-				</div>
+									></app-input-control>
+								</div>
+								}
+							</ion-col>
+							<ion-col size="12" size-sm="6" size-xl="4"> </ion-col>
+						</ion-row>
+						<!-- Other information -->
+						@if (item.Id) {
+						<ion-row class="hr-group">
+							<ion-col size="12" size-sm="12" size-md="12" size-xl="3">
+								<ion-list-header class="ion-no-padding">
+									<ion-label color="primary">{{'Other information' | translate}}</ion-label>
+								</ion-list-header>
+							</ion-col>
+							<ion-col size="12" size-sm size-xl="4">
+								<app-form-control [field]="{id:'CreatedBy', type : 'text', label: 'Created by', form : formGroup }"></app-form-control>
+								<app-form-control [field]="{id:'CreatedDate', type : 'span-datetime', label: 'Created date', form : formGroup }"></app-form-control>
+								<app-form-control [field]="{id:'ModifiedBy', type : 'text', label: 'Last modified by', form : formGroup }"></app-form-control>
+								<app-form-control [field]="{id:'ModifiedDate', type : 'span-datetime', label: 'Last modified date', form : formGroup }"></app-form-control>
+							</ion-col>
+							<ion-col size="12" size-sm size-xl="4">
+								<app-form-control
+									[field]="{id:'IDBranch', type : 'branch-breadcrumbs', label: 'Branch', form : formGroup, dataSource:env.branchList }"
+								></app-form-control>
+								<app-form-control [field]="{id:'Remark', type : 'textarea', label: 'Remark', form : formGroup }" (change)="saveChange()"></app-form-control>
+							</ion-col>
+						</ion-row>
+						}
+					</form>
+				</ion-grid>
 			</div>
-		</ng-container>
+		</div>
+		}
 
 		<!-- Lotable information -->
-		<ng-container *ngIf="pageConfig.showSpinner == false && segmentView.Page == 'lotable' && lotableList.length > 0">
-			<div class="main-view">
-				<div class="row-full shadow full-screen ion-padding">
-					<ion-grid fixed>
-						<form [formGroup]="formGroup">
-							<!-- Lotable -->
-							<ion-row class="hr-group">
-								<ion-col size="12" size-sm="12" size-md="12" size-xl="3">
-									<ion-list-header class="ion-no-padding">
-										<ion-label color="primary">{{'Lotable' | translate}}</ion-label>
-									</ion-list-header>
-								</ion-col>
-								<ion-col size="12" size-sm size-xl="4">
-									<div *ngFor="let item of lotableList; let i = index">
-										<ng-container *ngIf="i % 2 === 0">
-											<app-form-control
-												[field]="{id:item.code, type : item.type, label: item.value, form : formGroup }"
-												(change)="saveChange()"
-											></app-form-control>
-										</ng-container>
-									</div>
-								</ion-col>
-								<ion-col size="12" size-sm size-xl="4">
-									<div *ngFor="let item of lotableList; let i = index">
-										<ng-container *ngIf="i % 2 !== 0">
-											<app-form-control
-												[field]="{id:item.code, type : item.type, label: item.value, form : formGroup }"
-												(change)="saveChange()"
-											></app-form-control>
-										</ng-container>
-									</div>
-								</ion-col>
-							</ion-row>
-
-						
-						</form>
-					</ion-grid>
-				</div>
+		@if (pageConfig.showSpinner == false && segmentView.Page == 'lotable' && lotableList.length > 0) {
+		<div class="main-view">
+			<div class="row-full shadow full-screen ion-padding">
+				<ion-grid fixed>
+					<form [formGroup]="formGroup">
+						<!-- Lotable -->
+						<ion-row class="hr-group">
+							<ion-col size="12" size-sm="12" size-md="12" size-xl="3">
+								<ion-list-header class="ion-no-padding">
+									<ion-label color="primary">{{'Lotable' | translate}}</ion-label>
+								</ion-list-header>
+							</ion-col>
+							<ion-col size="12" size-sm size-xl="4">
+								@for (item of lotableList; track item; let i = $index) {
+								<div>
+									@if (i % 2 === 0) {
+									<app-form-control [field]="{id:item.code, type : item.type, label: item.value, form : formGroup }" (change)="saveChange()"></app-form-control>
+									}
+								</div>
+								}
+							</ion-col>
+							<ion-col size="12" size-sm size-xl="4">
+								@for (item of lotableList; track item; let i = $index) {
+								<div>
+									@if (i % 2 !== 0) {
+									<app-form-control [field]="{id:item.code, type : item.type, label: item.value, form : formGroup }" (change)="saveChange()"></app-form-control>
+									}
+								</div>
+								}
+							</ion-col>
+						</ion-row>
+					</form>
+				</ion-grid>
 			</div>
-		</ng-container>
+		</div>
+		}
 
 		<!-- UDF information -->
-		<ng-container *ngIf="pageConfig.showSpinner == false && segmentView.Page == 'udf' && item?.Id && udfList.length > 0 ">
-			<div class="main-view">
-				<div class="row-full shadow full-screen ion-padding">
-					<ion-grid fixed>
-						<form [formGroup]="formGroup">
-							<!-- UDF -->
-							<ion-row class="hr-group">
-								<ion-col size="12" size-sm="12" size-md="12" size-xl="3">
-									<ion-list-header class="ion-no-padding">
-										<ion-label color="primary">{{'User define field' | translate}}</ion-label>
-									</ion-list-header>
-								</ion-col>
-								<ion-col size="12" size-sm size-xl="4">
-									<div *ngFor="let item of udfList; let i = index">
-										<ng-container *ngIf="i % 2 === 0">
-											<app-form-control
-												[field]="{id:item.code, type : 'text', label: item.value, form : contactUDFGroup }"
-												(change)="saveContactUDF()"
-											></app-form-control>
-										</ng-container>
-									</div>
-								</ion-col>
-								<ion-col size="12" size-sm size-xl="4">
-									<div *ngFor="let item of udfList; let i = index">
-										<ng-container *ngIf="i % 2 !== 0">
-											<app-form-control
-												[field]="{id:item.code, type : 'text', label: item.value, form : contactUDFGroup }"
-												(change)="saveContactUDF()"
-											></app-form-control>
-										</ng-container>
-									</div>
-								</ion-col>
-							</ion-row>
-
-						</form>
-					</ion-grid>
-				</div>
+		@if (pageConfig.showSpinner == false && segmentView.Page == 'udf' && item?.Id && udfList.length > 0 ) {
+		<div class="main-view">
+			<div class="row-full shadow full-screen ion-padding">
+				<ion-grid fixed>
+					<form [formGroup]="formGroup">
+						<!-- UDF -->
+						<ion-row class="hr-group">
+							<ion-col size="12" size-sm="12" size-md="12" size-xl="3">
+								<ion-list-header class="ion-no-padding">
+									<ion-label color="primary">{{'User define field' | translate}}</ion-label>
+								</ion-list-header>
+							</ion-col>
+							<ion-col size="12" size-sm size-xl="4">
+								@for (item of udfList; track item; let i = $index) {
+								<div>
+									@if (i % 2 === 0) {
+									<app-form-control
+										[field]="{id:item.code, type : 'text', label: item.value, form : contactUDFGroup }"
+										(change)="saveContactUDF()"
+									></app-form-control>
+									}
+								</div>
+								}
+							</ion-col>
+							<ion-col size="12" size-sm size-xl="4">
+								@for (item of udfList; track item; let i = $index) {
+								<div>
+									@if (i % 2 !== 0) {
+									<app-form-control
+										[field]="{id:item.code, type : 'text', label: item.value, form : contactUDFGroup }"
+										(change)="saveContactUDF()"
+									></app-form-control>
+									}
+								</div>
+								}
+							</ion-col>
+						</ion-row>
+					</form>
+				</ion-grid>
 			</div>
-		</ng-container>
+		</div>
+		}
 		<!-- Đơn hàng -->
 
-		<app-bp-recent-order
-			[_idBP]="item.Id"
-			[canEdit]="pageConfig.canEdit"
-			*ngIf="pageConfig.showSpinner == false && segmentView.Page == 'bp-recent-order' &&item.Id"
-		></app-bp-recent-order>
-
-		<app-bp-membership-loyalty-history
-			[membershipLoyalty]="item._MembershipLoyalty"
-			*ngIf="pageConfig.showSpinner == false && segmentView.Page == 'bp-membership-loyalty-history'"
-		></app-bp-membership-loyalty-history>
+		@if (pageConfig.showSpinner == false && segmentView.Page == 'bp-recent-order' &&item.Id) {
+		<app-bp-recent-order [_idBP]="item.Id" [canEdit]="pageConfig.canEdit"></app-bp-recent-order>
+		} @if (pageConfig.showSpinner == false && segmentView.Page == 'bp-membership-loyalty-history') {
+		<app-bp-membership-loyalty-history [membershipLoyalty]="item._MembershipLoyalty"></app-bp-membership-loyalty-history>
+		}
 
 		<!-- Địa chỉ -->
-		<ng-container *ngIf="pageConfig.showSpinner == false && segmentView.Page == 'bp-address'">
-			<div class="main-view">
-				<div class="row-full shadow full-screen ion-padding">
-					<ion-grid fixed>
-						<ion-row class="hr-group border">
-							<ion-col size="12" size-md="12" size-lg="12" size-xl="3">
-								<ion-list lines="none">
-									<ion-list-header class="ion-no-padding">
-										<ion-label color="primary"> {{ 'Address' | translate }} </ion-label>
-									</ion-list-header>
-								</ion-list>
-							</ion-col>
-							<ion-col size="12" size-sm size-xl="8" class="ion-no-padding" *ngIf="formGroup.get('Addresses').value.length > 0">
-								<app-address
-									*ngFor="let address of formGroup.get('Addresses')['controls']"
-									[address]="address.value"
-									[canEdit]="pageConfig.canEdit"
-									[mapLoading]="env.isMapLoaded"
-									(onChange)="changeAddress($event)"
-									(onDelete)="removeAddress($event)"
-								></app-address>
-							</ion-col>
-							<ion-col size="12" size-xl="4" *ngIf="formGroup.get('Addresses').value.length == 0 && pageConfig.canEdit && isShowAddAddress">
-								<ion-button (click)="addAddress({})"> {{ 'Add address' | translate }} </ion-button>
-							</ion-col>
-						</ion-row>
-						<ion-row class="hr-group border" *ngIf="formGroup.get('Addresses').value.length > 0 && pageConfig.canEdit && isShowAddAddress">
-							<ion-col size="0" size-md="0" size-lg="0" size-xl="3"></ion-col>
-							<ion-col size="12" size-xl="4">
-								<ion-button (click)="addAddress({})"> {{ 'Add address' | translate }} </ion-button>
-							</ion-col>
-						</ion-row>
-					</ion-grid>
-				</div>
+		@if (pageConfig.showSpinner == false && segmentView.Page == 'bp-address') {
+		<div class="main-view">
+			<div class="row-full shadow full-screen ion-padding">
+				<ion-grid fixed>
+					<ion-row class="hr-group border">
+						<ion-col size="12" size-md="12" size-lg="12" size-xl="3">
+							<ion-list lines="none">
+								<ion-list-header class="ion-no-padding">
+									<ion-label color="primary"> {{ 'Address' | translate }} </ion-label>
+								</ion-list-header>
+							</ion-list>
+						</ion-col>
+						@if (formGroup.get('Addresses').value.length > 0) {
+						<ion-col size="12" size-sm size-xl="8" class="ion-no-padding">
+							@for (address of formGroup.get('Addresses')['controls']; track address) {
+							<app-address
+								[address]="address.value"
+								[canEdit]="pageConfig.canEdit"
+								[mapLoading]="env.isMapLoaded"
+								(onChange)="changeAddress($event)"
+								(onDelete)="removeAddress($event)"
+							></app-address>
+							}
+						</ion-col>
+						} @if (formGroup.get('Addresses').value.length == 0 && pageConfig.canEdit && isShowAddAddress) {
+						<ion-col size="12" size-xl="4">
+							<ion-button (click)="addAddress({})"> {{ 'Add address' | translate }} </ion-button>
+						</ion-col>
+						}
+					</ion-row>
+					@if (formGroup.get('Addresses').value.length > 0 && pageConfig.canEdit && isShowAddAddress) {
+					<ion-row class="hr-group border">
+						<ion-col size="0" size-md="0" size-lg="0" size-xl="3"></ion-col>
+						<ion-col size="12" size-xl="4">
+							<ion-button (click)="addAddress({})"> {{ 'Add address' | translate }} </ion-button>
+						</ion-col>
+					</ion-row>
+					}
+				</ion-grid>
 			</div>
-		</ng-container>
-
-		<app-bp-reference-code
-			[bpId]="item.Id"
-			[canEdit]="pageConfig.canEdit"
-			*ngIf="pageConfig.showSpinner == false && item.Id && formGroup.controls.IsOutlets.value && segmentView.Page == 'bp-reference-code'"
-		></app-bp-reference-code>
+		</div>
+		} @if (pageConfig.showSpinner == false && item.Id && formGroup.controls.IsOutlets.value && segmentView.Page == 'bp-reference-code') {
+		<app-bp-reference-code [bpId]="item.Id" [canEdit]="pageConfig.canEdit"></app-bp-reference-code>
+		}
 
 		<!-- Thông tin cá nhân -->
-		<app-bp-person-info
-			[bpId]="item.Id"
-			[canEdit]="pageConfig.canEdit"
-			*ngIf=" pageConfig.showSpinner == false && formGroup.controls.IsPersonal.value && item.Id && segmentView.Page == 'bp-person-info'"
-		></app-bp-person-info>
+		@if ( pageConfig.showSpinner == false && formGroup.controls.IsPersonal.value && item.Id && segmentView.Page == 'bp-person-info') {
+		<app-bp-person-info [bpId]="item.Id" [canEdit]="pageConfig.canEdit"></app-bp-person-info>
+		}
 
 		<!-- Tuyến bán -->
-		<app-bp-master-coverage-plan
-			[canEdit]="pageConfig.canEdit"
-			*ngIf=" pageConfig.showSpinner == false&& item?._Routes && segmentView.Page == 'bp-master-coverage-plan'"
-			[_routes]="item._Routes"
-		>
-		</app-bp-master-coverage-plan>
+		@if ( pageConfig.showSpinner == false&& item?._Routes && segmentView.Page == 'bp-master-coverage-plan') {
+		<app-bp-master-coverage-plan [canEdit]="pageConfig.canEdit" [_routes]="item._Routes"> </app-bp-master-coverage-plan>
+		}
 
 		<!-- Người liên hệ -->
-		<app-bp-contact-point
-			[bpId]="item.Id"
-			[canEdit]="pageConfig.canEdit"
-			*ngIf="pageConfig.showSpinner == false && item.Id && !formGroup.controls.IsPersonal.value && segmentView.Page == 'bp-contact-point'"
-		></app-bp-contact-point>
+		@if (pageConfig.showSpinner == false && item.Id && !formGroup.controls.IsPersonal.value && segmentView.Page == 'bp-contact-point') {
+		<app-bp-contact-point [bpId]="item.Id" [canEdit]="pageConfig.canEdit"></app-bp-contact-point>
+		}
 
 		<!-- Hóa đơn -->
-		<app-bp-tax-address  *ngIf="pageConfig.showSpinner == false && item.Id && segmentView.Page == 'bp-tax-address'" [bpId]="item.Id" [canEdit]="pageConfig.canEdit"></app-bp-tax-address>
-		
+		@if (pageConfig.showSpinner == false && item.Id && segmentView.Page == 'bp-tax-address') {
+		<app-bp-tax-address [bpId]="item.Id" [canEdit]="pageConfig.canEdit"></app-bp-tax-address>
+		}
+
 		<!-- Map -->
-		<div class="main-view" *ngIf=" pageConfig.showSpinner == false &&item.Id&& segmentView.Page == 'bp-map'">
+		@if ( pageConfig.showSpinner == false &&item.Id&& segmentView.Page == 'bp-map') {
+		<div class="main-view">
 			<div class="row-full shadow full-screen ion-padding" style="height: calc(100vh - 140px)">
 				<app-bp-map [bpId]="item.Id" [canEdit]="pageConfig.canEdit"></app-bp-map>
 			</div>
 		</div>
+		}
 		<!-- Product -->
-		<app-bp-items
-			[idPriceList]="this.formGroup.controls.IDPriceListForVendor?.value"
-			[bpId]="item.Id"
-			[canEdit]="pageConfig.canEdit"
-			*ngIf=" pageConfig.showSpinner == false && item.Id && !formGroup.controls.IsPersonal.value && segmentView.Page == 'bp-product'"
-		></app-bp-items>
+		@if ( pageConfig.showSpinner == false && item.Id && !formGroup.controls.IsPersonal.value && segmentView.Page == 'bp-product') {
+		<app-bp-items [idPriceList]="$safeNavigationMigration(this.formGroup.controls.IDPriceListForVendor?.value)" [bpId]="item.Id" [canEdit]="pageConfig.canEdit"></app-bp-items>
+		}
 
 		<!-- Outlet info -->
-		<div class="main-view" *ngIf=" pageConfig.showSpinner == false &&item.Id && formGroup.controls.IsOutlets.value && segmentView.Page == 'bp-outlet-info'">
+		@if ( pageConfig.showSpinner == false &&item.Id && formGroup.controls.IsOutlets.value && segmentView.Page == 'bp-outlet-info') {
+		<div class="main-view">
 			<div class="row-full shadow full-screen ion-padding">
 				<app-bp-outlet-info [bpId]="item.Id" [canEdit]="pageConfig.canEdit"></app-bp-outlet-info>
 			</div>
 		</div>
-
-		<ng-container *ngIf="pageConfig.showSpinner == false &&item.Id && segmentView.Page == 'bp-storer-info'">
-			<ng-container *ngFor="let c of storerList; let j=index">
-				<app-bp-storer-info
-					[canEdit]="pageConfig.canEdit"
-					[bpId]="c.Id"
-					[bpIdStorer]="item.Id"
-					[segmentIndex]="j"
-					(changeSegmentName)="changeSegmentName($event)"
-				></app-bp-storer-info>
-			</ng-container>
-		</ng-container>
+		} @if (pageConfig.showSpinner == false &&item.Id && segmentView.Page == 'bp-storer-info') { @for (c of storerList; track c; let j = $index) {
+		<app-bp-storer-info
+			[canEdit]="pageConfig.canEdit"
+			[bpId]="c.Id"
+			[bpIdStorer]="item.Id"
+			[segmentIndex]="j"
+			(changeSegmentName)="changeSegmentName($event)"
+		></app-bp-storer-info>
+		} }
 	</div>
 
 	<app-page-message [itemsLength]="item? 1: 0" [showSpinner]="pageConfig.showSpinner"></app-page-message>

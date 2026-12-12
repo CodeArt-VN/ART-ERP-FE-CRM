@@ -28,18 +28,18 @@
 		</ion-button>
 		<ion-button class="ion-hide-md-down" title="{{ 'Filter' | translate }}" (click)="openFilter()">
 			<ion-icon slot="icon-only" [name]="filterActive || hideUnbooked ? 'search' : 'search-outline'"></ion-icon>
-			<ion-badge *ngIf="filterActive || hideUnbooked" color="warning">!</ion-badge>
+			@if (filterActive || hideUnbooked) {
+			<ion-badge color="warning">!</ion-badge>
+			}
 		</ion-button>
-		<ion-button
-			class="ion-hide-md-down"
-			title="{{ (hideUnbooked ? 'Show unbooked halls' : 'Hide unbooked halls') | translate }}"
-			(click)="toggleHideUnbooked()"
-		>
+		<ion-button class="ion-hide-md-down" title="{{ (hideUnbooked ? 'Show unbooked halls' : 'Hide unbooked halls') | translate }}" (click)="toggleHideUnbooked()">
 			<ion-icon slot="icon-only" [name]="hideUnbooked ? 'eye-off' : 'eye-off-outline'"></ion-icon>
 		</ion-button>
 		<ion-button class="ion-hide-md-down" title="{{ 'Hall-booking list' | translate }}" (click)="openBookingList()">
 			<ion-icon slot="icon-only" name="clipboard-list"></ion-icon>
-			<ion-badge *ngIf="pendingApprovalBadgeCount" color="warning">{{ pendingApprovalBadgeCount }}</ion-badge>
+			@if (pendingApprovalBadgeCount) {
+			<ion-badge color="warning">{{ pendingApprovalBadgeCount }}</ion-badge>
+			}
 		</ion-button>
 
 		<ion-list lines="none" rightScreenPop>
@@ -51,20 +51,16 @@
 				<ion-icon slot="start" [name]="filterActive || hideUnbooked ? 'search' : 'search-outline'"></ion-icon>
 				<ion-label>{{ 'Filter' | translate }}</ion-label>
 			</ion-item>
-			<ion-item
-				title="{{ (hideUnbooked ? 'Show unbooked halls' : 'Hide unbooked halls') | translate }}"
-				[button]="true"
-				[detail]="false"
-				(click)="toggleHideUnbooked()"
-			>
+			<ion-item title="{{ (hideUnbooked ? 'Show unbooked halls' : 'Hide unbooked halls') | translate }}" [button]="true" [detail]="false" (click)="toggleHideUnbooked()">
 				<ion-icon slot="start" [name]="hideUnbooked ? 'eye-off' : 'eye-off-outline'"></ion-icon>
 				<ion-label>{{ (hideUnbooked ? 'Show unbooked halls' : 'Hide unbooked halls') | translate }}</ion-label>
 			</ion-item>
 			<ion-item title="{{ 'Hall-booking list' | translate }}" [button]="true" [detail]="false" (click)="openBookingList()">
 				<ion-icon slot="start" name="clipboard-list"></ion-icon>
 				<ion-label>
-					{{ 'Hall-booking list' | translate }}
-					<span *ngIf="pendingApprovalBadgeCount">({{ pendingApprovalBadgeCount }})</span>
+					{{ 'Hall-booking list' | translate }} @if (pendingApprovalBadgeCount) {
+					<span>({{ pendingApprovalBadgeCount }})</span>
+					}
 				</ion-label>
 			</ion-item>
 		</ion-list>
@@ -73,12 +69,7 @@
 	<ion-popover class="hall-pick-date-popover" [isOpen]="isOpenPickDate" [event]="pickDateEvent" (didDismiss)="isOpenPickDate = false">
 		<ng-template>
 			<div class="hall-pick-date">
-				<ion-datetime
-					presentation="date"
-					[firstDayOfWeek]="1"
-					[value]="pickDateValue"
-					(ionChange)="onPickDate($event)"
-				></ion-datetime>
+				<ion-datetime presentation="date" [firstDayOfWeek]="1" [value]="pickDateValue" (ionChange)="onPickDate($event)"></ion-datetime>
 				<ion-button class="clickable" expand="block" fill="clear" (click)="goToday()">{{ 'Today' | translate }}</ion-button>
 			</div>
 		</ng-template>
@@ -90,18 +81,14 @@
 	<!-- Spinner only — keep calendar mounted when switching ledger so week/day range does not jump. -->
 	<app-page-message [showSpinner]="pageConfig.showSpinner" [itemsLength]="1"></app-page-message>
 
-	<ng-container *ngIf="!pageConfig.showSpinner">
+	@if (!pageConfig.showSpinner) {
 	<!-- Direct child of ion-content.scrollx — global app-page-title { sticky; left: 0 } (common.scss). -->
-	<app-page-title
-		*ngIf="viewMode === 'ledger'"
-		class="ion-padding safe-max-width"
-		[pageConfig]="pageConfig"
-	></app-page-title>
-
+	@if (viewMode === 'ledger') {
+	<app-page-title class="ion-padding safe-max-width" [pageConfig]="pageConfig"></app-page-title>
+	}
 	<div class="hall-calendar-shell" [hidden]="viewMode !== 'calendar'">
 		<full-calendar #calendar [options]="calendarOptions"></full-calendar>
 	</div>
-
 	<div class="safe-max-width report-table-stage" [hidden]="viewMode !== 'ledger'">
 		<app-data-table
 			class="box-shadow hall-ledger-table"
@@ -115,14 +102,10 @@
 		>
 			<datatable-column class="col-date" name="Date" property="Date" [sticky]="true" [canFilter]="false" [canSort]="false" [minWidth]="84" [width]="84">
 				<ng-template let-i="row" datatable-cell-template>
+					@if (i.isSubtotal) {
+					<span class="bold hall-ledger-subtotal-label" [attr.title]="'Subtotal' | translate">Σ</span>
+					} @if (!i.isSubtotal) {
 					<span
-						*ngIf="i.isSubtotal"
-						class="bold hall-ledger-subtotal-label"
-						[attr.title]="'Subtotal' | translate"
-						>Σ</span
-					>
-					<span
-						*ngIf="!i.isSubtotal"
 						class="bold hall-ledger-date clickable"
 						[class.hall-ledger-today]="i.isToday"
 						[class.hall-ledger-weekend]="i.isWeekend"
@@ -130,12 +113,17 @@
 						[attr.title]="i.Date"
 						(click)="toggleLedgerDateHighlight(i, $event)"
 					>
-						{{ i.DateLabel }}
-						<small class="lunar-date" *ngIf="i.WeekdayKey || i.LunarLabel">
-							<span class="hall-ledger-weekday" *ngIf="i.WeekdayKey">{{ i.WeekdayKey | translate }}</span>
-							<span *ngIf="i.LunarLabel">{{ i.LunarLabel }}</span>
+						{{ i.DateLabel }} @if (i.WeekdayKey || i.LunarLabel) {
+						<small class="lunar-date">
+							@if (i.WeekdayKey) {
+							<span class="hall-ledger-weekday">{{ i.WeekdayKey | translate }}</span>
+							} @if (i.LunarLabel) {
+							<span>{{ i.LunarLabel }}</span>
+							}
 						</small>
+						}
 					</span>
+					}
 				</ng-template>
 			</datatable-column>
 			<!-- Do not use col-number — theme forces min-width 120px and opens a gap before the first hall. -->
@@ -147,27 +135,19 @@
 					<div class="hall-ledger-subtotal-num">{{ formatLedgerTotal(i.Subtotal) }}</div>
 				</ng-template>
 			</datatable-column>
-			<datatable-column
-				*ngFor="let col of ledgerColumns; trackBy: trackLedgerCol"
-				class="col-name hall-ledger-hall-col"
-				[name]="col.Name"
-				[property]="col.property"
-				[canFilter]="false"
-				[canSort]="false"
-				[minWidth]="140"
-			>
+			@for (col of ledgerColumns; track trackLedgerCol($index, col)) {
+			<datatable-column class="col-name hall-ledger-hall-col" [name]="col.Name" [property]="col.property" [canFilter]="false" [canSort]="false" [minWidth]="140">
 				<ng-template let-i="row" datatable-cell-template>
-					<div *ngIf="i.isSubtotal" class="hall-ledger-subtotal-num">{{ formatLedgerTotal(i[col.property]) }}</div>
-					<div
-						*ngIf="!i.isSubtotal"
-						class="hall-ledger-cell clickable"
-						(click)="onLedgerCellClick(i, col, $event)"
-						[attr.title]="col.Name"
-					>
-						<p *ngIf="!(i[col.property]?.length)">
+					@if (i.isSubtotal) {
+					<div class="hall-ledger-subtotal-num">{{ formatLedgerTotal(i[col.property]) }}</div>
+					} @if (!i.isSubtotal) {
+					<div class="hall-ledger-cell clickable" (click)="onLedgerCellClick(i, col, $event)" [attr.title]="col.Name">
+						@if (!(i[col.property]?.length)) {
+						<p>
 							<span class="hall-ledger-empty">+</span>
 						</p>
-						<p *ngFor="let cell of i[col.property]">
+						} @for (cell of i[col.property]; track cell) {
+						<p>
 							<span
 								class="hall-ledger-event clickable"
 								[class.hall-event-focus]="cell.isFocus"
@@ -182,10 +162,13 @@
 								>{{ cell.label }}</span
 							>
 						</p>
+						}
 					</div>
+					}
 				</ng-template>
 			</datatable-column>
+			}
 		</app-data-table>
 	</div>
-	</ng-container>
+	}
 </ion-content>

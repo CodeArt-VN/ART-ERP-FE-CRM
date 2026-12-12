@@ -28,7 +28,8 @@
 					<app-form-control [field]="{ id: 'ExternalNames', label: 'External names', type: 'text', form: formGroup }"></app-form-control>
 					<app-form-control [field]="{ id: 'IsRequireLostReason', label: 'Require lost reason', type: 'checkbox', form: formGroup }"></app-form-control>
 				</ion-col>
-				<ion-col size="12" *ngIf="item?.Id">
+				@if (item?.Id) {
+				<ion-col size="12">
 					<!-- iOS settings style: small caps header outside an inset rounded card -->
 					<div class="ios-settings-head ion-margin-top" style="justify-content: space-between">
 						<ion-text color="medium">{{ 'Task' | translate }}</ion-text>
@@ -36,27 +37,37 @@
 							<ion-button size="small" fill="clear" [title]="'Add task' | translate" (click)="addTask()">
 								<ion-icon slot="icon-only" name="add-circle-outline"></ion-icon>
 							</ion-button>
-							<ion-button *ngIf="taskList.length > 1" size="small" [fill]="sorting ? 'solid' : 'clear'" [title]="'Reorder' | translate" (click)="toggleSort()">
+							@if (taskList.length > 1) {
+							<ion-button size="small" [fill]="sorting ? 'solid' : 'clear'" [title]="'Reorder' | translate" (click)="toggleSort()">
 								<ion-icon slot="icon-only" name="swap-vertical-outline"></ion-icon>
 							</ion-button>
+							}
 						</div>
 					</div>
 					<ion-list [inset]="true" lines="inset" style="margin-inline: 0; margin-top: 0">
 						<ion-reorder-group [disabled]="!sorting" (ionItemReorder)="onTaskReorder($any($event))">
-							<ion-item *ngFor="let t of taskList">
+							@for (t of taskList; track t) {
+							<ion-item>
 								<ion-icon slot="start" [name]="taskIcons[t.TaskType] || 'ellipse-outline'" color="primary"></ion-icon>
 								<ion-label class="ion-text-wrap">{{ t.Name }}</ion-label>
-								<ion-button slot="end" fill="clear" size="small" *ngIf="!sorting" [title]="'Edit task' | translate" (click)="editTask(t)">
+								@if (!sorting) {
+								<ion-button slot="end" fill="clear" size="small" [title]="'Edit task' | translate" (click)="editTask(t)">
 									<ion-icon slot="icon-only" name="create-outline"></ion-icon>
 								</ion-button>
-								<ion-reorder slot="end" *ngIf="sorting"></ion-reorder>
+								} @if (sorting) {
+								<ion-reorder slot="end"></ion-reorder>
+								}
 							</ion-item>
+							}
 						</ion-reorder-group>
-						<ion-item *ngIf="!taskList.length" lines="none">
+						@if (!taskList.length) {
+						<ion-item lines="none">
 							<ion-label color="medium">{{ 'No task yet' | translate }}</ion-label>
 						</ion-item>
+						}
 					</ion-list>
 				</ion-col>
+				}
 			</ion-row>
 		</ion-grid>
 	</form>
@@ -64,7 +75,9 @@
 <ion-footer [translucent]="true" collapse="fade">
 	<ion-toolbar>
 		<div slot="start">
-			<ion-button fill="outline" *ngIf="item?.Id" (click)="delete()" color="danger">{{ 'Delete' | translate }}</ion-button>
+			@if (item?.Id) {
+			<ion-button fill="outline" (click)="delete()" color="danger">{{ 'Delete' | translate }}</ion-button>
+			}
 		</div>
 		<div slot="end">
 			<ion-button fill="outline" color="warning" (click)="closeModal()">{{ 'Cancel' | translate }}</ion-button>

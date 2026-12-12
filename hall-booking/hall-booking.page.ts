@@ -1,11 +1,11 @@
-import { Component, inject, ViewChild } from '@angular/core';
+import { Component, inject, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { Location } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
-import { NavController, ModalController, AlertController, LoadingController, PopoverController } from '@ionic/angular';
+import { NavController, ModalController, AlertController, LoadingController, PopoverController } from '@ionic/angular/lazy';
 import { TranslateService } from '@ngx-translate/core';
 import { FullCalendarComponent } from '@fullcalendar/angular';
-import resourceTimelinePlugin from '@fullcalendar/resource-timeline';
-import interactionPlugin from '@fullcalendar/interaction';
+import resourceTimelinePlugin from 'fullcalendar-scheduler/resource-timeline';
+import interactionPlugin from '@fullcalendar/angular/interaction';
 import { PageBase } from 'src/app/page-base';
 import { EnvService } from 'src/app/services/core/env.service';
 import { lib } from 'src/app/services/static/global-functions';
@@ -82,6 +82,7 @@ import { HallBookingListModalPage } from './hall-booking-list-modal.page';
 	selector: 'app-hall-booking',
 	templateUrl: 'hall-booking.page.html',
 	styleUrls: ['hall-booking.page.scss'],
+	changeDetection: ChangeDetectionStrategy.Eager,
 	standalone: false,
 })
 export class HallBookingPage extends PageBase {
@@ -423,7 +424,10 @@ export class HallBookingPage extends PageBase {
 		api?.getEvents?.()?.forEach((ev: any) => {
 			const names = [...(ev.classNames || [])];
 			if (!names.includes('blink')) return;
-			ev.setProp?.('classNames', names.filter((c: string) => c !== 'blink'));
+			ev.setProp?.(
+				'classNames',
+				names.filter((c: string) => c !== 'blink')
+			);
 		});
 	}
 
@@ -483,9 +487,7 @@ export class HallBookingPage extends PageBase {
 		if (!this.focusBookingId && !this.focusOpportunityId) return;
 		const delay = attempt === 0 ? 160 : 100;
 		setTimeout(() => {
-			const el = pickVisibleFocusElement(
-				document.querySelectorAll('.fc-event.hall-event-focus, .hall-ledger-event.hall-event-focus')
-			);
+			const el = pickVisibleFocusElement(document.querySelectorAll('.fc-event.hall-event-focus, .hall-ledger-event.hall-event-focus'));
 			if (!el) {
 				if (attempt < 10) this.scrollFocusEventIntoView(attempt + 1);
 				return;
@@ -606,9 +608,7 @@ export class HallBookingPage extends PageBase {
 
 	/** Idempotent: wire once; later calls only refresh icon/title. */
 	private wireNameHeaderExpander() {
-		const slot = document.querySelector(
-			'app-hall-booking .fc-datagrid-header .fc-datagrid-cell:not(.hall-col-subtotal) .fc-datagrid-expander'
-		) as HTMLElement | null;
+		const slot = document.querySelector('app-hall-booking .fc-datagrid-header .fc-datagrid-cell:not(.hall-col-subtotal) .fc-datagrid-expander') as HTMLElement | null;
 		if (!slot) return;
 		slot.classList.add('hall-header-expander');
 		let btn = slot.querySelector('.hall-expand-toggle') as HTMLButtonElement | null;
@@ -711,9 +711,7 @@ export class HallBookingPage extends PageBase {
 	private refreshLedgerView(bookings?: any[], resources?: any[]) {
 		const visible = this.resolveVisible(bookings ?? this.bookingRows);
 		// Prefer live calendar tree; else rebuild Branch → Floor → Sort → Line.
-		this.ledgerColumns = resources?.length
-			? ledgerColumnsFromResourceTree(resources)
-			: buildLedgerHallColumns(visible.halls, visible.lines, this.branchMeta());
+		this.ledgerColumns = resources?.length ? ledgerColumnsFromResourceTree(resources) : buildLedgerHallColumns(visible.halls, visible.lines, this.branchMeta());
 		// Same Day/Week/Month window as calendar (shared rangeUnit + anchorDate).
 		const { from, to } = ledgerRangeBounds(this.anchorDate, this.rangeUnit, 1);
 		const days = ledgerDayList(from, to);
@@ -917,9 +915,7 @@ export class HallBookingPage extends PageBase {
 				floors: this.availableFloors(),
 				kinds: this.availableKinds(),
 				statuses: (this.statusList?.length
-					? this.statusList.filter((s) =>
-							['Hold', 'Submitted', 'Unapproved', 'Confirmed', 'Canceled'].includes(String(s.Code))
-						)
+					? this.statusList.filter((s) => ['Hold', 'Submitted', 'Unapproved', 'Confirmed', 'Canceled'].includes(String(s.Code)))
 					: [
 							{ Code: 'Hold', Name: 'Hold', Color: 'warning' },
 							{ Code: 'Submitted', Name: 'Submitted', Color: 'primary' },
@@ -1179,11 +1175,7 @@ export class HallBookingPage extends PageBase {
 					opportunityCode: hit?.OpportunityCode,
 				});
 			}
-			const defaultFrom = from
-				? toDateTimeLocalValue(from)
-				: bookingProp?.DateTimeFrom
-					? toDateTimeLocalValue(bookingProp.DateTimeFrom)
-					: '';
+			const defaultFrom = from ? toDateTimeLocalValue(from) : bookingProp?.DateTimeFrom ? toDateTimeLocalValue(bookingProp.DateTimeFrom) : '';
 			const defaultTo = to ? toDateTimeLocalValue(to) : bookingProp?.DateTimeTo ? toDateTimeLocalValue(bookingProp.DateTimeTo) : '';
 			const modal = await this.modalController.create({
 				component: HallBookModalPage,

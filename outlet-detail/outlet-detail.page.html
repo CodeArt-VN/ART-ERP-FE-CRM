@@ -1,18 +1,16 @@
 <ion-header [translucent]="true">
 	<app-toolbar [page]="this">
-		<ion-button
-			*ngIf="pageConfig.canRequestDataCorrection && pageConfig.ShowRequestDataCorrection"
-			title="{{'Request data correction' | translate}}"
-			color="secondary"
-			(click)="openRequestDataConnectionModal()"
-		>
+		@if (pageConfig.canRequestDataCorrection && pageConfig.ShowRequestDataCorrection) {
+		<ion-button title="{{'Request data correction' | translate}}" color="secondary" (click)="openRequestDataConnectionModal()">
 			{{'Request data correction' | translate}}
 		</ion-button>
+		}
 	</app-toolbar>
 </ion-header>
 
 <ion-content [fullscreen]="true" appScrollbarTheme class="ion-padding">
-	<div class="main-view" *ngIf="item && pageConfig.showSpinner==false">
+	@if (item && pageConfig.showSpinner==false) {
+	<div class="main-view">
 		<ion-grid fixed>
 			<ion-row>
 				<ion-col size="12" size-sm>
@@ -20,14 +18,14 @@
 						[icon]="formGroup.get('IsPersonal').value? 'person-outline':'business-outline'"
 						[color]="formGroup.get('IsPersonal').value? 'success':'warning'"
 						[title]="formGroup.get('Name').value.toUpperCase()"
-						[remark]="formGroup.get('WorkPhone').value + ' | ' + item?.Address?.AddressLine1 +', '+ item?.Address?.Ward +', '+ item?.Address?.District +', '+ item?.Address?.Province"
+						[remark]="formGroup.get('WorkPhone').value + ' | ' + $safeNavigationMigration(item?.Address?.AddressLine1) +', '+ $safeNavigationMigration(item?.Address?.Ward) +', '+ $safeNavigationMigration(item?.Address?.District) +', '+ $safeNavigationMigration(item?.Address?.Province)"
 					></app-page-title>
 				</ion-col>
 			</ion-row>
 		</ion-grid>
-
 		<div class="row-full shadow full-screen" style="max-width: 1440px; margin: auto; width: 100%; position: relative; z-index: 0">
-			<div class="ion-padding" *ngIf="segmentView == 's1'">
+			@if (segmentView == 's1') {
+			<div class="ion-padding">
 				<ion-grid fixed>
 					<form [formGroup]="formGroup">
 						<ion-row class="hr-group">
@@ -39,28 +37,27 @@
 							<ion-col size="12" size-sm size-xl="8">
 								<div class="c-control">
 									<label class="c-label" for="WorkPhone"
-										>{{'Work phone number' | translate}}
-										<span
-											*ngIf="!formGroup.controls.WorkPhone.valid && !formGroup.controls.WorkPhone.pending && (formGroup.controls.WorkPhone.dirty || submitAttempt)"
-											ion-text
-											color="danger"
-											>(*)</span
-										>
+										>{{'Work phone number' | translate}} @if (!formGroup.controls.WorkPhone.valid && !formGroup.controls.WorkPhone.pending &&
+										(formGroup.controls.WorkPhone.dirty || submitAttempt)) {
+										<span ion-text color="danger">(*)</span>
+										}
 									</label>
 									<input (change)="checkPhoneNumber()" class="c-input" formControlName="WorkPhone" type="tel" />
-									<ion-text color="success" *ngIf="formGroup.controls.WorkPhone.valid && formGroup.controls.WorkPhone.dirty">
-										{{'Valid phone number' | translate}}
-									</ion-text>
-									<ion-text color="danger" *ngIf="!formGroup.controls.WorkPhone.valid"> {{'Invalid phone number or already in use' | translate}} </ion-text>
+									@if (formGroup.controls.WorkPhone.valid && formGroup.controls.WorkPhone.dirty) {
+									<ion-text color="success"> {{'Valid phone number' | translate}} </ion-text>
+									} @if (!formGroup.controls.WorkPhone.valid) {
+									<ion-text color="danger"> {{'Invalid phone number or already in use' | translate}} </ion-text>
+									}
 								</div>
-
 								<!-- <div class="c-control">
-                                    <label class="c-label" for="Phone1">{{'Phone number' | translate}}</label>
-                                    <input class="c-input" id="Phone1" required [(ngModel)]="PhoneCheck" [ngModelOptions]="{standalone: true}" type="tel">
-                                </div> -->
-								<div class="c-control ion-text-right" *ngIf="!item.Id">
+                      <label class="c-label" for="Phone1">{{'Phone number' | translate}}</label>
+                      <input class="c-input" id="Phone1" required [(ngModel)]="PhoneCheck" [ngModelOptions]="{standalone: true}" type="tel">
+                    </div> -->
+								@if (!item.Id) {
+								<div class="c-control ion-text-right">
 									<ion-button (click)="checkPhoneNumber()"> {{'Check' | translate}} </ion-button>
 								</div>
+								}
 							</ion-col>
 						</ion-row>
 						<ion-row class="hr-group">
@@ -69,44 +66,37 @@
 									<ion-label color="primary">{{'General information' | translate}}</ion-label>
 								</ion-list-header>
 							</ion-col>
-
 							<ion-col size="12" size-sm size-xl="4">
-								<div class="c-control" *ngIf="item.Id">
+								@if (item.Id) {
+								<div class="c-control">
 									<label class="c-label" for="Id">{{'Id' | translate}}</label>
 									<input class="c-input" id="Id" formControlName="Id" type="number" />
 								</div>
+								}
 								<div class="c-control">
 									<label class="c-label" for="Code"
-										>{{'Customer code' | translate}}
-										<span
-											*ngIf="!formGroup.controls.Code.valid && !formGroup.controls.Code.pending && (formGroup.controls.Code.dirty || submitAttempt)"
-											ion-text
-											color="danger"
-											>(*)</span
-										>
+										>{{'Customer code' | translate}} @if (!formGroup.controls.Code.valid && !formGroup.controls.Code.pending && (formGroup.controls.Code.dirty
+										|| submitAttempt)) {
+										<span ion-text color="danger">(*)</span>
+										}
 									</label>
 									<input (change)="saveChange()" class="c-input" id="Code" formControlName="Code" type="text" />
 								</div>
 								<div class="c-control">
 									<label class="c-label" for="Name"
-										>{{'Shop name' | translate}}
-										<span
-											*ngIf="!formGroup.controls.Name.valid && !formGroup.controls.Name.pending && (formGroup.controls.Name.dirty || submitAttempt)"
-											ion-text
-											color="danger"
-											>(*)</span
-										>
+										>{{'Shop name' | translate}} @if (!formGroup.controls.Name.valid && !formGroup.controls.Name.pending && (formGroup.controls.Name.dirty ||
+										submitAttempt)) {
+										<span ion-text color="danger">(*)</span>
+										}
 									</label>
 									<input class="c-input" id="Name" (change)="saveChange();" formControlName="Name" type="text" />
 								</div>
-
 								<!-- <div class="c-control">
-                                    <label class="c-label" for="OtherPhone">{{'Telephone number (other)' | translate}}
-                                        <span *ngIf="!formGroup.controls.OtherPhone.valid && !formGroup.controls.OtherPhone.pending && (formGroup.controls.OtherPhone.dirty || submitAttempt)" ion-text color="danger">(*)</span>
-                                    </label>
-                                    <input (change)="saveChange()" class="c-input" formControlName="OtherPhone" type="text">
-                                </div> -->
-
+                        <label class="c-label" for="OtherPhone">{{'Telephone number (other)' | translate}}
+                          <span *ngIf="!formGroup.controls.OtherPhone.valid && !formGroup.controls.OtherPhone.pending && (formGroup.controls.OtherPhone.dirty || submitAttempt)" ion-text color="danger">(*)</span>
+                        </label>
+                        <input (change)="saveChange()" class="c-input" formControlName="OtherPhone" type="text">
+                      </div> -->
 								<div class="c-control">
 									<span class="no-warp">
 										<input (change)="saveChange()" id="IsPersonal1" type="radio" [value]="true" formControlName="IsPersonal" class="c-checkbox" />
@@ -118,12 +108,10 @@
 										<input (change)="saveChange()" id="IsPersonal2" type="radio" [value]="false" formControlName="IsPersonal" class="c-checkbox" />
 										<label class="c-label radio" for="IsPersonal2">
 											<span>{{'Organization' | translate}}</span>
-											<span
-												*ngIf="!formGroup.controls.IsPersonal.valid && !formGroup.controls.IsPersonal.pending && (formGroup.controls.IsPersonal.dirty || submitAttempt)"
-												ion-text
-												color="danger"
-												>(*)</span
-											>
+											@if (!formGroup.controls.IsPersonal.valid && !formGroup.controls.IsPersonal.pending && (formGroup.controls.IsPersonal.dirty ||
+											submitAttempt)) {
+											<span ion-text color="danger">(*)</span>
+											}
 										</label>
 									</span>
 								</div>
@@ -131,13 +119,10 @@
 							<ion-col size="12" size-sm size-xl="4">
 								<div class="c-control">
 									<label class="c-label" for="IDOwner"
-										>{{'Person in charge' | translate}}
-										<span
-											*ngIf="!formGroup.controls.IDOwner.valid && !formGroup.controls.IDOwner.pending && (formGroup.controls.IDOwner.dirty || submitAttempt)"
-											ion-text
-											color="danger"
-											>(*)</span
-										>
+										>{{'Person in charge' | translate}} @if (!formGroup.controls.IDOwner.valid && !formGroup.controls.IDOwner.pending &&
+										(formGroup.controls.IDOwner.dirty || submitAttempt)) {
+										<span ion-text color="danger">(*)</span>
+										}
 									</label>
 									<ng-select
 										(change)="saveChange()"
@@ -154,23 +139,27 @@
 										placeholder="{{'Search for name, code or phone number' | translate}}"
 									>
 										<ng-template ng-option-tmp let-i="item" let-search="searchTerm">
-											<div *ngIf="i">
+											@if (i) {
+											<div>
 												<div>
 													<span [ngOptionHighlight]="search">{{i.FullName}}</span>
 												</div>
 												<small
 													>#<b><span class="important" [ngOptionHighlight]="search">{{i.Id}} - {{i.Code}}</span></b>
-													<span *ngIf="i.Phone">
+													@if (i.Phone) {
+													<span>
 														| {{'Telephone' | translate}}:
 														<b [ngOptionHighlight]="search">{{i.Phone}}</b></span
-													></small
+													>
+													}</small
 												>
 											</div>
+											}
 										</ng-template>
 									</ng-select>
 								</div>
-
-								<div class="c-control" *ngIf="item.Id">
+								@if (item.Id) {
+								<div class="c-control">
 									<label class="c-label" for="Status">{{'Status' | translate}}</label>
 									<ng-select
 										class="c-input"
@@ -190,33 +179,35 @@
 											</b>
 										</ng-template>
 										<ng-template ng-option-tmp let-i="item" let-search="searchTerm">
-											<div *ngIf="i">
+											@if (i) {
+											<div>
 												<div>
-													<span *ngFor="let l of i.levels">&nbsp;&nbsp;&nbsp;</span>
+													@for (l of i.levels; track l) {
+													<span>&nbsp;&nbsp;&nbsp;</span>
+													}
 													<ion-text [color]="i.Color" [ngOptionHighlight]="search">{{i.Name}}</ion-text>
 												</div>
 											</div>
+											}
 										</ng-template>
 									</ng-select>
 								</div>
+								}
 								<div class="c-control">
 									<label class="c-label" for="Remark"
-										>{{'Remark' | translate}}
-										<span
-											*ngIf="!formGroup.controls.Remark.valid && !formGroup.controls.Remark.pending && (formGroup.controls.Remark.dirty || submitAttempt)"
-											ion-text
-											color="danger"
-											>(*)</span
-										>
+										>{{'Remark' | translate}} @if (!formGroup.controls.Remark.valid && !formGroup.controls.Remark.pending && (formGroup.controls.Remark.dirty ||
+										submitAttempt)) {
+										<span ion-text color="danger">(*)</span>
+										}
 									</label>
 									<textarea rows="3" class="c-input remark" id="Remark" formControlName="Remark" type="textarea"></textarea>
 								</div>
 							</ion-col>
 						</ion-row>
-
 						<!-- Thông tin cá nhân -->
-						<app-bp-person-info [bpId]="item.Id" [canEdit]="pageConfig.canEdit" *ngIf="formGroup.controls.IsPersonal.value && item.Id"></app-bp-person-info>
-
+						@if (formGroup.controls.IsPersonal.value && item.Id) {
+						<app-bp-person-info [bpId]="item.Id" [canEdit]="pageConfig.canEdit"></app-bp-person-info>
+						}
 						<!-- Địa chỉ -->
 						<ion-row class="hr-group">
 							<ion-col size="12" size-md="12" size-lg="12" size-xl="3">
@@ -226,30 +217,35 @@
 									</ion-list-header>
 								</ion-list>
 							</ion-col>
-							<ion-col size="12" size-sm size-xl="8" class="ion-no-padding" *ngIf="formGroup.get('Addresses').value.length > 0">
+							@if (formGroup.get('Addresses').value.length > 0) {
+							<ion-col size="12" size-sm size-xl="8" class="ion-no-padding">
+								@for (address of formGroup.get('Addresses')['controls']; track address) {
 								<app-address
-									*ngFor="let address of formGroup.get('Addresses')['controls']"
 									[address]="address.value"
 									[canEdit]="pageConfig.canEdit"
 									[mapLoading]="env.isMapLoaded"
 									(onChange)="changeAddress($event)"
 									(onDelete)="removeAddress($event)"
 								></app-address>
+								}
 							</ion-col>
-							<ion-col size="12" size-xl="4" *ngIf="formGroup.get('Addresses').value.length == 0 && pageConfig.canEdit && isShowAddAddress">
+							} @if (formGroup.get('Addresses').value.length == 0 && pageConfig.canEdit && isShowAddAddress) {
+							<ion-col size="12" size-xl="4">
 								<ion-button (click)="addAddress({})"> {{ 'Add address' | translate }} </ion-button>
 							</ion-col>
+							}
 						</ion-row>
-
-						<ion-row class="hr-group border" *ngIf="formGroup.get('Addresses').value.length > 0 && pageConfig.canEdit && isShowAddAddress">
+						@if (formGroup.get('Addresses').value.length > 0 && pageConfig.canEdit && isShowAddAddress) {
+						<ion-row class="hr-group border">
 							<ion-col size="0" size-md="0" size-lg="0" size-xl="3"></ion-col>
 							<ion-col size="12" size-xl="4">
 								<ion-button (click)="addAddress({})"> {{ 'Add address' | translate }} </ion-button>
 							</ion-col>
 						</ion-row>
-
+						}
 						<!-- Invoice information -->
-						<ion-row class="hr-group" *ngIf="item.Id">
+						@if (item.Id) {
+						<ion-row class="hr-group">
 							<ion-col size="12" size-md="12" size-lg="12" size-xl="3">
 								<ion-list lines="none">
 									<ion-list-header class="ion-no-padding">
@@ -258,8 +254,8 @@
 								</ion-list>
 							</ion-col>
 							<ion-col size="12" size-sm size-xl="8" class="ion-no-padding">
+								@if (!pageConfig.showSpinner) {
 								<app-data-table
-									*ngIf="!pageConfig.showSpinner"
 									[rows]="item.TaxInfos || []"
 									[(query)]="taxInfoQuery"
 									[(selectedRows)]="selectedTaxInfos"
@@ -268,10 +264,12 @@
 								>
 									<datatable-empty-message subMessage="Please click add new to start..." [showImg]="false" minHeight="125px">
 										<ng-template datatable-empty-message-template>
-											<ion-button (click)="openTaxInfoModal()" size="small" fill="outline" *ngIf="pageConfig.canEdit">
+											@if (pageConfig.canEdit) {
+											<ion-button (click)="openTaxInfoModal()" size="small" fill="outline">
 												<ion-icon slot="start" name="add-outline"></ion-icon>
 												{{ 'Add billing address' | translate }}
 											</ion-button>
+											}
 										</ng-template>
 									</datatable-empty-message>
 									<datatable-column [checkbox]="pageConfig.canEdit" name=""></datatable-column>
@@ -279,64 +277,63 @@
 										<ng-template let-i="row" datatable-cell-template>
 											<a class="clickable" (click)="openTaxInfoModal(i)">
 												<span>{{ i.Name || i.CompanyName }}</span>
-												&nbsp;<ion-icon color="warning" name="star" *ngIf="i.IsDefault"></ion-icon>
+												&nbsp;@if (i.IsDefault) {
+												<ion-icon color="warning" name="star"></ion-icon>
+												}
 											</a>
 										</ng-template>
 									</datatable-column>
-
 									<!-- <datatable-column class="col-name col-custom" name="Tax code" property="TaxCode">
-											<ng-template let-i="row" datatable-cell-template>
-												<span *ngIf="i.TaxCode" class="sp-custom">{{ 'Tax code' | translate }}:&nbsp;</span>
-												<span *ngIf="i.TaxCode">{{ i.TaxCode }}</span>
-											</ng-template>
-										</datatable-column>
-
-										<datatable-column class="col-name col-custom" name="Identity card number" property="IdentityCardNumber">
-											<ng-template let-i="row" datatable-cell-template>
-												<span *ngIf="i.IdentityCardNumber" class="sp-custom">{{ 'Identity card number' | translate }}:&nbsp;</span>
-												<span *ngIf="i.IdentityCardNumber">{{ i.IdentityCardNumber }}</span>
-											</ng-template>
-										</datatable-column> -->
-
+                                      <ng-template let-i="row" datatable-cell-template>
+                                        <span *ngIf="i.TaxCode" class="sp-custom">{{ 'Tax code' | translate }}:&nbsp;</span>
+                                        <span *ngIf="i.TaxCode">{{ i.TaxCode }}</span>
+                                      </ng-template>
+                                    </datatable-column>
+                                    <datatable-column class="col-name col-custom" name="Identity card number" property="IdentityCardNumber">
+                                      <ng-template let-i="row" datatable-cell-template>
+                                        <span *ngIf="i.IdentityCardNumber" class="sp-custom">{{ 'Identity card number' | translate }}:&nbsp;</span>
+                                        <span *ngIf="i.IdentityCardNumber">{{ i.IdentityCardNumber }}</span>
+                                      </ng-template>
+                                    </datatable-column> -->
 									<!-- <datatable-column class="col-checkbox" name="" property="IsDefault">
-											<ng-template let-i="row" datatable-cell-template>
-												<span *ngIf="i.IsDefault" class="sp-custom">{{ 'Default' | translate }}:&nbsp;</span>
-												<ion-icon class="min-btn" *ngIf="i.IsDefault" name="checkmark"></ion-icon>
-											</ng-template>
-										</datatable-column> -->
-
-									<datatable-column *ngIf="pageConfig.canEdit" class="col-icon" name="" property="Id">
+                                    <ng-template let-i="row" datatable-cell-template>
+                                      <span *ngIf="i.IsDefault" class="sp-custom">{{ 'Default' | translate }}:&nbsp;</span>
+                                      <ion-icon class="min-btn" *ngIf="i.IsDefault" name="checkmark"></ion-icon>
+                                    </ng-template>
+                                  </datatable-column> -->
+									@if (pageConfig.canEdit) {
+									<datatable-column class="col-icon" name="" property="Id">
 										<ng-template datatable-header-template>
-											<ion-button
-												*ngIf="pageConfig.canEdit && selectedTaxInfos.length > 0"
-												(click)="removeSelectedTaxInfos()"
-												size="small"
-												title="{{ 'Delete' | translate }}"
-												fill="clear"
-											>
+											@if (pageConfig.canEdit && selectedTaxInfos.length > 0) {
+											<ion-button (click)="removeSelectedTaxInfos()" size="small" title="{{ 'Delete' | translate }}" fill="clear">
 												<ion-icon color="danger" class="min-btn clickable" slot="icon-only" name="trash-outline"></ion-icon>
 											</ion-button>
+											}
 										</ng-template>
 										<ng-template let-idx="idx" datatable-cell-template>
 											<ion-icon color="danger" class="min-btn clickable" slot="icon-only" name="trash-outline" (click)="removeTaxInfoLine(idx)"></ion-icon>
 										</ng-template>
 									</datatable-column>
+									}
 								</app-data-table>
-
-								<div class="ion-padding" *ngIf="pageConfig.canEdit && item.TaxInfos?.length > 0">
+								} @if (pageConfig.canEdit && item.TaxInfos?.length > 0) {
+								<div class="ion-padding">
 									<ion-button fill="clear" size="small" (click)="openTaxInfoModal()">
 										<ion-icon slot="start" name="add-circle-outline"></ion-icon>
 										{{ 'Add billing address' | translate }}
 									</ion-button>
 								</div>
+								}
 							</ion-col>
 						</ion-row>
-
+						}
 						<!-- Thông tin phân loại -->
-						<app-bp-outlet-info [bpId]="item.Id" [canEdit]="pageConfig.canEdit" *ngIf="item.Id && formGroup.controls.IsOutlets.value"></app-bp-outlet-info>
-
+						@if (item.Id && formGroup.controls.IsOutlets.value) {
+						<app-bp-outlet-info [bpId]="item.Id" [canEdit]="pageConfig.canEdit"></app-bp-outlet-info>
+						}
 						<!-- Tuyến bán -->
-						<ion-row class="hr-group" *ngIf="item?._Routes">
+						@if (item?._Routes) {
+						<ion-row class="hr-group">
 							<ion-col size="12" size-sm="12" size-md="12" size-xl="3">
 								<ion-list-header class="ion-no-padding">
 									<ion-label color="primary">{{'Sales route' | translate}}</ion-label>
@@ -347,12 +344,10 @@
 									<section class="table">
 										<header class="bold">
 											<div class="col-name cell">{{'Route name' | translate}}</div>
-
 											<div class="col-checkbox cell">{{'W1' | translate}}</div>
 											<div class="col-checkbox cell">{{'W2' | translate}}</div>
 											<div class="col-checkbox cell">{{'W3' | translate}}</div>
 											<div class="col-checkbox cell">{{'W4' | translate}}</div>
-
 											<div class="col-checkbox cell">{{'Mon' | translate}}</div>
 											<div class="col-checkbox cell">{{'Tue' | translate}}</div>
 											<div class="col-checkbox cell">{{'Wed' | translate}}</div>
@@ -363,12 +358,12 @@
 										</header>
 									</section>
 									<section class="table table-scroll">
-										<div class="row" [ngClass]="{odd: j % 2 != 0 }" *ngFor="let i of item._Routes; let j = index;">
+										@for (i of item._Routes; track i; let j = $index) {
+										<div class="row" [ngClass]="{odd: j % 2 != 0 }">
 											<div class="col-name cell">
 												<small><a [href]="'#/'+'mcp/'+i.Id" (click)="nav('mcp/'+i.Id,'forward')"> 🔗 {{i.Id}}</a></small>
 												{{i.Name}}
 											</div>
-
 											<div class="col-checkbox cell week">
 												<input [disabled]="true" class="c-checkbox" [checked]="i.Week1" type="checkbox" />
 											</div>
@@ -381,7 +376,6 @@
 											<div class="col-checkbox cell week">
 												<input [disabled]="true" class="c-checkbox" [checked]="i.Week4" type="checkbox" />
 											</div>
-
 											<div class="col-checkbox cell">
 												<input [disabled]="true" class="c-checkbox" [checked]="i.Monday" type="checkbox" />
 											</div>
@@ -404,13 +398,15 @@
 												<input [disabled]="true" class="c-checkbox" [checked]="i.Sunday" type="checkbox" />
 											</div>
 										</div>
+										}
 									</section>
 								</div>
 							</ion-col>
 						</ion-row>
-
+						}
 						<!-- Đơn hàng -->
-						<ion-row class="hr-group" *ngIf="item?._LastSOs?.length">
+						@if (item?._LastSOs?.length) {
+						<ion-row class="hr-group">
 							<ion-col size="12" size-sm="12" size-md="12" size-xl="3">
 								<ion-list-header class="ion-no-padding">
 									<ion-label color="primary">{{'The recent order' | translate}}</ion-label>
@@ -424,13 +420,13 @@
 											<!-- <div class="col-status cell">{{'Status' | translate}}</div> -->
 											<div class="col-code cell">{{'Daily order' | translate}}</div>
 											<div class="col-code cell">{{'Sales staff' | translate}}</div>
-
 											<div class="col-code cell money">{{'Customers payable' | translate}}</div>
 											<div class="col-code cell">{{'Code' | translate}}</div>
 										</header>
 									</section>
 									<section class="table table-scroll">
-										<div class="row" [ngClass]="{odd: j % 2 != 0 }" *ngFor="let i of item._LastSOs; let j = index;">
+										@for (i of item._LastSOs; track i; let j = $index) {
+										<div class="row" [ngClass]="{odd: j % 2 != 0 }">
 											<div class="col-id cell">
 												<a [href]="'#/'+'sale-order/'+i.Id" (click)="nav('sale-order/'+i.Id,'forward')"> 🔗 {{i.Id}}</a>
 											</div>
@@ -441,13 +437,15 @@
 											<div class="col-code cell money">{{i.TotalAfterTax | number}}<small>/{{i.OriginalTotalAfterTax | number}}</small></div>
 											<div class="col-code cell">{{i.Code}}</div>
 										</div>
+										}
 									</section>
 								</div>
 							</ion-col>
 						</ion-row>
-
+						}
 						<!-- Other information -->
-						<ion-row class="hr-group" *ngIf="item.Id">
+						@if (item.Id) {
+						<ion-row class="hr-group">
 							<ion-col size="12" size-sm="12" size-md="12" size-xl="3">
 								<ion-list-header class="ion-no-padding">
 									<ion-label color="primary">{{'Other information' | translate}}</ion-label>
@@ -466,11 +464,15 @@
 								<app-form-control [field]="{id:'Remark', type : 'textarea', label: 'Remark', form : formGroup }" (change)="saveChange()"></app-form-control>
 							</ion-col>
 						</ion-row>
+						}
 					</form>
 				</ion-grid>
 			</div>
-			<div *ngIf="segmentView == 's2'"></div>
+			} @if (segmentView == 's2') {
+			<div></div>
+			}
 		</div>
 	</div>
+	}
 	<app-page-message [itemsLength]="item? 1: 0" [showSpinner]="pageConfig.showSpinner"></app-page-message>
 </ion-content>

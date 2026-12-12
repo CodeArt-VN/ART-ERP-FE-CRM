@@ -27,7 +27,12 @@
 			<datatable-column class="col-id" name="#" property="Id" [navLink]="pageConfig.pageName"></datatable-column>
 			<datatable-column class="col-icon large" name="" property="Id">
 				<ng-template let-i="row" datatable-cell-template>
-					<ion-icon class="clickable" [name]="i.Icon || 'git-branch-outline'" [color]="i.Color || 'primary'" [routerLink]="['/' + pageConfig.pageName + '/' + i.Id]"></ion-icon>
+					<ion-icon
+						class="clickable"
+						[name]="i.Icon || 'git-branch-outline'"
+						[color]="i.Color || 'primary'"
+						[routerLink]="['/' + pageConfig.pageName + '/' + i.Id]"
+					></ion-icon>
 				</ng-template>
 			</datatable-column>
 			<datatable-column class="col-name" name="Name" property="Name">
@@ -36,15 +41,19 @@
 						<a class="bold">
 							<ion-text color="dark">{{ i.Name }}</ion-text>
 						</a>
-						<p *ngIf="i.Remark">{{ i.Remark }}</p>
+						@if (i.Remark) {
+						<p>{{ i.Remark }}</p>
+						}
 						<p>
 							<ion-chip outline [color]="i.PostSignMode == 'Close' ? 'success' : 'primary'" [title]="'After signing' | translate">
 								<ion-icon [name]="i.PostSignMode == 'Close' ? 'checkmark-done-outline' : 'pulse-outline'"></ion-icon>
 								<ion-label>{{ (i.PostSignMode == 'Close' ? 'End at signing' : 'Keep tracking until completion') | translate }}</ion-label>
 							</ion-chip>
-							<ion-chip *ngIf="i.IsDefault" color="success">
+							@if (i.IsDefault) {
+							<ion-chip color="success">
 								<ion-label>{{ 'Default' | translate }}</ion-label>
 							</ion-chip>
+							}
 						</p>
 					</div>
 				</ng-template>

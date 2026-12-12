@@ -1,7 +1,7 @@
-import { ChangeDetectorRef, Component, Input } from '@angular/core';
+import { ChangeDetectorRef, Component, Input, ChangeDetectionStrategy } from '@angular/core';
 import { FormBuilder } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
-import { AlertController, NavController, LoadingController } from '@ionic/angular';
+import { AlertController, NavController, LoadingController } from '@ionic/angular/lazy';
 import { PageBase } from 'src/app/page-base';
 import { EnvService } from 'src/app/services/core/env.service';
 import { CRM_MembershipLoyaltyHistoryProvider } from 'src/app/services/static/services.service';
@@ -10,6 +10,7 @@ import { CRM_MembershipLoyaltyHistoryProvider } from 'src/app/services/static/se
 	selector: 'app-bp-membership-loyalty-history',
 	templateUrl: './bp-membership-loyalty-history.component.html',
 	styleUrls: ['./bp-membership-loyalty-history.component.scss'],
+	changeDetection: ChangeDetectionStrategy.Eager,
 	standalone: false,
 })
 export class BpMembershipLoyaltyHistoryComponent extends PageBase {

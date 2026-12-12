@@ -22,10 +22,11 @@
 						[field]="{ id: 'TaskType', label: 'Task type', type: 'ng-select', dataSource: taskTypes, bindValue: 'Code', bindLabel: 'Name', form: formGroup, appendTo: '#pipeline-task-modal' }"
 						(change)="onTypeChange()"
 					></app-form-control>
+					@if (isDocument) {
 					<app-form-control
-						*ngIf="isDocument"
 						[field]="{ id: 'DocumentType', label: 'Document type', type: 'ng-select', dataSource: documentTypes, bindValue: 'Code', bindLabel: 'Name', form: formGroup, appendTo: '#pipeline-task-modal' }"
 					></app-form-control>
+					}
 				</ion-col>
 				<ion-col size="12">
 					<app-form-control [field]="{ id: 'DueOffsetDays', label: 'Due (days)', type: 'number', form: formGroup }"></app-form-control>
@@ -38,7 +39,9 @@
 <ion-footer [translucent]="true" collapse="fade">
 	<ion-toolbar>
 		<div slot="start">
-			<ion-button fill="outline" *ngIf="item?.Id" (click)="delete()" color="danger">{{ 'Delete' | translate }}</ion-button>
+			@if (item?.Id) {
+			<ion-button fill="outline" (click)="delete()" color="danger">{{ 'Delete' | translate }}</ion-button>
+			}
 		</div>
 		<div slot="end">
 			<ion-button fill="outline" color="warning" (click)="closeModal()">{{ 'Cancel' | translate }}</ion-button>

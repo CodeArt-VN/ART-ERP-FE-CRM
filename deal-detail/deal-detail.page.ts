@@ -1,8 +1,8 @@
 import { CRM_OpportunityService } from '../.services/opportunity.service';
-import { Component, ChangeDetectorRef, ElementRef, NgZone, OnDestroy, ViewChild, inject } from '@angular/core';
+import { Component, ChangeDetectorRef, ElementRef, NgZone, OnDestroy, ViewChild, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormBuilder, FormControl, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
-import { NavController, LoadingController, AlertController, ModalController } from '@ionic/angular';
+import { NavController, LoadingController, AlertController, ModalController } from '@ionic/angular/lazy';
 
 import { PageBase } from 'src/app/page-base';
 import { PartnerProfileService } from 'src/app/components/partner-profile/partner-profile.service';
@@ -101,6 +101,7 @@ import { CRM_OpportunityContactService } from '../.services/opportunity-contact.
 	selector: 'app-deal-detail',
 	templateUrl: './deal-detail.page.html',
 	styleUrls: ['./deal-detail.page.scss'],
+	changeDetection: ChangeDetectionStrategy.Eager,
 	standalone: false,
 })
 export class DealDetailPage extends PageBase {
@@ -936,9 +937,7 @@ export class DealDetailPage extends PageBase {
 			this.contractPaymentDues = [];
 			return;
 		}
-		const lists = await Promise.all(
-			signed.map((c) => this.contractClauseService.listByContract(c.Id).catch(() => []))
-		);
+		const lists = await Promise.all(signed.map((c) => this.contractClauseService.listByContract(c.Id).catch(() => [])));
 		this.contractPaymentDues = signed
 			.map((c, i) => ({
 				contractId: c.Id,
@@ -1346,7 +1345,7 @@ export class DealDetailPage extends PageBase {
 					IDStage: this.currentStage?.Id || this.item.IDStage || null,
 					TaskType: defaultType,
 					Status: 'Open',
-			  };
+				};
 		const modal = await this.modalController.create({
 			component: ActivityModalPage,
 			componentProps: {
@@ -1448,7 +1447,7 @@ export class DealDetailPage extends PageBase {
 					EventDate: this.item.EventDate || null,
 					NumberOfGuests: this.item.NumberOfGuests || 0,
 					Amount: this.item.Amount || 0,
-			  };
+				};
 		const modal = await this.modalController.create({
 			component: CrmContractModalPage,
 			componentProps: {

@@ -1,10 +1,10 @@
-import { ChangeDetectorRef, Component, ElementRef, Input, NgZone, OnDestroy, ViewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, Input, NgZone, OnDestroy, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { ModalController, NavController } from '@ionic/angular';
+import { ModalController, NavController } from '@ionic/angular/lazy';
 import { Capacitor } from '@capacitor/core';
 import { concat, firstValueFrom, Observable, of, Subject } from 'rxjs';
 import { catchError, distinctUntilChanged, map, switchMap, tap } from 'rxjs/operators';
-import { NFC, NDEFWriteOptions } from '@exxili/capacitor-nfc';
+import { NFC, NDEFWriteOptions } from '@art-erp/capacitor-nfc';
 import { PageBase } from 'src/app/page-base';
 import { EnvService } from 'src/app/services/core/env.service';
 import { CRM_ContactProvider, CRM_MemberCardProvider } from 'src/app/services/static/services.service';
@@ -58,6 +58,7 @@ interface WriteRequestViewModel {
 	selector: 'app-write-nfc-modal',
 	templateUrl: 'write-nfc-modal.page.html',
 	styleUrls: ['write-nfc-modal.page.scss'],
+	changeDetection: ChangeDetectionStrategy.Eager,
 	standalone: false,
 })
 export class WriteNfcModalPage extends PageBase implements OnDestroy {

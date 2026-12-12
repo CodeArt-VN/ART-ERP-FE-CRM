@@ -1,12 +1,9 @@
-import { Component, ChangeDetectorRef } from '@angular/core';
-import { NavController, LoadingController, AlertController } from '@ionic/angular';
+import { Component, ChangeDetectorRef, ChangeDetectionStrategy } from '@angular/core';
+import { NavController, LoadingController, AlertController } from '@ionic/angular/lazy';
 import { PageBase } from 'src/app/page-base';
 import { ActivatedRoute } from '@angular/router';
 import { EnvService } from 'src/app/services/core/env.service';
-import {
-	BRA_BranchProvider,
-	CRM_PolLevelProvider,
-} from 'src/app/services/static/services.service';
+import { BRA_BranchProvider, CRM_PolLevelProvider } from 'src/app/services/static/services.service';
 import { CRM_PolLoyaltyService } from '../.services/pol-loyalty.service';
 import { FormBuilder, Validators, FormControl } from '@angular/forms';
 import { CommonService } from 'src/app/services/core/common.service';
@@ -15,6 +12,7 @@ import { CommonService } from 'src/app/services/core/common.service';
 	selector: 'app-loyalty-policy-detail',
 	templateUrl: './loyalty-policy-detail.page.html',
 	styleUrls: ['./loyalty-policy-detail.page.scss'],
+	changeDetection: ChangeDetectionStrategy.Eager,
 	standalone: false,
 })
 export class LoyaltyPolicyDetailPage extends PageBase {
@@ -92,8 +90,7 @@ export class LoyaltyPolicyDetailPage extends PageBase {
 		if (this.item?.CalculationMethod == 'ByCount') {
 			this._isValue = true;
 			this._isConversionRate = false;
-		}
-		else {
+		} else {
 			this._isValue = false;
 			this._isConversionRate = true;
 		}
@@ -182,7 +179,8 @@ export class LoyaltyPolicyDetailPage extends PageBase {
 									Ids: [this.id],
 									Status: Status,
 								};
-								this.pageProvider.changeStatus(postDTO)
+								this.pageProvider
+									.changeStatus(postDTO)
 									.then((savedItem: any) => {
 										if (publishEventCode) {
 											this.env.publishEvent({

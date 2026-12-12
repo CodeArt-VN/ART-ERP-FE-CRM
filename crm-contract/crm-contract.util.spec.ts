@@ -72,7 +72,7 @@ describe('crm-contract.util', () => {
 	});
 
 	it('applies list row views for customer and task bar', () => {
-		const rows = [
+		const rows: any[] = [
 			{
 				Id: 9,
 				IDContact: 3,

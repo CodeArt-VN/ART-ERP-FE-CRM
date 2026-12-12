@@ -1,5 +1,5 @@
 import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
+import { waitForAsync, ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { MCPCustomerPickerModalPage } from './mcp-customer-picker-modal.page';
 
@@ -7,7 +7,7 @@ describe('MCPCustomerPickerModalPage', () => {
 	let component: MCPCustomerPickerModalPage;
 	let fixture: ComponentFixture<MCPCustomerPickerModalPage>;
 
-	beforeEach(async(() => {
+	beforeEach(waitForAsync(() => {
 		TestBed.configureTestingModule({
 			declarations: [MCPCustomerPickerModalPage],
 			schemas: [CUSTOM_ELEMENTS_SCHEMA],

@@ -3,7 +3,8 @@
 </ion-header>
 
 <ion-content [fullscreen]="true" appScrollbarTheme class="ion-padding">
-	<div class="main-view" *ngIf="item && pageConfig.showSpinner==false">
+	@if (item && pageConfig.showSpinner==false) {
+	<div class="main-view">
 		<app-page-title class="ion-padding safe-max-width" [pageConfig]="pageConfig"></app-page-title>
 		<div class="row-full shadow full-screen">
 			<ion-toolbar color="primary">
@@ -14,7 +15,8 @@
 				</ion-segment>
 			</ion-toolbar>
 			<!-- Order information -->
-			<div *ngIf="segmentView == 's1'">
+			@if (segmentView == 's1') {
+			<div>
 				<ion-grid fixed>
 					<form [formGroup]="formGroup">
 						<!-- Reward category information -->
@@ -34,8 +36,8 @@
 							</ion-col>
 							<ion-col size="12" size-sm size-xl="4"> </ion-col>
 						</ion-row>
-
-						<ion-row class="hr-group" *ngIf="item.Id">
+						@if (item.Id) {
+						<ion-row class="hr-group">
 							<ion-col size="12" size-sm="12" size-md="12" size-xl="3">
 								<ion-list-header class="ion-no-padding">
 									<ion-label color="primary">{{'Image' | translate}}</ion-label>
@@ -44,7 +46,8 @@
 							<ion-col size="12" size-sm size-xl="4">
 								<input type="file" #uploadImage class="hide-all" (change)="onFileSelected($event)" accept="image/*" />
 								<div class="img-holder">
-									<div class="avatar" *ngIf="item?.Id != 0">
+									@if (item?.Id != 0) {
+									<div class="avatar">
 										<div class="avatar-content">
 											<ion-img
 												class="img"
@@ -58,13 +61,15 @@
 											</div>
 										</div>
 									</div>
+									}
 								</div>
 							</ion-col>
 							<ion-col size="12" size-sm size-xl="4"> </ion-col>
 						</ion-row>
-
+						}
 						<!-- Other information -->
-						<ion-row class="hr-group" *ngIf="item.Id">
+						@if (item.Id) {
+						<ion-row class="hr-group">
 							<ion-col size="12" size-sm="12" size-md="12" size-xl="3">
 								<ion-list-header class="ion-no-padding">
 									<ion-label color="primary">{{'Other information' | translate}}</ion-label>
@@ -80,10 +85,13 @@
 								<app-form-control [field]="{id: 'Remark', type: 'textarea', form: formGroup }" (change)="saveChange()"></app-form-control>
 							</ion-col>
 						</ion-row>
+						}
 					</form>
 				</ion-grid>
 			</div>
+			}
 		</div>
 	</div>
+	}
 	<app-page-message [itemsLength]="item? 1: 0" [showSpinner]="pageConfig.showSpinner"></app-page-message>
 </ion-content>

@@ -1,7 +1,7 @@
-import { ChangeDetectorRef, Component, Input } from '@angular/core';
+import { ChangeDetectorRef, Component, Input, ChangeDetectionStrategy } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
-import { AlertController, ItemReorderEventDetail, LoadingController, ModalController, NavController } from '@ionic/angular';
+import { AlertController, ItemReorderEventDetail, LoadingController, ModalController, NavController } from '@ionic/angular/lazy';
 
 import { PageBase } from 'src/app/page-base';
 import { EnvService } from 'src/app/services/core/env.service';
@@ -13,6 +13,7 @@ import { STAGE_OUTCOMES, TASK_ICONS, changedSortRows, renumberRows, stageErrors,
 @Component({
 	selector: 'app-pipeline-stage-modal',
 	templateUrl: './pipeline-stage-modal.page.html',
+	changeDetection: ChangeDetectionStrategy.Eager,
 	standalone: false,
 })
 export class PipelineStageModalPage extends PageBase {

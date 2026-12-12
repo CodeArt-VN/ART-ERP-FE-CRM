@@ -15,7 +15,8 @@
 	></app-page-title>
 	<app-page-message [itemsLength]="item ? 1 : 0" [showSpinner]="pageConfig.showSpinner"></app-page-message>
 
-	<div class="safe-max-width main-view" [class.lines-tab]="segmentView == 's2'" *ngIf="item && pageConfig.showSpinner == false">
+	@if (item && pageConfig.showSpinner == false) {
+	<div class="safe-max-width main-view" [class.lines-tab]="segmentView == 's2'">
 		<div class="row-full shadow full-screen">
 			<ion-toolbar color="primary">
 				<ion-segment scrollable="true" (ionChange)="segmentChanged($event)" [value]="segmentView">
@@ -30,9 +31,9 @@
 					</ion-segment-button>
 				</ion-segment>
 			</ion-toolbar>
-
 			<!-- General information + capacity + audit -->
-			<div *ngIf="segmentView == 's1'">
+			@if (segmentView == 's1') {
+			<div>
 				<ion-grid fixed>
 					<form [formGroup]="formGroup">
 						<ion-row class="hr-group">
@@ -59,11 +60,15 @@
 									[field]="{ id: 'HallKind', label: 'Hall type', type: 'ng-select', dataSource: kindList, bindValue: 'Code', bindLabel: 'Name', form: formGroup, appendTo: '#hall-detail-page' }"
 									(change)="saveChange()"
 								></app-form-control>
-								<app-form-control [field]="{ id: 'Sort', label: 'Sort', type: 'number', mask: 'separator.0', form: formGroup }" (change)="saveChange()"></app-form-control>
-								<app-form-control *ngIf="item.Id" [field]="{ id: 'IsDisabled', label: 'Disabled', type: 'checkbox', form: formGroup }"></app-form-control>
+								<app-form-control
+									[field]="{ id: 'Sort', label: 'Sort', type: 'number', mask: 'separator.0', form: formGroup }"
+									(change)="saveChange()"
+								></app-form-control>
+								@if (item.Id) {
+								<app-form-control [field]="{ id: 'IsDisabled', label: 'Disabled', type: 'checkbox', form: formGroup }"></app-form-control>
+								}
 							</ion-col>
 						</ion-row>
-
 						<ion-row class="hr-group">
 							<ion-col size="12" size-sm="12" size-md="12" size-xl="3">
 								<ion-list-header class="ion-no-padding">
@@ -73,23 +78,36 @@
 							<ion-col size="12" size-sm size-xl="4">
 								<app-form-control [field]="{ id: 'AreaSqm', label: 'Area (m²)', type: 'number', form: formGroup }" (change)="saveChange()"></app-form-control>
 								<app-form-control [field]="{ id: 'SizeText', label: 'Size', type: 'text', form: formGroup }" (change)="saveChange()"></app-form-control>
-								<app-form-control [field]="{ id: 'MinGuests', label: 'Min guests', type: 'number', mask: 'separator.0', form: formGroup }" (change)="saveChange()"></app-form-control>
-								<app-form-control [field]="{ id: 'MaxGuests', label: 'Max guests', type: 'number', mask: 'separator.0', form: formGroup }" (change)="saveChange()"></app-form-control>
-								<app-form-control [field]="{ id: 'MinTables', label: 'Min tables', type: 'number', mask: 'separator.0', form: formGroup }" (change)="saveChange()"></app-form-control>
-								<app-form-control [field]="{ id: 'MaxTables', label: 'Max tables', type: 'number', mask: 'separator.0', form: formGroup }" (change)="saveChange()"></app-form-control>
-							</ion-col>
-							<ion-col size="12" size-sm size-xl="4">
-								<ion-note class="capacity-title">{{ 'Capacity by layout' | translate }}</ion-note>
 								<app-form-control
-									*ngFor="let c of capacityFields"
-									[field]="{ id: c.id, label: c.label, type: 'number', mask: 'separator.0', form: formGroup }"
+									[field]="{ id: 'MinGuests', label: 'Min guests', type: 'number', mask: 'separator.0', form: formGroup }"
+									(change)="saveChange()"
+								></app-form-control>
+								<app-form-control
+									[field]="{ id: 'MaxGuests', label: 'Max guests', type: 'number', mask: 'separator.0', form: formGroup }"
+									(change)="saveChange()"
+								></app-form-control>
+								<app-form-control
+									[field]="{ id: 'MinTables', label: 'Min tables', type: 'number', mask: 'separator.0', form: formGroup }"
+									(change)="saveChange()"
+								></app-form-control>
+								<app-form-control
+									[field]="{ id: 'MaxTables', label: 'Max tables', type: 'number', mask: 'separator.0', form: formGroup }"
 									(change)="saveChange()"
 								></app-form-control>
 							</ion-col>
+							<ion-col size="12" size-sm size-xl="4">
+								<ion-note class="capacity-title">{{ 'Capacity by layout' | translate }}</ion-note>
+								@for (c of capacityFields; track c) {
+								<app-form-control
+									[field]="{ id: c.id, label: c.label, type: 'number', mask: 'separator.0', form: formGroup }"
+									(change)="saveChange()"
+								></app-form-control>
+								}
+							</ion-col>
 						</ion-row>
-
 						<!-- Other information -->
-						<ion-row class="hr-group" *ngIf="item.Id">
+						@if (item.Id) {
+						<ion-row class="hr-group">
 							<ion-col size="12" size-sm="12" size-md="12" size-xl="3">
 								<ion-list-header class="ion-no-padding">
 									<ion-label color="primary">{{ 'Other information' | translate }}</ion-label>
@@ -102,144 +120,142 @@
 								<app-form-control [field]="{ id: 'ModifiedDate', type: 'span-datetime', label: 'Last modified date', form: formGroup }"></app-form-control>
 							</ion-col>
 							<ion-col size="12" size-sm size-xl="4">
-								<app-form-control [field]="{ id: 'IDBranch', type: 'branch-breadcrumbs', label: 'Branch', form: formGroup, dataSource: env.branchList }"></app-form-control>
+								<app-form-control
+									[field]="{ id: 'IDBranch', type: 'branch-breadcrumbs', label: 'Branch', form: formGroup, dataSource: env.branchList }"
+								></app-form-control>
 							</ion-col>
 						</ion-row>
+						}
 					</form>
 				</ion-grid>
 			</div>
-
+			}
 			<!-- Lines of the hall -->
-			<div *ngIf="segmentView == 's2'">
-				<ion-note *ngIf="!item.Id" class="ion-padding">{{ 'Save the hall first, then add lines' | translate }}</ion-note>
-				<ng-container *ngIf="item.Id">
-					<app-data-table
-						class="box-shadow responsive line-table"
-						[rows]="lines"
-						[trackBy]="'Id'"
-						[(selectedRows)]="selectedItems"
-						[showFilter]="false"
-						[minHeight]="'360px'"
-					>
-						<datatable-empty-message
-							message="No line yet"
-							subMessage="Add a line, or create several lines at once"
-							minHeight="300px"
-						>
-							<ng-template datatable-empty-message-template>
-								<div class="empty-actions" *ngIf="pageConfig.canAdd && !item.IsDisabled">
-									<ion-button size="small" (click)="addLine()">
-										<ion-icon slot="start" name="add-circle-outline"></ion-icon>
-										{{ 'Add line' | translate }}
-									</ion-button>
-									<ion-button size="small" fill="outline" (click)="quickCreateLines()">
-										<ion-icon slot="start" name="layers-outline"></ion-icon>
-										{{ 'Quick create lines' | translate }}
-									</ion-button>
-								</div>
-							</ng-template>
-						</datatable-empty-message>
-						<datatable-column [checkbox]="true" name="">
-							<ng-template datatable-header-template>
-								<input
-									type="checkbox"
-									class="c-checkbox"
-									[checked]="allLinesSelected"
-									[title]="'Select all' | translate"
-									(click)="toggleSelectAllLines($event)"
-								/>
-							</ng-template>
-						</datatable-column>
-						<datatable-column class="col-id" name="Line #" property="LineNo" [minWidth]="70" [canSort]="false" [canFilter]="false">
-							<ng-template let-i="row" datatable-cell-template>
-								<span class="clickable bold" (click)="editLine(i)">{{ i.LineNo }}</span>
-							</ng-template>
-						</datatable-column>
-						<datatable-column class="col-name" name="Name" property="Name" [minWidth]="200" [canSort]="false" [canFilter]="false">
-							<ng-template let-i="row" datatable-cell-template>
-								<div class="clickable" (click)="editLine(i)">
-									<a class="bold">
-										<ion-text color="dark">{{ i.Name }}</ion-text>
-									</a>
-									<p *ngIf="i.Code" class="small-code">{{ i.Code }}</p>
-								</div>
-							</ng-template>
-						</datatable-column>
-						<datatable-column class="col-number line-extra line-area" name="Area (m²)" property="AreaSqm" format="1.0-2" [minWidth]="110" [canSort]="false" [canFilter]="false"></datatable-column>
-						<datatable-column class="col-number line-extra line-cap" name="Capacity" property="MaxGuests" [minWidth]="140" [canSort]="false" [canFilter]="false">
-							<ng-template let-i="row" datatable-cell-template>
-								<ng-container *ngIf="primaryCapacity(i) as cap; else noCap">
-									<strong>{{ cap.value }}</strong>
-									<ion-chip *ngIf="cap.label" outline color="medium" class="ion-margin-start">
-										<ion-label>{{ cap.label | translate }}</ion-label>
-									</ion-chip>
-								</ng-container>
-								<ng-template #noCap><span class="empty-dash">—</span></ng-template>
-							</ng-template>
-						</datatable-column>
-						<datatable-column class="col-status line-extra" name="Status" property="IsDisabled" [minWidth]="120" [canSort]="false" [canFilter]="false">
-							<ng-template let-i="row" datatable-cell-template>
-								<ion-chip outline [color]="i.IsDisabled ? 'medium' : 'success'">
-									<ion-label>{{ (i.IsDisabled ? 'Disabled' : 'Active') | translate }}</ion-label>
-								</ion-chip>
-							</ng-template>
-						</datatable-column>
-						<datatable-column class="col-icon" name="" property="Id" [minWidth]="130" [canSort]="false" [canFilter]="false">
-							<ng-template datatable-header-template>
-								<div class="row-actions" *ngIf="selectedItems?.length">
-									<ion-button
-										size="small"
-										fill="clear"
-										color="warning"
-										[title]="'Disable' | translate"
-										*ngIf="pageConfig.canEdit"
-										(click)="disableSelectedLines()"
-									>
-										<ion-icon slot="icon-only" name="archive-outline"></ion-icon>
-									</ion-button>
-									<ion-button
-										size="small"
-										fill="clear"
-										color="danger"
-										[title]="'Delete' | translate"
-										*ngIf="pageConfig.canDelete"
-										(click)="deleteSelectedLines()"
-									>
-										<ion-icon slot="icon-only" name="trash-outline"></ion-icon>
-									</ion-button>
-								</div>
-							</ng-template>
-							<ng-template let-i="row" datatable-cell-template>
-								<div class="row-actions">
-									<ion-button size="small" fill="clear" [title]="'Edit line' | translate" (click)="editLine(i)">
-										<ion-icon slot="icon-only" name="create-outline"></ion-icon>
-									</ion-button>
-									<ion-button
-										size="small"
-										fill="clear"
-										color="danger"
-										[title]="'Delete' | translate"
-										*ngIf="pageConfig.canDelete"
-										(click)="deleteLine(i); $event.stopPropagation()"
-									>
-										<ion-icon slot="icon-only" name="trash-outline"></ion-icon>
-									</ion-button>
-								</div>
-							</ng-template>
-						</datatable-column>
-					</app-data-table>
-					<div class="line-footer-actions" *ngIf="lines.length && pageConfig.canAdd && !item.IsDisabled">
-						<ion-button size="small" fill="outline" (click)="addLine()">
-							<ion-icon slot="start" name="add-circle-outline"></ion-icon>
-							{{ 'Add line' | translate }}
-						</ion-button>
-						<ion-button size="small" fill="outline" (click)="quickCreateLines()">
-							<ion-icon slot="start" name="layers-outline"></ion-icon>
-							{{ 'Quick create lines' | translate }}
-						</ion-button>
-					</div>
-				</ng-container>
+			@if (segmentView == 's2') {
+			<div>
+				@if (!item.Id) {
+				<ion-note class="ion-padding">{{ 'Save the hall first, then add lines' | translate }}</ion-note>
+				} @if (item.Id) {
+				<app-data-table
+					class="box-shadow responsive line-table"
+					[rows]="lines"
+					[trackBy]="'Id'"
+					[(selectedRows)]="selectedItems"
+					[showFilter]="false"
+					[minHeight]="'360px'"
+				>
+					<datatable-empty-message message="No line yet" subMessage="Add a line, or create several lines at once" minHeight="300px">
+						<ng-template datatable-empty-message-template>
+							@if (pageConfig.canAdd && !item.IsDisabled) {
+							<div class="empty-actions">
+								<ion-button size="small" (click)="addLine()">
+									<ion-icon slot="start" name="add-circle-outline"></ion-icon>
+									{{ 'Add line' | translate }}
+								</ion-button>
+								<ion-button size="small" fill="outline" (click)="quickCreateLines()">
+									<ion-icon slot="start" name="layers-outline"></ion-icon>
+									{{ 'Quick create lines' | translate }}
+								</ion-button>
+							</div>
+							}
+						</ng-template>
+					</datatable-empty-message>
+					<datatable-column [checkbox]="true" name="">
+						<ng-template datatable-header-template>
+							<input type="checkbox" class="c-checkbox" [checked]="allLinesSelected" [title]="'Select all' | translate" (click)="toggleSelectAllLines($event)" />
+						</ng-template>
+					</datatable-column>
+					<datatable-column class="col-id" name="Line #" property="LineNo" [minWidth]="70" [canSort]="false" [canFilter]="false">
+						<ng-template let-i="row" datatable-cell-template>
+							<span class="clickable bold" (click)="editLine(i)">{{ i.LineNo }}</span>
+						</ng-template>
+					</datatable-column>
+					<datatable-column class="col-name" name="Name" property="Name" [minWidth]="200" [canSort]="false" [canFilter]="false">
+						<ng-template let-i="row" datatable-cell-template>
+							<div class="clickable" (click)="editLine(i)">
+								<a class="bold">
+									<ion-text color="dark">{{ i.Name }}</ion-text>
+								</a>
+								@if (i.Code) {
+								<p class="small-code">{{ i.Code }}</p>
+								}
+							</div>
+						</ng-template>
+					</datatable-column>
+					<datatable-column
+						class="col-number line-extra line-area"
+						name="Area (m²)"
+						property="AreaSqm"
+						format="1.0-2"
+						[minWidth]="110"
+						[canSort]="false"
+						[canFilter]="false"
+					></datatable-column>
+					<datatable-column class="col-number line-extra line-cap" name="Capacity" property="MaxGuests" [minWidth]="140" [canSort]="false" [canFilter]="false">
+						<ng-template let-i="row" datatable-cell-template>
+							@if (primaryCapacity(i); as cap) {
+							<strong>{{ cap.value }}</strong>
+							@if (cap.label) {
+							<ion-chip outline color="medium" class="ion-margin-start">
+								<ion-label>{{ cap.label | translate }}</ion-label>
+							</ion-chip>
+							} } @else {
+							<span class="empty-dash">—</span>
+							}
+						</ng-template>
+					</datatable-column>
+					<datatable-column class="col-status line-extra" name="Status" property="IsDisabled" [minWidth]="120" [canSort]="false" [canFilter]="false">
+						<ng-template let-i="row" datatable-cell-template>
+							<ion-chip outline [color]="i.IsDisabled ? 'medium' : 'success'">
+								<ion-label>{{ (i.IsDisabled ? 'Disabled' : 'Active') | translate }}</ion-label>
+							</ion-chip>
+						</ng-template>
+					</datatable-column>
+					<datatable-column class="col-icon" name="" property="Id" [minWidth]="130" [canSort]="false" [canFilter]="false">
+						<ng-template datatable-header-template>
+							@if (selectedItems?.length) {
+							<div class="row-actions">
+								@if (pageConfig.canEdit) {
+								<ion-button size="small" fill="clear" color="warning" [title]="'Disable' | translate" (click)="disableSelectedLines()">
+									<ion-icon slot="icon-only" name="archive-outline"></ion-icon>
+								</ion-button>
+								} @if (pageConfig.canDelete) {
+								<ion-button size="small" fill="clear" color="danger" [title]="'Delete' | translate" (click)="deleteSelectedLines()">
+									<ion-icon slot="icon-only" name="trash-outline"></ion-icon>
+								</ion-button>
+								}
+							</div>
+							}
+						</ng-template>
+						<ng-template let-i="row" datatable-cell-template>
+							<div class="row-actions">
+								<ion-button size="small" fill="clear" [title]="'Edit line' | translate" (click)="editLine(i)">
+									<ion-icon slot="icon-only" name="create-outline"></ion-icon>
+								</ion-button>
+								@if (pageConfig.canDelete) {
+								<ion-button size="small" fill="clear" color="danger" [title]="'Delete' | translate" (click)="deleteLine(i); $event.stopPropagation()">
+									<ion-icon slot="icon-only" name="trash-outline"></ion-icon>
+								</ion-button>
+								}
+							</div>
+						</ng-template>
+					</datatable-column>
+				</app-data-table>
+				@if (lines.length && pageConfig.canAdd && !item.IsDisabled) {
+				<div class="line-footer-actions">
+					<ion-button size="small" fill="outline" (click)="addLine()">
+						<ion-icon slot="start" name="add-circle-outline"></ion-icon>
+						{{ 'Add line' | translate }}
+					</ion-button>
+					<ion-button size="small" fill="outline" (click)="quickCreateLines()">
+						<ion-icon slot="start" name="layers-outline"></ion-icon>
+						{{ 'Quick create lines' | translate }}
+					</ion-button>
+				</div>
+				} }
 			</div>
+			}
 		</div>
 	</div>
+	}
 </ion-content>

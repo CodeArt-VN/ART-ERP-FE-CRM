@@ -53,12 +53,14 @@
 				></app-form-control>
 			</ion-col>
 			<ion-col size="12">
-				<div class="c-control" *ngIf="pageConfig.canEdit">
-					<ion-button (click)="removeTaxInfo()" size="small" fill="outline">
-						<ion-icon slot="start" name="trash"></ion-icon>
-						{{ 'Delete billing address' | translate }}
-					</ion-button>
-				</div>
+				@if (pageConfig.canEdit) {
+					<div class="c-control">
+						<ion-button (click)="removeTaxInfo()" size="small" fill="outline">
+							<ion-icon slot="start" name="trash"></ion-icon>
+							{{ 'Delete billing address' | translate }}
+						</ion-button>
+					</div>
+				}
 			</ion-col>
 		</ion-row>
 	</div>

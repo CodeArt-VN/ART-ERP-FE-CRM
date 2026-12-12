@@ -1,5 +1,5 @@
-import { Component } from '@angular/core';
-import { NavController, ModalController, AlertController, LoadingController, PopoverController } from '@ionic/angular';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
+import { NavController, ModalController, AlertController, LoadingController, PopoverController } from '@ionic/angular/lazy';
 import { EnvService } from 'src/app/services/core/env.service';
 import { PageBase } from 'src/app/page-base';
 import { BRA_BranchProvider, CRM_RouteProvider } from 'src/app/services/static/services.service';
@@ -10,6 +10,7 @@ import { ApiSetting } from 'src/app/services/static/api-setting';
 	selector: 'app-mcp',
 	templateUrl: 'mcp.page.html',
 	styleUrls: ['mcp.page.scss'],
+	changeDetection: ChangeDetectionStrategy.Eager,
 	standalone: false,
 })
 export class MCPPage extends PageBase {

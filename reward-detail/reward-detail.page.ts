@@ -1,6 +1,6 @@
 import { CRM_RewardService } from 'src/app/pages/CRM/.services/reward.service';
-import { Component, ChangeDetectorRef, ViewChild, ElementRef, QueryList, ViewChildren } from '@angular/core';
-import { NavController, LoadingController, AlertController } from '@ionic/angular';
+import { Component, ChangeDetectorRef, ViewChild, ElementRef, QueryList, ViewChildren, ChangeDetectionStrategy } from '@angular/core';
+import { NavController, LoadingController, AlertController } from '@ionic/angular/lazy';
 import { PageBase } from 'src/app/page-base';
 import { ActivatedRoute } from '@angular/router';
 import { EnvService } from 'src/app/services/core/env.service';
@@ -17,6 +17,7 @@ declare var Quill: any;
 	selector: 'app-reward-detail',
 	templateUrl: './reward-detail.page.html',
 	styleUrls: ['./reward-detail.page.scss'],
+	changeDetection: ChangeDetectionStrategy.Eager,
 	standalone: false,
 })
 export class RewardDetailPage extends PageBase {
@@ -81,7 +82,13 @@ export class RewardDetailPage extends PageBase {
 	}
 
 	preLoadData(event?: any): void {
-		Promise.all([this.brandProvider.read(), this.programProvider.read({IgnoredBranch: true}), this.rewardCategoryProvider.read(), this.env.getStatus('Reward'),this.env.getType('PromotionType')]).then((values: any) => {
+		Promise.all([
+			this.brandProvider.read(),
+			this.programProvider.read({ IgnoredBranch: true }),
+			this.rewardCategoryProvider.read(),
+			this.env.getStatus('Reward'),
+			this.env.getType('PromotionType'),
+		]).then((values: any) => {
 			this.brandList = values[0].data;
 			this.programList = values[1].data;
 			this.rewardCategoryList = values[2].data;

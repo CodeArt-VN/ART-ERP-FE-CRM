@@ -1,5 +1,5 @@
-import { Component, Renderer2 } from '@angular/core';
-import { NavController, ModalController, AlertController, LoadingController, PopoverController } from '@ionic/angular';
+import { Component, Renderer2, ChangeDetectionStrategy } from '@angular/core';
+import { NavController, ModalController, AlertController, LoadingController, PopoverController } from '@ionic/angular/lazy';
 import { EnvService } from 'src/app/services/core/env.service';
 import { PageBase } from 'src/app/page-base';
 import { BRA_BranchProvider } from 'src/app/services/static/services.service';
@@ -15,6 +15,7 @@ import { CRM_ContactService } from '../.services/contact.service';
 	selector: 'app-business-partner',
 	templateUrl: 'business-partner.page.html',
 	styleUrls: ['business-partner.page.scss'],
+	changeDetection: ChangeDetectionStrategy.Eager,
 	standalone: false,
 })
 export class BusinessPartnerPage extends PageBase {

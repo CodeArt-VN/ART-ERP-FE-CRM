@@ -1,5 +1,5 @@
-import { Component, ChangeDetectorRef } from '@angular/core';
-import { NavController, LoadingController, AlertController } from '@ionic/angular';
+import { Component, ChangeDetectorRef, ChangeDetectionStrategy } from '@angular/core';
+import { NavController, LoadingController, AlertController } from '@ionic/angular/lazy';
 import { PageBase } from 'src/app/page-base';
 import { ActivatedRoute } from '@angular/router';
 import { EnvService } from 'src/app/services/core/env.service';
@@ -12,6 +12,7 @@ import { CommonService } from 'src/app/services/core/common.service';
 	selector: 'app-membership-loyalty-detail',
 	templateUrl: './membership-loyalty-detail.page.html',
 	styleUrls: ['./membership-loyalty-detail.page.scss'],
+	changeDetection: ChangeDetectionStrategy.Eager,
 	standalone: false,
 })
 export class MembershipLoyaltyDetailPage extends PageBase {
@@ -88,13 +89,11 @@ export class MembershipLoyaltyDetailPage extends PageBase {
 	}
 
 	LevelEvaluation() {
-		const postDTO = { IDsMembershipLoyalty: [this.id],  IDsContact: [this.item?._Contact.Id],force: true };
+		const postDTO = { IDsMembershipLoyalty: [this.id], IDsContact: [this.item?._Contact.Id], force: true };
 
-		this.env
-			.showLoading('Evaluating levels...', this.pageProvider.levelEvaluation(postDTO))
-			.then((res: any) => {
-				this.env.showMessage('Level evaluation completed', 'success');
-				this.refresh();
-			});
+		this.env.showLoading('Evaluating levels...', this.pageProvider.levelEvaluation(postDTO)).then((res: any) => {
+			this.env.showMessage('Level evaluation completed', 'success');
+			this.refresh();
+		});
 	}
 }

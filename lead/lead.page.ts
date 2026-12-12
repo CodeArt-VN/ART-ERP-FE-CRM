@@ -1,14 +1,15 @@
-import { Component } from '@angular/core';
-import { NavController, ModalController, AlertController, LoadingController, PopoverController } from '@ionic/angular';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
+import { NavController, ModalController, AlertController, LoadingController, PopoverController } from '@ionic/angular/lazy';
 import { EnvService } from 'src/app/services/core/env.service';
 import { PageBase } from 'src/app/page-base';
-import {  CRM_LeadProvider } from 'src/app/services/static/services.service';
+import { CRM_LeadProvider } from 'src/app/services/static/services.service';
 import { Location } from '@angular/common';
 
 @Component({
 	selector: 'app-lead',
 	templateUrl: 'lead.page.html',
 	styleUrls: ['lead.page.scss'],
+	changeDetection: ChangeDetectionStrategy.Eager,
 	standalone: false,
 })
 export class LeadPage extends PageBase {

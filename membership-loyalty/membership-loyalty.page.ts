@@ -1,10 +1,8 @@
-import { Component } from '@angular/core';
-import { NavController, ModalController, AlertController, LoadingController, PopoverController } from '@ionic/angular';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
+import { NavController, ModalController, AlertController, LoadingController, PopoverController } from '@ionic/angular/lazy';
 import { EnvService } from 'src/app/services/core/env.service';
 import { PageBase } from 'src/app/page-base';
-import {
-	CRM_PolLevelProvider,
-} from 'src/app/services/static/services.service';
+import { CRM_PolLevelProvider } from 'src/app/services/static/services.service';
 import { Location } from '@angular/common';
 import { SortConfig } from 'src/app/interfaces/options-interface';
 import { CRM_PolLevel } from 'src/app/models/model-list-interface';
@@ -14,6 +12,7 @@ import { CRM_MembershipLoyaltyService } from '../.services/membership-loyalty.se
 	selector: 'app-membership-loyalty',
 	templateUrl: 'membership-loyalty.page.html',
 	styleUrls: ['membership-loyalty.page.scss'],
+	changeDetection: ChangeDetectionStrategy.Eager,
 	standalone: false,
 })
 export class MembershipLoyaltyPage extends PageBase {
@@ -44,15 +43,10 @@ export class MembershipLoyaltyPage extends PageBase {
 	}
 
 	LevelEvaluation() {
-		const postDTO = { IDsMembershipLoyalty: this.selectedItems.map((d) => d.Id),  IDsContact: null,force: true };
-		this.env
-			.showLoading(
-				'Evaluating levels...',
-				this.pageProvider.levelEvaluation(postDTO)
-			)
-			.then((res: any) => {
-				this.env.showMessage('Level evaluation completed','success' );
-				this.refresh();
-			});
+		const postDTO = { IDsMembershipLoyalty: this.selectedItems.map((d) => d.Id), IDsContact: null, force: true };
+		this.env.showLoading('Evaluating levels...', this.pageProvider.levelEvaluation(postDTO)).then((res: any) => {
+			this.env.showMessage('Level evaluation completed', 'success');
+			this.refresh();
+		});
 	}
 }

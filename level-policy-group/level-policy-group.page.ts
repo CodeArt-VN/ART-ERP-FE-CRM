@@ -1,5 +1,5 @@
-import { Component } from '@angular/core';
-import { NavController, ModalController, AlertController, LoadingController, PopoverController } from '@ionic/angular';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
+import { NavController, ModalController, AlertController, LoadingController, PopoverController } from '@ionic/angular/lazy';
 import { EnvService } from 'src/app/services/core/env.service';
 import { PageBase } from 'src/app/page-base';
 import { CRM_PolLevelGroupProvider } from 'src/app/services/static/services.service';
@@ -10,6 +10,7 @@ import { SortConfig } from 'src/app/interfaces/options-interface';
 	selector: 'app-level-policy-group',
 	templateUrl: 'level-policy-group.page.html',
 	styleUrls: ['level-policy-group.page.scss'],
+	changeDetection: ChangeDetectionStrategy.Eager,
 	standalone: false,
 })
 export class LevelPolicyGroupPage extends PageBase {
@@ -25,6 +26,4 @@ export class LevelPolicyGroupPage extends PageBase {
 	) {
 		super();
 	}
-
-
 }

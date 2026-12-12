@@ -1,8 +1,8 @@
 import { HttpClient } from '@angular/common/http';
-import { ChangeDetectorRef, Component, Input } from '@angular/core';
+import { ChangeDetectorRef, Component, Input, ChangeDetectionStrategy } from '@angular/core';
 import { FormArray, FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
-import { AlertController, LoadingController, ModalController, NavController } from '@ionic/angular';
+import { AlertController, LoadingController, ModalController, NavController } from '@ionic/angular/lazy';
 import { TranslateService } from '@ngx-translate/core';
 import { PageBase } from 'src/app/page-base';
 import { EnvService } from 'src/app/services/core/env.service';
@@ -13,6 +13,7 @@ import { BpTaxAddressModal } from '../../bp-tax-address-modal/bp-tax-address-mod
 	selector: 'app-bp-tax-address',
 	templateUrl: './bp-tax-address.component.html',
 	styleUrls: ['./bp-tax-address.component.scss'],
+	changeDetection: ChangeDetectionStrategy.Eager,
 	standalone: false,
 })
 export class BpTaxAddressComponent extends PageBase {
@@ -119,31 +120,33 @@ export class BpTaxAddressComponent extends PageBase {
 
 		if (this.selectedItems.length === 0) return;
 
-		this.alertCtrl.create({
-			header: 'Xóa thông tin xuất hóa đơn',
-			message: 'Bạn có chắc muốn xóa các thông tin được chọn?',
-			buttons: [
-				{ text: 'Không', role: 'cancel' },
-				{
-					text: 'Đồng ý xóa',
-					cssClass: 'danger-btn',
-					handler: () => {
-						const Ids = this.selectedItems.map(item => ({ Id: item.Id }));
+		this.alertCtrl
+			.create({
+				header: 'Xóa thông tin xuất hóa đơn',
+				message: 'Bạn có chắc muốn xóa các thông tin được chọn?',
+				buttons: [
+					{ text: 'Không', role: 'cancel' },
+					{
+						text: 'Đồng ý xóa',
+						cssClass: 'danger-btn',
+						handler: () => {
+							const Ids = this.selectedItems.map((item) => ({ Id: item.Id }));
 
-						this.pageProvider.delete(Ids).then(() => {
-							this.items = this.items.filter(i => !Ids.some(x => x.Id === i.Id));
+							this.pageProvider.delete(Ids).then(() => {
+								this.items = this.items.filter((i) => !Ids.some((x) => x.Id === i.Id));
 
-							Ids.forEach(({ Id }) => {
-								const idx = groups.controls.findIndex(c => c.get('Id').value === Id);
-								if (idx >= 0) groups.removeAt(idx);
+								Ids.forEach(({ Id }) => {
+									const idx = groups.controls.findIndex((c) => c.get('Id').value === Id);
+									if (idx >= 0) groups.removeAt(idx);
+								});
+
+								this.env.showMessage('Deleted successfully!', 'success');
 							});
-
-							this.env.showMessage('Deleted successfully!', 'success');
-						});
-					}
-				}
-			]
-		}).then(alert => alert.present());
+						},
+					},
+				],
+			})
+			.then((alert) => alert.present());
 	}
 
 	private taxAddressesForm() {
@@ -188,7 +191,6 @@ export class BpTaxAddressComponent extends PageBase {
 		this.taxAddressesForm();
 	}
 
-
 	async showModal(i) {
 		const modal = await this.modalController.create({
 			component: BpTaxAddressModal,
@@ -201,7 +203,7 @@ export class BpTaxAddressComponent extends PageBase {
 			},
 			cssClass: 'modal90vh',
 		});
-		
+
 		await modal.present();
 		const { data } = await modal.onWillDismiss();
 

@@ -1,7 +1,7 @@
-import { Component, ChangeDetectorRef } from '@angular/core';
+import { Component, ChangeDetectorRef, ChangeDetectionStrategy } from '@angular/core';
 import { FormBuilder, FormControl, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
-import { NavController, LoadingController, AlertController, ModalController } from '@ionic/angular';
+import { NavController, LoadingController, AlertController, ModalController } from '@ionic/angular/lazy';
 
 import { PageBase } from 'src/app/page-base';
 import { EnvService } from 'src/app/services/core/env.service';
@@ -34,6 +34,7 @@ import { HallLineModalPage } from './modals/hall-line-modal.page';
 	selector: 'app-hall-detail',
 	templateUrl: './hall-detail.page.html',
 	styleUrls: ['./hall-detail.page.scss'],
+	changeDetection: ChangeDetectionStrategy.Eager,
 	standalone: false,
 })
 export class HallDetailPage extends PageBase {
@@ -168,7 +169,8 @@ export class HallDetailPage extends PageBase {
 		try {
 			await super.saveChange2();
 		} catch (err) {
-			if (err !== 'form invalid' && err !== 'submitAttempt') await this.showSaveFailure({ ...this.item, ...this.formGroup.getRawValue(), Id: this.item?.Id || 0, HallType: 'Hall' });
+			if (err !== 'form invalid' && err !== 'submitAttempt')
+				await this.showSaveFailure({ ...this.item, ...this.formGroup.getRawValue(), Id: this.item?.Id || 0, HallType: 'Hall' });
 		}
 	}
 
@@ -184,7 +186,13 @@ export class HallDetailPage extends PageBase {
 			this.item = { ...this.item, ...savedItem };
 			// audit fields and the generated code are not dirty, so show what the server stored
 			this.formGroup.patchValue(
-				{ Code: savedItem.Code ?? this.formGroup.controls.Code.value, CreatedBy: savedItem.CreatedBy, CreatedDate: savedItem.CreatedDate, ModifiedBy: savedItem.ModifiedBy, ModifiedDate: savedItem.ModifiedDate },
+				{
+					Code: savedItem.Code ?? this.formGroup.controls.Code.value,
+					CreatedBy: savedItem.CreatedBy,
+					CreatedDate: savedItem.CreatedDate,
+					ModifiedBy: savedItem.ModifiedBy,
+					ModifiedDate: savedItem.ModifiedDate,
+				},
 				{ emitEvent: false }
 			);
 			this.formGroup.markAsPristine();

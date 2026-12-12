@@ -34,14 +34,18 @@
 				<ng-template let-i="row" datatable-cell-template>
 					<div (click)="nav('business-partner/'+i._Member.Id,'forward')">
 						<span class="bold">{{i._Member?.Name}}</span>
-						<small *ngIf="i.Code" class="no-warp"> {{i._Member?.Code}}</small>
+						@if (i.Code) {
+						<small class="no-warp"> {{i._Member?.Code}}</small>
+						}
 					</div>
 				</ng-template>
 			</datatable-column>
 			<datatable-column class="col-number bold" format="1.0-0" name="Quota" property="Quota"></datatable-column>
 			<datatable-column class="col-status" name="Status" property="Status" filterControlType="ng-select" [filterDataSource]="statusList">
 				<ng-template let-i="row" datatable-cell-template>
-					<ion-badge [color]="i._Status?.Color" [title]="i._Status?.Name"> {{i._Status?.Name | translate}} </ion-badge>
+					<ion-badge [color]="$safeNavigationMigration(i._Status?.Color)" [title]="$safeNavigationMigration(i._Status?.Name)">
+						{{$safeNavigationMigration(i._Status?.Name) | translate}}
+					</ion-badge>
 				</ng-template>
 			</datatable-column>
 		</app-data-table>
