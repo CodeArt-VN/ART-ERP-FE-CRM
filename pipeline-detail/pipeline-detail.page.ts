@@ -26,6 +26,7 @@ import { PipelineStageModalPage } from './modals/pipeline-stage-modal.page';
 import { PipelineTaskModalPage } from './modals/pipeline-task-modal.page';
 import { PipelineReorderModalPage } from './modals/pipeline-reorder-modal.page';
 import { PipelineRuleModalPage } from './modals/pipeline-rule-modal.page';
+import { crmServiceTypeDisplayName, findCrmServiceTypeById, partitionCrmServiceTypeTree } from '../crm-service-type.util';
 
 @Component({
 	selector: 'app-pipeline-detail',
@@ -35,6 +36,8 @@ import { PipelineRuleModalPage } from './modals/pipeline-rule-modal.page';
 })
 export class PipelineDetailPage extends PageBase {
 	serviceTypeList: any[] = [];
+	private serviceTypesAll: any[] = [];
+	private crmServiceTypeRootId: number | null = null;
 	stages: any[] = [];
 	tasks: any[] = [];
 	rules: any[] = [];
@@ -96,9 +99,13 @@ export class PipelineDetailPage extends PageBase {
 			POST_SIGN_MODES.map(async (c) => ({ Code: c, Name: ((await this.env.translateResource(POST_SIGN_LABELS[c])) as string) || POST_SIGN_LABELS[c] }))
 		).then((list) => (this.postSignModes = list));
 
-		Promise.all([this.env.getType('CRMServiceType'), modes])
+		Promise.all([this.env.getType('CRMServiceType', true), modes])
 			.then(([list]: any) => {
-				this.serviceTypeList = list;
+				const root = (this.env as any).pv?.typeList?.find((d: any) => d.Code === 'CRMServiceType');
+				this.crmServiceTypeRootId = root?.Id ?? null;
+				const partitioned = partitionCrmServiceTypeTree(list || [], this.crmServiceTypeRootId);
+				this.serviceTypesAll = partitioned.all;
+				this.serviceTypeList = partitioned.treeOptions;
 				super.preLoadData(event);
 			})
 			.catch(() => super.preLoadData(event));
@@ -205,14 +212,18 @@ export class PipelineDetailPage extends PageBase {
 	ruleChipIcons = RULE_CHIP_ICONS;
 
 	/** Display name of a CRMServiceType on the rule chips. */
-	serviceTypeName = (id: number): string => this.serviceTypeList.find((o) => o.Id === id)?.Name || '';
+	serviceTypeName = (id: number): string => {
+		const row = findCrmServiceTypeById(id, this.serviceTypesAll, this.serviceTypeList);
+		return row ? crmServiceTypeDisplayName(row, undefined, this.crmServiceTypeRootId) : '';
+	};
 
 	addRule() {
 		return this.editRule(newRule(this.item, this.rules));
 	}
 
 	editRule(r: any) {
-		const serviceTypes = this.serviceTypeList.map((o) => ({ Id: o.Id, Name: o.Name }));
+		// Pass full tree (levels + disabled parents) for ng-select treeConfig.
+		const serviceTypes = this.serviceTypeList;
 		return this.openModal(PipelineRuleModalPage, { item: { ...r }, pipeline: this.item, serviceTypes }, 'form-1column');
 	}
 }

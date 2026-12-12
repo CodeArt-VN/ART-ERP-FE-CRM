@@ -1,0 +1,20 @@
+import { Component, Input } from '@angular/core';
+import { PopoverController } from '@ionic/angular';
+import { StageTimelineStep } from './deal-list.util';
+
+@Component({
+	selector: 'app-deal-stage-timeline-popover',
+	templateUrl: 'deal-stage-timeline.popover.html',
+	styleUrls: ['deal-stage-timeline.popover.scss'],
+	standalone: false,
+})
+export class DealStageTimelinePopoverComponent {
+	@Input() steps: StageTimelineStep[] = [];
+	@Input() title = '';
+
+	constructor(private popoverCtrl: PopoverController) {}
+
+	dismiss(): void {
+		this.popoverCtrl.dismiss(null, 'close');
+	}
+}

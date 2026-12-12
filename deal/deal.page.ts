@@ -2,9 +2,12 @@ import { Component } from '@angular/core';
 import { NavController, ModalController, AlertController, LoadingController, PopoverController } from '@ionic/angular';
 import { Location } from '@angular/common';
 import { PageBase } from 'src/app/page-base';
+import { PartnerProfileService } from 'src/app/components/partner-profile/partner-profile.service';
 import { EnvService } from 'src/app/services/core/env.service';
 import { CRM_ContactProvider, CRM_OpportunityProvider, CRM_PipelineProvider, CRM_PipelineStageProvider, HRM_StaffProvider } from 'src/app/services/static/services.service';
-import { applyDealRowViews, daysInStage, indexById, isOverdue, missingIds, dealStatus, sortStages } from './deal-list.util';
+import { applyDealRowViews, buildStageTimelineSteps, daysInStage, indexById, isOverdue, missingIds, dealStatus, sortStages } from './deal-list.util';
+import { partitionCrmServiceTypeTree } from '../crm-service-type.util';
+import { DealStageTimelinePopoverComponent } from './deal-stage-timeline.popover';
 
 @Component({
 	selector: 'app-deal',
@@ -47,7 +50,8 @@ export class DealPage extends PageBase {
 		public loadingController: LoadingController,
 		public env: EnvService,
 		public navCtrl: NavController,
-		public location: Location
+		public location: Location,
+		private partnerProfile: PartnerProfileService
 	) {
 		super();
 	}
@@ -59,17 +63,20 @@ export class DealPage extends PageBase {
 		Promise.all([
 			this.pipelineProvider.read({ Take: 100 }),
 			this.stageProvider.read({ Take: 500 }),
-			this.env.getType('CRMServiceType'),
+			this.env.getType('CRMServiceType', true),
 			this.staffProvider.read({ Take: 1000 }),
 		])
 			.then((values: any) => {
 				this.pipelineList = values[0].data;
 				this.stageList = values[1].data;
-				this.serviceTypeList = values[2];
+				const serviceTypes = values[2] || [];
+				const root = (this.env as any).pv?.typeList?.find((d: any) => d.Code === 'CRMServiceType');
+				const partitioned = partitionCrmServiceTypeTree(serviceTypes, root?.Id ?? null);
+				this.serviceTypeList = partitioned.pickerOptions;
 				this.ownerList = (values[3].data || []).map((s) => ({ Id: s.Id, Name: s.FullName || s.Name }));
 				this.pipelineById = indexById(this.pipelineList);
 				this.stageById = indexById(this.stageList);
-				this.serviceTypeById = indexById(this.serviceTypeList);
+				this.serviceTypeById = indexById(partitioned.all);
 				this.ownerById = indexById(this.ownerList);
 				this.stagesByPipeline = {};
 				// Status bar = every stage of the pipeline, in Sort order
@@ -113,5 +120,40 @@ export class DealPage extends PageBase {
 
 	serviceTypeName(id: number): string {
 		return this.serviceTypeById[id]?.Name || '';
+	}
+
+	/** Click customer name → shared partner profile popover. */
+	async openPartnerProfile(ev: Event, row: any) {
+		ev?.preventDefault?.();
+		ev?.stopPropagation?.();
+		const contactId = row?.IDContact;
+		if (!contactId) return;
+		const cached = this.contactById[contactId];
+		await this.partnerProfile.openCollapsed(ev, {
+			contactId,
+			contact: cached || { Id: contactId, Name: row?._Customer },
+		});
+	}
+
+	/** Click stage bar → vertical step timeline (current stage only; no history). */
+	async openStageTimeline(ev: Event, row: any) {
+		ev?.preventDefault?.();
+		ev?.stopPropagation?.();
+		const steps = buildStageTimelineSteps(row?._Stages, row?.IDStage);
+		if (!steps.length) {
+			this.env.showMessage('No pipeline yet', 'warning');
+			return;
+		}
+		const popover = await this.popoverCtrl.create({
+			component: DealStageTimelinePopoverComponent,
+			componentProps: {
+				steps,
+				title: this.pipelineName(row?.IDPipeline),
+			},
+			event: ev,
+			cssClass: 'deal-stage-timeline-popover',
+			dismissOnSelect: false,
+		});
+		await popover.present();
 	}
 }

@@ -5,6 +5,7 @@ import { ActivatedRoute } from '@angular/router';
 import { NavController, LoadingController, AlertController, ModalController } from '@ionic/angular';
 
 import { PageBase } from 'src/app/page-base';
+import { PartnerProfileService } from 'src/app/components/partner-profile/partner-profile.service';
 import { CommonService } from 'src/app/services/core/common.service';
 import { EnvService } from 'src/app/services/core/env.service';
 import {
@@ -84,6 +85,7 @@ import {
 import { resolveOppContactDisplay } from './deal-contact.util';
 import { ContractClauseService } from 'src/app/services/crm/contract-clause.service';
 import { dealStatus } from '../deal/deal-list.util';
+import { crmServiceTypeDisplayName, findCrmServiceTypeById, partitionCrmServiceTypeTree } from '../crm-service-type.util';
 import { StageTransitionModalPage } from './modals/stage-transition-modal.page';
 import { ChangePipelineModalPage } from './modals/change-pipeline-modal.page';
 import { CrmQuotationModalPage } from './modals/crm-quotation-modal.page';
@@ -103,6 +105,9 @@ import { CRM_OpportunityContactService } from '../.services/opportunity-contact.
 })
 export class DealDetailPage extends PageBase {
 	serviceTypeList: any[] = [];
+	/** Full CRMServiceType descendant rows (L1 + L2) for name lookup. */
+	private serviceTypesAll: any[] = [];
+	private crmServiceTypeRootId: number | null = null;
 	lostReasonList: any[] = [];
 	pipelineList: any[] = [];
 	campaignList: any[] = [];
@@ -328,7 +333,8 @@ export class DealDetailPage extends PageBase {
 		public cdr: ChangeDetectorRef,
 		public loadingController: LoadingController,
 		public commonService: CommonService,
-		private zone: NgZone
+		private zone: NgZone,
+		private partnerProfile: PartnerProfileService
 	) {
 		super();
 		this.pageConfig.isDetailPage = true;
@@ -395,17 +401,26 @@ export class DealDetailPage extends PageBase {
 
 	preLoadData(event?: any): void {
 		Promise.all([
-			this.env.getType('CRMServiceType'),
+			this.env.getType('CRMServiceType', true),
 			this.env.getType('CRMLostReason'),
 			// pipelines are configuration: a deal of a child branch uses the pipelines of its ancestors
 			this.pipelineProvider.read({ Take: 100 }),
 			this.campaignProvider.read({ Take: 100 }),
 		])
 			.then((values: any) => {
-				this.serviceTypeList = values[0] || [];
+				const serviceTypes = values[0] || [];
+				const root = (this.env as any).pv?.typeList?.find((d: any) => d.Code === 'CRMServiceType');
+				this.crmServiceTypeRootId = root?.Id ?? null;
+				const partitioned = partitionCrmServiceTypeTree(serviceTypes, this.crmServiceTypeRootId);
+				this.serviceTypesAll = partitioned.all;
+				// Tree ng-select (L1 + leaf); parents disabled so IDType stays a leaf.
+				this.serviceTypeList = partitioned.treeOptions;
 				this.lostReasonList = values[1] || [];
 				this.pipelineList = values[2]?.data || [];
 				this.campaignList = values[3]?.data || [];
+				if (this.item?.Id) {
+					this.recomputeItemLabels();
+				}
 				super.preLoadData(event);
 			})
 			.catch(() => super.preLoadData(event));
@@ -509,6 +524,26 @@ export class DealDetailPage extends PageBase {
 	onOppContactClick(row: any) {
 		if (!this.canManageOppContact || this.isClosed) return;
 		this.openOppContactModal(row);
+	}
+
+	/** Click contact name → shared partner profile popover (expand → Customer profile sheet). */
+	async openPartnerProfile(ev: Event, row: any) {
+		ev?.preventDefault?.();
+		ev?.stopPropagation?.();
+		const contactId = row?.IDContact;
+		if (!contactId) return;
+		await this.partnerProfile.openCollapsed(ev, {
+			contactId,
+			contact: {
+				Id: contactId,
+				Name: row?.ContactName,
+				Email: row?.Email,
+				WorkPhone: row?.WorkPhone,
+				BillingAddress: row?.BillingAddress,
+				IsPersonal: row?.IsPersonal,
+				CompanyName: row?.CompanyName,
+			},
+		});
 	}
 
 	async openOppContactModal(row?: any) {
@@ -694,7 +729,8 @@ export class DealDetailPage extends PageBase {
 	/** Inputs: item, lostReasonList, serviceTypeList, campaignList. */
 	private recomputeItemLabels() {
 		this.lostReasonName = this.item?.IDLostReason ? this.lostReasonList.find((r) => r.Id === this.item.IDLostReason)?.Name || '' : '';
-		this.serviceTypeName = this.item?.IDType ? this.serviceTypeList.find((t) => t.Id === this.item.IDType)?.Name || '' : '';
+		const typeRow = findCrmServiceTypeById(this.item?.IDType, this.serviceTypesAll, this.serviceTypeList);
+		this.serviceTypeName = typeRow ? crmServiceTypeDisplayName(typeRow, undefined, this.crmServiceTypeRootId) : '';
 		this.campaignName = this.item?.IDCampaign ? this.campaignList.find((c) => c.Id === this.item.IDCampaign)?.Name || '' : '';
 	}
 

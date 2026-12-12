@@ -1,4 +1,4 @@
-import { applyDealRowViews, daysInStage, indexById, isOverdue, missingIds, dealStatus, sortStages, serviceTypeIcon } from './deal-list.util';
+import { applyDealRowViews, buildStageTimelineSteps, customerTypeIcon, daysInStage, indexById, isOverdue, missingIds, dealStatus, sortStages, serviceTypeIcon } from './deal-list.util';
 
 describe('deal-list.util', () => {
 	const now = new Date(2026, 10, 19, 15, 0, 0);
@@ -65,6 +65,13 @@ describe('deal-list.util', () => {
 		});
 	});
 
+	describe('indexById', () => {
+		it('indexes numeric keys when Id is a string from storage', () => {
+			const map = indexById([{ Id: '30', Name: 'Tiệc cưới' } as any]);
+			expect(map[30]?.Name).toBe('Tiệc cưới');
+		});
+	});
+
 	describe('serviceTypeIcon', () => {
 		it('prefers the Icon of the type, then the code map, then a default', () => {
 			expect(serviceTypeIcon({ Icon: 'star', Code: 'SVC_WEDDING' })).toBe('star');
@@ -89,23 +96,77 @@ describe('deal-list.util', () => {
 		});
 	});
 
+	describe('buildStageTimelineSteps', () => {
+		const stages = [
+			{ Id: 1, Name: 'Tiếp nhận', Sort: 1, Color: 'primary' },
+			{ Id: 2, Name: 'Báo giá', Sort: 2, Color: 'warning' },
+			{ Id: 3, Name: 'Hợp đồng', Sort: 3, Color: 'success' },
+			{ Id: 4, Name: 'Hủy deal', Sort: 9, Color: 'danger', Outcome: 'Lost' },
+		];
+
+		it('marks only the current stage; node colour comes from the stage', () => {
+			const steps = buildStageTimelineSteps(stages, 2);
+			expect(steps.map((s) => s.isCurrent)).toEqual([false, true, false, false]);
+			expect(steps.map((s) => s.color)).toEqual(['primary', 'warning', 'success', 'danger']);
+			expect(steps.map((s) => s.order)).toEqual([1, 2, 3, 4]);
+		});
+
+		it('does not mark prior stages done when the deal is on Lost', () => {
+			const steps = buildStageTimelineSteps(stages, 4);
+			expect(steps.map((s) => s.isCurrent)).toEqual([false, false, false, true]);
+			expect(steps[3].color).toBe('danger');
+		});
+
+		it('returns empty when there are no stages', () => {
+			expect(buildStageTimelineSteps([], 1)).toEqual([]);
+			expect(buildStageTimelineSteps(null as any, 1)).toEqual([]);
+		});
+
+		it('marks no current when the stage id is unknown', () => {
+			expect(buildStageTimelineSteps(stages, 99).every((s) => !s.isCurrent)).toBe(true);
+		});
+	});
+
+	describe('customerTypeIcon', () => {
+		it('uses person for IsPersonal and business otherwise', () => {
+			expect(customerTypeIcon(true)).toBe('person-outline');
+			expect(customerTypeIcon(false)).toBe('business-outline');
+			expect(customerTypeIcon(undefined)).toBe('business-outline');
+		});
+	});
+
 	describe('applyDealRowViews', () => {
 		it('fills customer, owner, type icon, stage and pipeline stages on each row', () => {
 			const stageA = { Id: 1, Name: 'Open', Sort: 1 };
 			const stageB = { Id: 2, Name: 'Won', Sort: 2 };
 			const row: any = { IDContact: 10, IDOwner: 20, IDType: 30, IDStage: 1, IDPipeline: 5 };
 			applyDealRowViews([row], {
-				contactById: { 10: { Id: 10, Name: 'Lan' } },
+				contactById: { 10: { Id: 10, Name: 'Lan', IsPersonal: true } },
 				ownerById: { 20: { Id: 20, Name: 'Hung' } },
 				serviceTypeById: { 30: { Id: 30, Code: 'SVC_WEDDING' } },
 				stageById: { 1: stageA },
 				stagesByPipeline: { 5: [stageA, stageB] },
 			});
 			expect(row._Customer).toBe('Lan');
+			expect(row._CustomerIsPersonal).toBe(true);
 			expect(row._Owner).toBe('Hung');
 			expect(row._TypeIcon).toBe('heart-outline');
 			expect(row._Stage).toBe(stageA);
 			expect(row._Stages).toEqual([stageA, stageB]);
+		});
+
+		it('copies IsPersonal false for an organization contact', () => {
+			const row: any = { IDContact: 11 };
+			applyDealRowViews([row], {
+				contactById: { 11: { Id: 11, Name: 'ACME', IsPersonal: false } },
+				ownerById: {},
+				serviceTypeById: {},
+				stageById: {},
+				stagesByPipeline: {},
+			});
+			expect(row._Customer).toBe('ACME');
+			expect(row._CustomerIsPersonal).toBe(false);
+			expect(customerTypeIcon(row._CustomerIsPersonal)).toBe('business-outline');
 		});
 	});
 });

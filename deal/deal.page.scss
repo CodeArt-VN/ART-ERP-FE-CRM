@@ -2,7 +2,7 @@
 // the card is a table of 2 rows x 2 columns whose second row is merged:
 // 1. row 1 left (floats left): id, service type, guests, event date, probability, days in stage, owner. Takes the remaining width and wraps.
 // 2. row 1 right (one float right, a rectangle of 3 lines): stage bar + label on top, the amount in its bottom line (absolute inside it).
-// 3. row 2 merged: customer + status chip, opportunity name, remark.
+// 3. row 2 merged: customer, then deal name + status chip, remark.
 //    They only clear the left floats (block 1), never the right ones: on a wide card they sit beside the amount,
 //    on a narrow one they run under it. No fixed reserved width, no negative margin: the floats let everything else fill in.
 // The amount is not a float: a float after it would not be allowed higher than it, and the customer line would wait for it.
@@ -30,7 +30,7 @@
 		max-width: 100% !important;
 	}
 
-	// Block 1: left floats
+	// Block 1: left floats. Margin lives on the visible content so an empty cell does not push neighbours.
 	.col-id,
 	.col-chip.col-type,
 	.col-chip.col-guests,
@@ -39,7 +39,7 @@
 	.col-chip.col-days,
 	.col-meta {
 		float: left;
-		margin: 0 6px 2px 0;
+		margin: 0;
 		order: 0;
 		padding-top: 0 !important;
 		padding-bottom: 0 !important;
@@ -47,7 +47,7 @@
 		max-width: 100% !important;
 
 		ion-chip {
-			margin: 0;
+			margin: 0 6px 2px 0;
 			max-width: 100%;
 		}
 	}
@@ -57,6 +57,11 @@
 		display: flex;
 		align-items: center;
 		height: 24px;
+
+		a,
+		.clickable {
+			margin: 0 6px 2px 0;
+		}
 	}
 
 	.col-type ion-label {
@@ -97,19 +102,38 @@
 		line-height: 26px;
 	}
 
-	// Block 3: customer and status chip on one line, then full-width rows
+	// Block 3: customer alone, then deal name + status chip on one line, then remark
 	.col-customer {
 		float: left;
 		// clear the left floats (block 1) only: the amount on the right must not push the customer down
 		clear: left;
-		margin: 5px 6px 4px 0;
+		margin: 5px 0 2px 0;
+		padding-right: 0 !important;
+
+		.customer-line {
+			display: inline-flex;
+			align-items: center;
+			gap: 4px;
+			max-width: 100%;
+		}
+
+		.customer-type-icon {
+			flex: 0 0 auto;
+			font-size: 16px;
+		}
+	}
+
+	.col-deal {
+		float: left;
+		clear: left;
+		margin: 0 6px 4px 0;
 		padding-right: 0 !important;
 	}
 
 	.col-status-chip {
 		float: left;
-		// lines up with the customer name (its text centre is at the same height)
-		margin: 4px 0 4px 0;
+		// lines up with the deal name (its text centre is at the same height)
+		margin: 0 0 4px 0;
 		padding-right: 0 !important;
 
 		ion-chip {
@@ -122,8 +146,7 @@
 		}
 	}
 
-	// Block 3 rows clear the left floats only: they start under the customer line and sit beside the amount when the card is wide.
-	.col-deal,
+	// Remark clears the deal/status line and sits beside the amount when the card is wide.
 	.col-remark {
 		display: block;
 		clear: left;
@@ -146,6 +169,7 @@
 		justify-content: end;
 		align-items: end;
 		height: auto;
+		cursor: pointer;
 
 		.bar {
 			grid-row: 1;

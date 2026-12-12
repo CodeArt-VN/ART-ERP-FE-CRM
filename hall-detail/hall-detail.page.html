@@ -15,7 +15,7 @@
 	></app-page-title>
 	<app-page-message [itemsLength]="item ? 1 : 0" [showSpinner]="pageConfig.showSpinner"></app-page-message>
 
-	<div class="safe-max-width main-view" *ngIf="item && pageConfig.showSpinner == false">
+	<div class="safe-max-width main-view" [class.lines-tab]="segmentView == 's2'" *ngIf="item && pageConfig.showSpinner == false">
 		<div class="row-full shadow full-screen">
 			<ion-toolbar color="primary">
 				<ion-segment scrollable="true" (ionChange)="segmentChanged($event)" [value]="segmentView">
@@ -115,13 +115,41 @@
 				<ng-container *ngIf="item.Id">
 					<app-data-table
 						class="box-shadow responsive line-table"
-						*ngIf="lines.length"
 						[rows]="lines"
 						[trackBy]="'Id'"
 						[(selectedRows)]="selectedItems"
 						[showFilter]="false"
+						[minHeight]="'360px'"
 					>
-						<datatable-column [checkbox]="true" name=""></datatable-column>
+						<datatable-empty-message
+							message="No line yet"
+							subMessage="Add a line, or create several lines at once"
+							minHeight="300px"
+						>
+							<ng-template datatable-empty-message-template>
+								<div class="empty-actions" *ngIf="pageConfig.canAdd && !item.IsDisabled">
+									<ion-button size="small" (click)="addLine()">
+										<ion-icon slot="start" name="add-circle-outline"></ion-icon>
+										{{ 'Add line' | translate }}
+									</ion-button>
+									<ion-button size="small" fill="outline" (click)="quickCreateLines()">
+										<ion-icon slot="start" name="layers-outline"></ion-icon>
+										{{ 'Quick create lines' | translate }}
+									</ion-button>
+								</div>
+							</ng-template>
+						</datatable-empty-message>
+						<datatable-column [checkbox]="true" name="">
+							<ng-template datatable-header-template>
+								<input
+									type="checkbox"
+									class="c-checkbox"
+									[checked]="allLinesSelected"
+									[title]="'Select all' | translate"
+									(click)="toggleSelectAllLines($event)"
+								/>
+							</ng-template>
+						</datatable-column>
 						<datatable-column class="col-id" name="Line #" property="LineNo" [minWidth]="70" [canSort]="false" [canFilter]="false">
 							<ng-template let-i="row" datatable-cell-template>
 								<span class="clickable bold" (click)="editLine(i)">{{ i.LineNo }}</span>
@@ -200,7 +228,7 @@
 							</ng-template>
 						</datatable-column>
 					</app-data-table>
-					<div class="ion-padding line-footer-actions" *ngIf="lines.length && pageConfig.canAdd && !item.IsDisabled">
+					<div class="line-footer-actions" *ngIf="lines.length && pageConfig.canAdd && !item.IsDisabled">
 						<ion-button size="small" fill="outline" (click)="addLine()">
 							<ion-icon slot="start" name="add-circle-outline"></ion-icon>
 							{{ 'Add line' | translate }}
@@ -209,19 +237,6 @@
 							<ion-icon slot="start" name="layers-outline"></ion-icon>
 							{{ 'Quick create lines' | translate }}
 						</ion-button>
-					</div>
-					<div class="ion-padding empty-lines" *ngIf="!lines.length">
-						<ion-note>{{ 'No line yet' | translate }}</ion-note>
-						<div class="empty-actions" *ngIf="pageConfig.canAdd && !item.IsDisabled">
-							<ion-button size="small" fill="outline" (click)="addLine()">
-								<ion-icon slot="start" name="add-circle-outline"></ion-icon>
-								{{ 'Add line' | translate }}
-							</ion-button>
-							<ion-button size="small" fill="outline" (click)="quickCreateLines()">
-								<ion-icon slot="start" name="layers-outline"></ion-icon>
-								{{ 'Quick create lines' | translate }}
-							</ion-button>
-						</div>
 					</div>
 				</ng-container>
 			</div>

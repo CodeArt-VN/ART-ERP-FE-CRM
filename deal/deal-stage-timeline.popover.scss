@@ -1,0 +1,113 @@
+:host {
+	display: block;
+	max-width: 100%;
+}
+
+.stage-timeline {
+	padding: 10px 12px 14px;
+	min-width: 220px;
+	max-width: 320px;
+}
+
+.stage-timeline-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	margin-bottom: 8px;
+
+	.stage-timeline-title {
+		font-weight: 600;
+		font-size: 0.95rem;
+		color: var(--ion-text-color);
+	}
+
+	ion-button {
+		margin: 0;
+		height: 28px;
+		width: 28px;
+	}
+}
+
+.stage-timeline-list {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+.stage-timeline-item {
+	--rail-size: 16px;
+	--node-size: 12px;
+	--node-border: 1px;
+	--node-fill: color-mix(in srgb, var(--step-color) 35%, transparent);
+	display: flex;
+	align-items: center;
+	gap: 10px;
+
+	&.is-current {
+		--node-size: 16px;
+		--node-border: 2px;
+
+		.stage-timeline-name {
+			color: var(--step-color);
+			font-weight: 700;
+		}
+	}
+}
+
+.stage-timeline-marker {
+	position: relative;
+	width: var(--rail-size);
+	flex: 0 0 var(--rail-size);
+	align-self: stretch;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.stage-timeline-node {
+	position: relative;
+	z-index: 1;
+	width: var(--node-size);
+	height: var(--node-size);
+	border-radius: 50%;
+	border: var(--node-border) solid rgba(var(--ion-color-medium-rgb), 0.32);
+	background: var(--node-fill);
+	box-sizing: border-box;
+}
+
+.stage-timeline-line {
+	position: absolute;
+	left: 50%;
+	width: 2px;
+	margin-left: -1px;
+	background: rgba(var(--ion-color-medium-rgb), 0.32);
+	z-index: 0;
+}
+
+/* Stop at the node rim (slight overlap into the border), never through the hollow center. */
+.stage-timeline-line-top {
+	top: 0;
+	height: calc(50% - (var(--node-size) / 2) + 0px);
+}
+
+.stage-timeline-line-bottom {
+	top: calc(50% + (var(--node-size) / 2) - 0px);
+	bottom: 0;
+}
+
+.stage-timeline-name {
+	flex: 1 1 auto;
+	min-width: 0;
+	padding: 7px 0;
+	font-size: 0.9rem;
+	line-height: 1.25;
+	word-break: break-word;
+	color: var(--ion-text-color);
+	font-weight: 400;
+}
+
+.stage-timeline-empty {
+	display: block;
+	padding: 8px 4px 4px;
+}

@@ -271,7 +271,7 @@
 						<ion-col size="12" size-sm size-xl="4">
 							<form [formGroup]="qualifyForm">
 								<app-form-control
-									[field]="{ id: 'IDServiceType', label: 'Service type', type: 'ng-select', dataSource: serviceTypeList, bindValue: 'Id', bindLabel: 'Name', form: qualifyForm, appendTo: '#deal-detail-page' }"
+									[field]="{ id: 'IDServiceType', label: 'Service type', type: 'ng-select', dataSource: serviceTypeList, bindValue: 'Id', bindLabel: 'Name', form: qualifyForm, appendTo: '#deal-detail-page', treeConfig: { searchFnDefault: true, isTree: true, isCollapsed: true, rootCollapsed: false } }"
 								></app-form-control>
 								<app-form-control
 									[field]="{ id: 'CustomerType', label: 'Customer type', type: 'ng-select', dataSource: customerTypeList, bindValue: 'Code', bindLabel: 'Name', form: qualifyForm, appendTo: '#deal-detail-page' }"
@@ -502,7 +502,7 @@
 							</div>
 							<div class="info-contact opp-contact-card" *ngFor="let oc of oppContactDisplay; trackBy: trackById" (click)="onOppContactClick(oc)">
 								<div class="contact-name">
-									<a *ngIf="oc.IDContact" [routerLink]="['/business-partner', oc.IDContact]" class="link-inline" (click)="$event.stopPropagation()">{{ oc.ContactName }}</a>
+									<a *ngIf="oc.IDContact" href="javascript:void(0)" class="link-inline" (click)="openPartnerProfile($event, oc)">{{ oc.ContactName }}</a>
 									<span *ngIf="!oc.IDContact">{{ oc.ContactName || '—' }}</span>
 									<ion-badge class="journal-badge" color="tertiary" *ngIf="oc.IsPersonal != null">{{ oc.IsPersonal ? ('Personal' | translate) : ('Corporate' | translate) }}</ion-badge>
 									<ion-badge class="journal-badge" color="warning" *ngIf="oc.IsPrimary">{{ 'Primary contact' | translate }}</ion-badge>
@@ -907,7 +907,7 @@
 								</ion-col>
 								<ion-col size="12" size-sm="6">
 									<app-form-control
-										[field]="{ id: 'IDType', label: 'Service type', type: 'ng-select', dataSource: serviceTypeList, bindValue: 'Id', bindLabel: 'Name', form: formGroup, appendTo: '#deal-edit-info-modal' }"
+										[field]="{ id: 'IDType', label: 'Service type', type: 'ng-select', dataSource: serviceTypeList, bindValue: 'Id', bindLabel: 'Name', form: formGroup, appendTo: '#deal-edit-info-modal', treeConfig: { searchFnDefault: true, isTree: true, isCollapsed: true, rootCollapsed: false } }"
 									></app-form-control>
 								</ion-col>
 								<ion-col size="12" size-sm="6">
@@ -1006,7 +1006,7 @@
 					<ion-col size="12" size-sm size-xl="4">
 						<app-form-control [field]="{ id: 'Name', label: 'Name', type: 'text', form: formGroup }" (change)="saveChange()"></app-form-control>
 						<app-form-control
-							[field]="{ id: 'IDType', label: 'Service type', type: 'ng-select', dataSource: serviceTypeList, bindValue: 'Id', bindLabel: 'Name', form: formGroup, appendTo: '#deal-detail-page' }"
+							[field]="{ id: 'IDType', label: 'Service type', type: 'ng-select', dataSource: serviceTypeList, bindValue: 'Id', bindLabel: 'Name', form: formGroup, appendTo: '#deal-detail-page', treeConfig: { searchFnDefault: true, isTree: true, isCollapsed: true, rootCollapsed: false } }"
 							(change)="saveChange()"
 						></app-form-control>
 						<app-form-control

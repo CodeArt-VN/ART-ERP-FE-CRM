@@ -182,6 +182,18 @@ export function activeSelectedLines<T extends { IsDisabled?: boolean }>(selected
 	return (selected || []).filter((r) => r && !r.IsDisabled);
 }
 
+/** True when every row is in the selection (reference equality, same as the data-table). */
+export function areAllLinesSelected<T>(selected: T[] | null | undefined, rows: T[] | null | undefined): boolean {
+	const list = rows || [];
+	const picked = selected || [];
+	return list.length > 0 && picked.length === list.length && list.every((r) => picked.includes(r));
+}
+
+/** Select all / clear selection for the lines table header checkbox. */
+export function selectAllLines<T>(rows: T[] | null | undefined, checked: boolean): T[] {
+	return checked ? [...(rows || [])] : [];
+}
+
 /** Strip UI-only fields (leading `_`) and convert numbers before a row is sent to the API. */
 export function toLinePayload(row: any): any {
 	const body: any = {};

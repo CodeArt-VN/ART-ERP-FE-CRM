@@ -16,7 +16,7 @@
 				<ion-col size="12">
 					<app-form-control [field]="{ id: 'Name', label: 'Name', type: 'text', form: formGroup }"></app-form-control>
 					<app-form-control
-						[field]="{ id: 'IDServiceType', label: 'Service type', type: 'ng-select', dataSource: serviceTypes, bindValue: 'Id', bindLabel: 'Name', form: formGroup, appendTo: '#pipeline-rule-modal' }"
+						[field]="{ id: 'IDServiceType', label: 'Service type', type: 'ng-select', dataSource: serviceTypes, bindValue: 'Id', bindLabel: 'Name', form: formGroup, appendTo: '#pipeline-rule-modal', treeConfig: { searchFnDefault: true, isTree: true, isCollapsed: true, rootCollapsed: false } }"
 					></app-form-control>
 					<app-form-control
 						[field]="{ id: 'CustomerType', label: 'Customer type', type: 'ng-select', dataSource: customerTypes, bindValue: 'Code', bindLabel: 'Name', form: formGroup, appendTo: '#pipeline-rule-modal' }"

@@ -12,6 +12,7 @@ import {
 	HALL_KINDS,
 	MAX_QUICK_LINES,
 	activeSelectedLines,
+	areAllLinesSelected,
 	buildQuickLines,
 	centerOptions,
 	defaultCenter,
@@ -23,6 +24,7 @@ import {
 	normalizeHallNumbers,
 	parseLineCount,
 	primaryCapacity,
+	selectAllLines,
 	suggestHallCode,
 	toLinePayload,
 } from './hall.util';
@@ -47,6 +49,10 @@ export class HallDetailPage extends PageBase {
 	primaryCapacity = primaryCapacity;
 	/** The API needs the type and the center on every save (the type is not shown in the form). */
 	alwaysReturnProps = ['Id', 'IDBranch', 'HallType'];
+
+	get allLinesSelected(): boolean {
+		return areAllLinesSelected(this.selectedItems, this.lines);
+	}
 
 	constructor(
 		public pageProvider: CRM_HallProvider,
@@ -240,6 +246,13 @@ export class HallDetailPage extends PageBase {
 
 	editLine(line: any) {
 		return this.openLineModal(line);
+	}
+
+	/** Header checkbox: select every line or clear the selection. */
+	toggleSelectAllLines(ev: Event) {
+		ev?.stopPropagation?.();
+		const checked = !!(ev?.target as HTMLInputElement)?.checked;
+		this.selectedItems = selectAllLines(this.lines, checked);
 	}
 
 	/** Disable every selected line that is still active. */

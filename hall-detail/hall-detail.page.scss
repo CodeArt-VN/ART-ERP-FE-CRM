@@ -2,9 +2,67 @@ app-data-table ion-chip ion-label {
 	white-space: nowrap;
 }
 
+// Lines tab: table already has its own card (box-shadow); drop the outer row-full card behind it.
+.main-view.lines-tab > .row-full.shadow {
+	background: transparent;
+	box-shadow: none;
+	overflow: visible;
+
+	> ion-toolbar {
+		border-radius: 6px;
+		margin-bottom: 8px;
+		overflow: hidden;
+	}
+}
+
+:host ::ng-deep app-data-table.line-table {
+	// Theme .col-status uses align-items:start (status bars); header label + chip stay middle here.
+	.col-status {
+		align-items: center;
+	}
+
+	// Nested empty state: keep illustration compact so title + actions stay fully visible (not clipped).
+	&.is-empty {
+		.empty-message {
+			overflow: visible;
+			padding: 16px 16px 24px;
+			box-sizing: border-box;
+
+			.icon {
+				width: auto;
+				max-width: 160px;
+				max-height: 120px;
+				margin-bottom: 8px;
+
+				img {
+					width: 160px !important;
+					max-width: 160px !important;
+					max-height: 120px;
+					height: auto;
+				}
+			}
+
+			.message {
+				max-width: 420px;
+
+				.title {
+					font-size: 1.15rem;
+					line-height: 1.35;
+					margin-bottom: 4px;
+				}
+
+				.detail {
+					gap: 12px;
+				}
+			}
+		}
+	}
+}
+
 .row-actions {
 	display: flex;
 	justify-content: flex-end;
+	align-items: center;
 	width: 100%;
 }
 
@@ -24,7 +82,19 @@ app-data-table ion-chip ion-label {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 8px;
+	justify-content: center;
+}
+
+// Empty-state actions sit under the illustration + copy inside app-page-message.
+.empty-actions {
+	margin-top: 12px;
+}
+
+// Footer only when the table has rows — flush left with the table edge (no outer card).
+.line-footer-actions {
+	justify-content: flex-start;
 	margin-top: 8px;
+	padding-inline: 0;
 }
 
 // The line table sits in the tab card: no second inset (see skill fe-data-table, "Table inside a card or tab").

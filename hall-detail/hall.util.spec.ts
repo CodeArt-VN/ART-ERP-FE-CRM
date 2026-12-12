@@ -5,7 +5,9 @@ import {
 	HALL_KIND_ICONS,
 	MAX_QUICK_LINES,
 	activeSelectedLines,
+	areAllLinesSelected,
 	buildQuickLines,
+	selectAllLines,
 	capacityErrors,
 	conflictReason,
 	centerOptions,
@@ -211,6 +213,18 @@ describe('hall.util', () => {
 			expect(activeSelectedLines([{ Id: 1, IsDisabled: false }, { Id: 2, IsDisabled: true }, { Id: 3 }, null as any])).toEqual([{ Id: 1, IsDisabled: false }, { Id: 3 }]);
 			expect(activeSelectedLines(null)).toEqual([]);
 			expect(activeSelectedLines([])).toEqual([]);
+		});
+
+		it('areAllLinesSelected / selectAllLines drive the header checkbox', () => {
+			const a = { Id: 1 };
+			const b = { Id: 2 };
+			expect(areAllLinesSelected([a, b], [a, b])).toBe(true);
+			expect(areAllLinesSelected([a], [a, b])).toBe(false);
+			expect(areAllLinesSelected([], [])).toBe(false);
+			expect(areAllLinesSelected([{ Id: 1 }], [a, b])).toBe(false); // different references
+			expect(selectAllLines([a, b], true)).toEqual([a, b]);
+			expect(selectAllLines([a, b], false)).toEqual([]);
+			expect(selectAllLines(null, true)).toEqual([]);
 		});
 	});
 
