@@ -14,6 +14,9 @@ import {
 	hallCalendarSlotUnit,
 	hallIdsWithLinesFrom,
 	isBookableLeaf,
+	markHallFcDatagridCell,
+	markHallFcSlotChrome,
+	markHallFcTimelineLane,
 	resolveHallResourceIdAtY,
 	resolveHallResourceIdFromPointer,
 } from './hall-booking-calendar.util';
@@ -212,6 +215,40 @@ describe('hall-booking-calendar.util', () => {
 		expect(ev[0].extendedProps.isSubtotal).toBe(true);
 	});
 
+	it('markHallFc* reattaches stable v6-like classes for FC7 hashed theme', () => {
+		const cell = document.createElement('td');
+		markHallFcDatagridCell(cell, { isHeader: true });
+		expect(cell.classList.contains('fc-datagrid-cell')).toBe(true);
+		expect(cell.classList.contains('hall-fc-cell')).toBe(true);
+		expect(cell.classList.contains('hall-fc-header')).toBe(true);
+
+		const lane = document.createElement('td');
+		markHallFcTimelineLane(lane);
+		expect(lane.classList.contains('fc-timeline-lane')).toBe(true);
+		expect(lane.classList.contains('fc-resource')).toBe(true);
+		expect(lane.classList.contains('hall-fc-lane')).toBe(true);
+
+		const sat = document.createElement('td');
+		markHallFcSlotChrome(sat, { dow: 6, isToday: false });
+		expect(sat.classList.contains('fc-timeline-slot')).toBe(true);
+		expect(sat.classList.contains('hall-fc-slot')).toBe(true);
+		expect(sat.classList.contains('fc-day-sat')).toBe(true);
+		expect(sat.classList.contains('hall-slot-weekend')).toBe(true);
+		expect(sat.classList.contains('hall-slot-today')).toBe(false);
+
+		const today = document.createElement('td');
+		markHallFcSlotChrome(today, { dow: 1, isToday: true });
+		expect(today.classList.contains('fc-day-today')).toBe(true);
+		expect(today.classList.contains('hall-slot-today')).toBe(true);
+		expect(today.classList.contains('hall-slot-weekend')).toBe(false);
+
+		const sun = document.createElement('td');
+		markHallFcSlotChrome(sun, { dow: 0, isToday: true });
+		expect(sun.classList.contains('fc-day-sun')).toBe(true);
+		expect(sun.classList.contains('hall-slot-weekend')).toBe(true);
+		expect(sun.classList.contains('hall-slot-today')).toBe(true);
+	});
+
 	it('applyHallCalendarRowHover toggles only datagrid cells + timeline lane', () => {
 		const root = document.createElement('div');
 		const label = document.createElement('td');
@@ -220,16 +257,20 @@ describe('hall-booking-calendar.util', () => {
 		const lane = document.createElement('td');
 		lane.className = 'fc-timeline-lane';
 		lane.setAttribute('data-resource-id', 'floor:24:1');
+		const hallOnly = document.createElement('td');
+		hallOnly.className = 'hall-fc-cell';
+		hallOnly.setAttribute('data-resource-id', 'floor:24:1');
 		const other = document.createElement('div');
 		other.setAttribute('data-resource-id', 'floor:24:1');
 		const otherRes = document.createElement('td');
 		otherRes.className = 'fc-datagrid-cell';
 		otherRes.setAttribute('data-resource-id', '3');
-		root.append(label, lane, other, otherRes);
+		root.append(label, lane, hallOnly, other, otherRes);
 
 		expect(applyHallCalendarRowHover(root, 'floor:24:1')).toBe('floor:24:1');
 		expect(label.classList.contains('hall-row-hover')).toBe(true);
 		expect(lane.classList.contains('hall-row-hover')).toBe(true);
+		expect(hallOnly.classList.contains('hall-row-hover')).toBe(true);
 		expect(other.classList.contains('hall-row-hover')).toBe(false);
 		expect(otherRes.classList.contains('hall-row-hover')).toBe(false);
 
@@ -241,14 +282,14 @@ describe('hall-booking-calendar.util', () => {
 	it('resolveHallResourceIdAtY / FromPointer maps timeline slots by Y', () => {
 		const root = document.createElement('div');
 		const lane = document.createElement('td');
-		lane.className = 'fc-timeline-lane';
+		lane.className = 'hall-fc-lane';
 		lane.setAttribute('data-resource-id', '3');
 		lane.getBoundingClientRect = () =>
 			({ top: 100, bottom: 130, left: 0, right: 100, width: 100, height: 30, x: 0, y: 100, toJSON() {} }) as DOMRect;
 		const slots = document.createElement('div');
 		slots.className = 'fc-timeline-slots';
 		const slot = document.createElement('td');
-		slot.className = 'fc-timeline-slot';
+		slot.className = 'hall-fc-slot';
 		slots.appendChild(slot);
 		root.append(lane, slots);
 

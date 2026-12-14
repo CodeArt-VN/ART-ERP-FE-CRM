@@ -25,6 +25,9 @@ import {
 	HallSlotUnit,
 	hallCalendarSlotUnit,
 	isBookableLeaf,
+	markHallFcDatagridCell,
+	markHallFcSlotChrome,
+	markHallFcTimelineLane,
 	resolveHallResourceIdFromPointer,
 } from './hall-booking-calendar.util';
 import {
@@ -212,8 +215,16 @@ export class HallBookingPage extends PageBase {
 		resourceColumns: [
 			{
 				field: 'Name',
+				headerDidMount: (arg: any) => {
+					markHallFcDatagridCell(arg?.el, { isHeader: true });
+				},
 				headerContent: () => this.buildNameHeader(),
 				width: 220,
+				cellDidMount: (arg: any) => {
+					markHallFcDatagridCell(arg?.el);
+					const t = arg?.resource?.extendedProps?.nodeType;
+					if (t === 'branch' || t === 'floor') arg?.el?.classList?.add('hall-row-subtotal');
+				},
 				cellContent: (arg) => {
 					const el = document.createElement('div');
 					const t = arg.resource.extendedProps?.nodeType || '';
@@ -226,9 +237,11 @@ export class HallBookingPage extends PageBase {
 				field: 'Subtotal',
 				/** Do not set headerClass/cellClass — FC7 theme classes are hashed; override wipes layout. */
 				headerDidMount: (arg: any) => {
+					markHallFcDatagridCell(arg?.el, { isHeader: true });
 					arg?.el?.classList?.add('hall-col-subtotal');
 				},
 				cellDidMount: (arg: any) => {
+					markHallFcDatagridCell(arg?.el);
 					arg?.el?.classList?.add('hall-col-subtotal');
 					const t = arg?.resource?.extendedProps?.nodeType;
 					if (t === 'branch' || t === 'floor') arg?.el?.classList?.add('hall-row-subtotal');
@@ -265,15 +278,19 @@ export class HallBookingPage extends PageBase {
 			}
 			return true;
 		},
-		/** Append row markers — never replace FC7 theme `resource*Class` strings (hashed). */
+		/** Append stable markers — never replace FC7 theme `resource*Class` strings (hashed). */
 		resourceLaneDidMount: (arg: any) => {
+			markHallFcTimelineLane(arg?.el);
 			const t = arg?.resource?.extendedProps?.nodeType;
 			if (t === 'branch' || t === 'floor') arg?.el?.classList?.add('hall-row-subtotal');
 		},
 		resourceCellDidMount: (arg: any) => {
+			markHallFcDatagridCell(arg?.el);
 			const t = arg?.resource?.extendedProps?.nodeType;
 			if (t === 'branch' || t === 'floor') arg?.el?.classList?.add('hall-row-subtotal');
 		},
+		slotHeaderDidMount: (arg: any) => markHallFcSlotChrome(arg?.el, arg),
+		slotLaneDidMount: (arg: any) => markHallFcSlotChrome(arg?.el, arg),
 		datesSet: this.onDatesSet.bind(this),
 		// selectable already fires `select` on a single-cell click — do NOT also bind dateClick
 		// or one tap opens two (or more) book modals.

@@ -216,32 +216,41 @@
 	}
 
 	/*
-	 * Same tokens as app-data-table — ONLY on datagrid cells + .fc-timeline-lane.
-	 * Never paint .fc-timeline-slot / slots overlay: those TDs span the full height and
-	 * an opaque fill hides lane borders (= lost horizontal grid).
+	 * Same tokens as app-data-table — ONLY on datagrid cells + timeline lanes
+	 * (stable `.hall-fc-*` / reattached `.fc-datagrid-cell` / `.fc-timeline-lane` from DidMount).
+	 * Never opaque-fill the slots overlay — that hides lane borders.
 	 */
 	.fc {
 		--hall-row-bg: var(--table-row-background);
 		--hall-header-bg: rgba(var(--table-header-background-rgb, 248, 249, 251), 0.55);
 		--hall-row-hover-bg: var(--table-row-hover-background);
+		--hall-row-selected-bg: var(--table-row-selected-background);
 		--fc-page-bg-color: var(--table-row-background);
+		--fc-classic-background: var(--table-row-background);
+		--fc-classic-highlight: var(--table-row-selected-background);
+		--fc-classic-today: color-mix(in srgb, var(--ion-color-danger) 18%, transparent);
+		--fc-classic-border: var(--menu-right-border-color);
 		--fc-neutral-bg-color: transparent;
 		--fc-border-color: var(--menu-right-border-color);
 		--fc-neutral-text-color: var(--ion-color-dark);
+		background: transparent;
 		color: var(--ion-color-dark);
 	}
 
 	/* Slots overlay must stay transparent so lane row borders show through as the grid. */
 	.fc-timeline-slots,
 	.fc-timeline-slots td,
-	.fc-timeline-body .fc-timeline-slot {
+	.fc-timeline-body .fc-timeline-slot,
+	.hall-fc-slot:not(.hall-slot-weekend):not(.hall-slot-today) {
 		background: transparent !important;
 		background-color: transparent !important;
 	}
 
 	/* Normal resource lines (left cells + right lanes only) */
+	.fc-datagrid-cell.hall-fc-cell:not(.hall-row-subtotal),
 	.fc-datagrid-body .fc-datagrid-cell:not(.hall-row-subtotal),
-	.fc-timeline-lane.fc-resource:not(.hall-row-subtotal) {
+	.fc-timeline-lane.fc-resource:not(.hall-row-subtotal),
+	.hall-fc-lane:not(.hall-row-subtotal) {
 		background-color: var(--hall-row-bg) !important;
 		color: var(--ion-color-dark);
 		border-color: var(--menu-right-border-color) !important;
@@ -249,11 +258,14 @@
 
 	/* Header + branch/floor subtotal = datatable header wash */
 	.fc-datagrid-header .fc-datagrid-cell,
+	.hall-fc-cell.hall-fc-header,
 	.fc-timeline-header,
 	.fc-scrollgrid-section-header > th,
+	.fc-datagrid-cell.hall-row-subtotal,
 	.fc-datagrid-body .fc-datagrid-cell.hall-row-subtotal,
 	.fc-datagrid-body tr:has(.hall-row-subtotal) > .fc-datagrid-cell,
-	.fc-timeline-lane.hall-row-subtotal {
+	.fc-timeline-lane.hall-row-subtotal,
+	.hall-fc-lane.hall-row-subtotal {
 		background-color: var(--hall-header-bg) !important;
 		-webkit-backdrop-filter: saturate(180%) blur(20px);
 		backdrop-filter: saturate(180%) blur(20px);
@@ -262,23 +274,44 @@
 	}
 
 	/* Keep day-column vertical lines on the header strip */
-	.fc-timeline-header .fc-timeline-slot {
+	.fc-timeline-header .fc-timeline-slot,
+	.fc-timeline-header .hall-fc-slot {
 		border-color: var(--menu-right-border-color) !important;
-		background: transparent !important;
+	}
+
+	/* Sat/Sun columns — same header wash as ledger T7/CN */
+	.hall-fc-slot.hall-slot-weekend,
+	.fc-timeline-slot.hall-slot-weekend,
+	.fc-day-sat,
+	.fc-day-sun {
+		background-color: var(--hall-header-bg) !important;
+	}
+
+	/* Today column — red bottom edge like ledger */
+	.hall-fc-slot.hall-slot-today,
+	.fc-timeline-slot.hall-slot-today,
+	.fc-day-today {
+		box-shadow: inset 0 -1px 0 0 var(--ion-color-danger);
+	}
+
+	/* Selection mirror — datatable selected wash */
+	.fc [class*='highlight'],
+	.fc .fc-highlight {
+		background: var(--hall-row-selected-bg) !important;
 	}
 
 	/*
 	 * Row hover — ONLY via .hall-row-hover on datagrid cell + timeline lane.
 	 * Same token as app-data-table `.row:not(.header):hover`.
-	 * Specificity must beat `.fc-timeline-lane.fc-resource:not(.hall-row-subtotal)`
-	 * or the calendar lane keeps the normal row bg (left OK, right looks broken).
 	 */
-	.fc-datagrid-body .fc-datagrid-cell.hall-row-hover,
-	.fc-datagrid-body .fc-datagrid-cell.hall-row-subtotal.hall-row-hover,
+	.fc-datagrid-cell.hall-row-hover,
+	.fc-datagrid-cell.hall-row-subtotal.hall-row-hover,
+	.hall-fc-cell.hall-row-hover,
 	.fc-datagrid-body tr:has(.hall-row-hover) > .fc-datagrid-cell,
 	.fc-timeline-lane.fc-resource.hall-row-hover,
 	.fc-timeline-lane.fc-resource.hall-row-subtotal.hall-row-hover,
-	.fc-timeline-lane.hall-row-hover {
+	.fc-timeline-lane.hall-row-hover,
+	.hall-fc-lane.hall-row-hover {
 		background-color: var(--hall-row-hover-bg) !important;
 		-webkit-backdrop-filter: none;
 		backdrop-filter: none;
