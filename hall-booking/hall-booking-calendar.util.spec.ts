@@ -228,25 +228,12 @@ describe('hall-booking-calendar.util', () => {
 		expect(lane.classList.contains('fc-resource')).toBe(true);
 		expect(lane.classList.contains('hall-fc-lane')).toBe(true);
 
-		const sat = document.createElement('td');
-		markHallFcSlotChrome(sat, { dow: 6, isToday: false });
-		expect(sat.classList.contains('fc-timeline-slot')).toBe(true);
-		expect(sat.classList.contains('hall-fc-slot')).toBe(true);
-		expect(sat.classList.contains('fc-day-sat')).toBe(true);
-		expect(sat.classList.contains('hall-slot-weekend')).toBe(true);
-		expect(sat.classList.contains('hall-slot-today')).toBe(false);
-
-		const today = document.createElement('td');
-		markHallFcSlotChrome(today, { dow: 1, isToday: true });
-		expect(today.classList.contains('fc-day-today')).toBe(true);
-		expect(today.classList.contains('hall-slot-today')).toBe(true);
-		expect(today.classList.contains('hall-slot-weekend')).toBe(false);
-
-		const sun = document.createElement('td');
-		markHallFcSlotChrome(sun, { dow: 0, isToday: true });
-		expect(sun.classList.contains('fc-day-sun')).toBe(true);
-		expect(sun.classList.contains('hall-slot-weekend')).toBe(true);
-		expect(sun.classList.contains('hall-slot-today')).toBe(true);
+		const slot = document.createElement('td');
+		markHallFcSlotChrome(slot);
+		expect(slot.classList.contains('fc-timeline-slot')).toBe(true);
+		expect(slot.classList.contains('hall-fc-slot')).toBe(true);
+		expect(slot.classList.contains('hall-slot-weekend')).toBe(false);
+		expect(slot.classList.contains('hall-slot-today')).toBe(false);
 	});
 
 	it('applyHallCalendarRowHover toggles only datagrid cells + timeline lane', () => {

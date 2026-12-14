@@ -228,6 +228,7 @@
 		--fc-page-bg-color: var(--table-row-background);
 		--fc-classic-background: var(--table-row-background);
 		--fc-classic-highlight: var(--table-row-selected-background);
+		--fc-classic-today: transparent;
 		--fc-classic-border: var(--menu-right-border-color);
 		--fc-neutral-bg-color: transparent;
 		--fc-border-color: var(--menu-right-border-color);
@@ -236,13 +237,19 @@
 		color: var(--ion-color-dark);
 	}
 
-	/* Slots overlay must stay transparent so lane row borders show through as the grid. */
+	/*
+	 * Slots overlay + every day cell stay transparent (old CSS).
+	 * Do NOT paint weekend/today/highlight on columns — that striped the header
+	 * after FC7 (markers + classic today/highlight). Weekend wash stays on ledger only.
+	 */
 	.fc-timeline-slots,
 	.fc-timeline-slots td,
 	.fc-timeline-body .fc-timeline-slot,
-	.hall-fc-slot:not(.hall-slot-weekend):not(.hall-slot-today) {
+	.hall-fc-slot,
+	.fc-timeline-slot {
 		background: transparent !important;
 		background-color: transparent !important;
+		box-shadow: none !important;
 	}
 
 	/* Normal resource lines (left cells + right lanes only) */
@@ -255,7 +262,7 @@
 		border-color: var(--menu-right-border-color) !important;
 	}
 
-	/* Header + branch/floor subtotal = datatable header wash */
+	/* Header + branch/floor subtotal = one uniform datatable header wash */
 	.fc-datagrid-header .fc-datagrid-cell,
 	.hall-fc-cell.hall-fc-header,
 	.fc-timeline-header,
@@ -272,31 +279,13 @@
 		border-color: var(--menu-right-border-color) !important;
 	}
 
-	/* Keep day-column vertical lines on the header strip */
+	/* Day-column vertical lines on the header strip — borders only, no cell fill */
 	.fc-timeline-header .fc-timeline-slot,
 	.fc-timeline-header .hall-fc-slot {
 		border-color: var(--menu-right-border-color) !important;
-	}
-
-	/* Sat/Sun columns — same header wash as ledger T7/CN */
-	.hall-fc-slot.hall-slot-weekend,
-	.fc-timeline-slot.hall-slot-weekend,
-	.fc-day-sat,
-	.fc-day-sun {
-		background-color: var(--hall-header-bg) !important;
-	}
-
-	/* Today column — red bottom edge like ledger */
-	.hall-fc-slot.hall-slot-today,
-	.fc-timeline-slot.hall-slot-today,
-	.fc-day-today {
-		box-shadow: inset 0 -1px 0 0 var(--ion-color-danger);
-	}
-
-	/* Selection mirror — datatable selected wash */
-	.fc [class*='highlight'],
-	.fc .fc-highlight {
-		background: var(--hall-row-selected-bg) !important;
+		background: transparent !important;
+		background-color: transparent !important;
+		box-shadow: none !important;
 	}
 
 	/*

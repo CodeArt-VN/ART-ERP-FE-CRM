@@ -289,8 +289,8 @@ export class HallBookingPage extends PageBase {
 			const t = arg?.resource?.extendedProps?.nodeType;
 			if (t === 'branch' || t === 'floor') arg?.el?.classList?.add('hall-row-subtotal');
 		},
-		slotHeaderDidMount: (arg: any) => markHallFcSlotChrome(arg?.el, arg),
-		slotLaneDidMount: (arg: any) => markHallFcSlotChrome(arg?.el, arg),
+		slotHeaderDidMount: (arg: any) => markHallFcSlotChrome(arg?.el),
+		slotLaneDidMount: (arg: any) => markHallFcSlotChrome(arg?.el),
 		datesSet: this.onDatesSet.bind(this),
 		// selectable already fires `select` on a single-cell click — do NOT also bind dateClick
 		// or one tap opens two (or more) book modals.

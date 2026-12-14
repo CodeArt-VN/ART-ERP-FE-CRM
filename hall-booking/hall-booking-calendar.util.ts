@@ -443,17 +443,14 @@ export function markHallFcTimelineLane(el: Element | null | undefined): void {
 	el.classList.add('fc-timeline-lane', 'fc-resource', 'hall-fc-lane');
 }
 
-/** Slot header/lane: weekend (Sat/Sun) + today — replaces missing FC6 `fc-day-sat|sun|today`. */
-export function markHallFcSlotChrome(
-	el: Element | null | undefined,
-	meta: { dow?: number; isToday?: boolean } | null | undefined
-): void {
+/**
+ * Slot header/lane: stable markers only (pointer/hover hit-testing).
+ * Do not stamp weekend/today classes — old CSS kept day cells transparent;
+ * weekend wash belongs on the ledger, not calendar columns.
+ */
+export function markHallFcSlotChrome(el: Element | null | undefined): void {
 	if (!el) return;
 	el.classList.add('fc-timeline-slot', 'hall-fc-slot');
-	const dow = Number(meta?.dow);
-	if (dow === 6) el.classList.add('fc-day-sat', 'hall-slot-weekend');
-	if (dow === 0) el.classList.add('fc-day-sun', 'hall-slot-weekend');
-	if (meta?.isToday) el.classList.add('fc-day-today', 'hall-slot-today');
 }
 
 const HALL_FC_ROW_SEL = '.fc-datagrid-cell[data-resource-id], .hall-fc-cell[data-resource-id], .fc-timeline-lane[data-resource-id], .hall-fc-lane[data-resource-id]';
