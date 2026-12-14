@@ -226,9 +226,8 @@
 		--hall-row-hover-bg: var(--table-row-hover-background);
 		--hall-row-selected-bg: var(--table-row-selected-background);
 		--fc-page-bg-color: var(--table-row-background);
-		--fc-classic-background: var(--table-row-background);
+		--fc-classic-background: transparent;
 		--fc-classic-highlight: var(--table-row-selected-background);
-		--fc-classic-today: color-mix(in srgb, var(--ion-color-danger) 18%, transparent);
 		--fc-classic-border: var(--menu-right-border-color);
 		--fc-neutral-bg-color: transparent;
 		--fc-border-color: var(--menu-right-border-color);
