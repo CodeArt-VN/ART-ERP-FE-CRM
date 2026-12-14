@@ -244,20 +244,16 @@ describe('hall-booking-calendar.util', () => {
 		const lane = document.createElement('td');
 		lane.className = 'fc-timeline-lane';
 		lane.setAttribute('data-resource-id', 'floor:24:1');
-		const hallOnly = document.createElement('td');
-		hallOnly.className = 'hall-fc-cell';
-		hallOnly.setAttribute('data-resource-id', 'floor:24:1');
 		const other = document.createElement('div');
 		other.setAttribute('data-resource-id', 'floor:24:1');
 		const otherRes = document.createElement('td');
 		otherRes.className = 'fc-datagrid-cell';
 		otherRes.setAttribute('data-resource-id', '3');
-		root.append(label, lane, hallOnly, other, otherRes);
+		root.append(label, lane, other, otherRes);
 
 		expect(applyHallCalendarRowHover(root, 'floor:24:1')).toBe('floor:24:1');
 		expect(label.classList.contains('hall-row-hover')).toBe(true);
 		expect(lane.classList.contains('hall-row-hover')).toBe(true);
-		expect(hallOnly.classList.contains('hall-row-hover')).toBe(true);
 		expect(other.classList.contains('hall-row-hover')).toBe(false);
 		expect(otherRes.classList.contains('hall-row-hover')).toBe(false);
 
@@ -269,14 +265,14 @@ describe('hall-booking-calendar.util', () => {
 	it('resolveHallResourceIdAtY / FromPointer maps timeline slots by Y', () => {
 		const root = document.createElement('div');
 		const lane = document.createElement('td');
-		lane.className = 'hall-fc-lane';
+		lane.className = 'fc-timeline-lane';
 		lane.setAttribute('data-resource-id', '3');
 		lane.getBoundingClientRect = () =>
 			({ top: 100, bottom: 130, left: 0, right: 100, width: 100, height: 30, x: 0, y: 100, toJSON() {} }) as DOMRect;
 		const slots = document.createElement('div');
 		slots.className = 'fc-timeline-slots';
 		const slot = document.createElement('td');
-		slot.className = 'hall-fc-slot';
+		slot.className = 'fc-timeline-slot';
 		slots.appendChild(slot);
 		root.append(lane, slots);
 

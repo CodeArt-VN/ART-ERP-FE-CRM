@@ -453,18 +453,14 @@ export function markHallFcSlotChrome(el: Element | null | undefined): void {
 	el.classList.add('fc-timeline-slot', 'hall-fc-slot');
 }
 
-const HALL_FC_ROW_SEL = '.fc-datagrid-cell[data-resource-id], .hall-fc-cell[data-resource-id], .fc-timeline-lane[data-resource-id], .hall-fc-lane[data-resource-id]';
-const HALL_FC_LANE_SEL = '.fc-timeline-lane[data-resource-id], .hall-fc-lane[data-resource-id]';
-const HALL_FC_SLOT_AREA_SEL =
-	'.hall-fc-lane, .hall-fc-slot, .fc-timeline-lane, .fc-timeline-slot, [data-date]';
-
 /**
  * FC timeline day slots sit in one tall overlay without data-resource-id.
- * Resolve the resource row by matching clientY to timeline lane bounds.
+ * Resolve the resource row by matching clientY to .fc-timeline-lane bounds
+ * (markers re-attach that class under FC7 hashed theme).
  */
 export function resolveHallResourceIdAtY(root: ParentNode | null | undefined, clientY: number): string | null {
 	if (!root) return null;
-	const lanes = root.querySelectorAll(HALL_FC_LANE_SEL);
+	const lanes = root.querySelectorAll('.fc-timeline-lane[data-resource-id]');
 	for (let i = 0; i < lanes.length; i++) {
 		const lane = lanes[i] as Element;
 		const r = lane.getBoundingClientRect();
@@ -484,11 +480,13 @@ export function resolveHallResourceIdFromPointer(
 	clientY: number
 ): string | null {
 	if (!root || !target || !(target instanceof Element)) return null;
-	const direct = target.closest(HALL_FC_ROW_SEL) as Element | null;
+	const direct = target.closest(
+		'.fc-datagrid-cell[data-resource-id], .fc-timeline-lane[data-resource-id]'
+	) as Element | null;
 	if (direct && root.contains(direct)) {
 		return direct.getAttribute('data-resource-id');
 	}
-	if (target.closest(HALL_FC_SLOT_AREA_SEL)) {
+	if (target.closest('.fc-timeline-body, .fc-timeline-slots, .fc-timeline-events, .fc-timeline-lane')) {
 		return resolveHallResourceIdAtY(root, clientY);
 	}
 	return null;
@@ -508,9 +506,7 @@ export function applyHallCalendarRowHover(root: ParentNode | null | undefined, r
 			? CSS.escape(resourceId)
 			: String(resourceId).replace(/\\/g, '\\\\').replace(/"/g, '\\"');
 	root
-		.querySelectorAll(
-			`.fc-datagrid-cell[data-resource-id="${safe}"], .hall-fc-cell[data-resource-id="${safe}"], .fc-timeline-lane[data-resource-id="${safe}"], .hall-fc-lane[data-resource-id="${safe}"]`
-		)
+		.querySelectorAll(`.fc-datagrid-cell[data-resource-id="${safe}"], .fc-timeline-lane[data-resource-id="${safe}"]`)
 		.forEach((n) => n.classList.add('hall-row-hover'));
 	return resourceId;
 }
