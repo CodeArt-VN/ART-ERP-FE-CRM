@@ -46,9 +46,9 @@ describe('hall-booking-calendar.util', () => {
 		);
 		expect(e.resourceId).toBe('3');
 		expect(e.title).toBe('11-15h Opp A');
-		expect(e.classNames).toContain('hall-event--warning');
-		expect(e.backgroundColor).toBe('var-warning');
-		expect(e.classNames || []).not.toContain('hall-event-cancelled');
+		expect(e.className).toContain('hall-event--warning');
+		expect(e.color).toBe('var-warning');
+		expect(e.className || "").not.toContain('hall-event-cancelled');
 		expect(bookingResourceId({ IDHall: 2 }, new Set([2]))).toBe('hall:2');
 		expect(hallIdsWithLinesFrom([{ Id: 2 }, { Id: 3 }], [{ Id: 21, IDParent: 2 }]).has(2)).toBe(true);
 	});
@@ -60,9 +60,9 @@ describe('hall-booking-calendar.util', () => {
 			undefined,
 			statusList
 		);
-		expect(e.classNames).toContain('hall-event--medium');
-		expect(e.classNames).toContain('hall-event-cancelled');
-		expect(e.backgroundColor).toBe('var-medium');
+		expect(e.className).toContain('hall-event--medium');
+		expect(e.className).toContain('hall-event-cancelled');
+		expect(e.color).toBe('var-medium');
 	});
 
 	it('bookingToEvent Confirmed uses success (locked hall)', () => {
@@ -72,8 +72,8 @@ describe('hall-booking-calendar.util', () => {
 			undefined,
 			statusList
 		);
-		expect(e.classNames).toContain('hall-event--success');
-		expect(e.classNames || []).not.toContain('hall-event-cancelled');
+		expect(e.className).toContain('hall-event--success');
+		expect(e.className || "").not.toContain('hall-event-cancelled');
 	});
 
 	it('applyHallEventFocus marks matching booking / opportunity and optional blink', () => {
@@ -83,27 +83,27 @@ describe('hall-booking-calendar.util', () => {
 			bookingToEvent({ Id: 3, IDHall: 5, IDOpportunity: 10, Status: 'Confirmed', DateTimeFrom: '2027-01-24T17:00:00', DateTimeTo: '2027-01-24T21:00:00' }, getCss, undefined, statusList),
 		];
 		const byId = applyHallEventFocus(base, { bookingId: 2, blink: true });
-		expect(byId[0].classNames || []).not.toContain('hall-event-focus');
-		expect(byId[0].classNames || []).not.toContain('shine');
-		expect(byId[1].classNames).toContain('hall-event-focus');
-		expect(byId[1].classNames).toContain('shine');
-		expect(byId[1].classNames).toContain('blink');
+		expect(byId[0].className || "").not.toContain('hall-event-focus');
+		expect(byId[0].className || "").not.toContain('shine');
+		expect(byId[1].className).toContain('hall-event-focus');
+		expect(byId[1].className).toContain('shine');
+		expect(byId[1].className).toContain('blink');
 		const byOpp = applyHallEventFocus(base, { opportunityId: 10 });
-		expect(byOpp[0].classNames).toContain('hall-event-focus');
-		expect(byOpp[0].classNames).toContain('shine');
-		expect(byOpp[0].classNames || []).not.toContain('blink');
-		expect(byOpp[1].classNames || []).not.toContain('hall-event-focus');
-		expect(byOpp[2].classNames).toContain('hall-event-focus');
-		expect(byOpp[2].classNames).toContain('shine');
+		expect(byOpp[0].className).toContain('hall-event-focus');
+		expect(byOpp[0].className).toContain('shine');
+		expect(byOpp[0].className || "").not.toContain('blink');
+		expect(byOpp[1].className || "").not.toContain('hall-event-focus');
+		expect(byOpp[2].className).toContain('hall-event-focus');
+		expect(byOpp[2].className).toContain('shine');
 		// From opp + booking: focus ALL opp events; blink only the deep-linked booking.
 		const fromOpp = applyHallEventFocus(base, { bookingId: 1, opportunityId: 10, blink: true });
-		expect(fromOpp[0].classNames).toContain('hall-event-focus');
-		expect(fromOpp[0].classNames).toContain('shine');
-		expect(fromOpp[0].classNames).toContain('blink');
-		expect(fromOpp[2].classNames).toContain('hall-event-focus');
-		expect(fromOpp[2].classNames).toContain('shine');
-		expect(fromOpp[2].classNames || []).not.toContain('blink');
-		expect(fromOpp[1].classNames || []).not.toContain('hall-event-focus');
+		expect(fromOpp[0].className).toContain('hall-event-focus');
+		expect(fromOpp[0].className).toContain('shine');
+		expect(fromOpp[0].className).toContain('blink');
+		expect(fromOpp[2].className).toContain('hall-event-focus');
+		expect(fromOpp[2].className).toContain('shine');
+		expect(fromOpp[2].className || "").not.toContain('blink');
+		expect(fromOpp[1].className || "").not.toContain('hall-event-focus');
 	});
 
 	it('formatHallCount hides zero', () => {
@@ -207,7 +207,7 @@ describe('hall-booking-calendar.util', () => {
 		const ev = groupSlotSubtotalEvents(groups.filter((g) => g.nodeType === 'floor'), bookings, days.slice(0, 1), getCss);
 		expect(ev.length).toBe(1);
 		expect(ev[0].title).toBe('2');
-		expect(ev[0].backgroundColor).toBe('transparent');
+		expect(ev[0].color).toBe('transparent');
 		expect(ev[0].display).toBe('background');
 		expect(ev[0].extendedProps.isSubtotal).toBe(true);
 	});

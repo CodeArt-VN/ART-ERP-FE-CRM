@@ -171,13 +171,13 @@ export class HallBookingPage extends PageBase {
 		displayEventTime: false,
 		editable: false,
 		resourcesInitiallyExpanded: true,
-		resourceAreaWidth: '320px',
+		resourceColumnsWidth: '320px',
 		/** Shared column width for Day / Week / Month — wide enough for solar + lunar on one row. */
 		slotMinWidth: 148,
 		views: {
 			resourceTimelineDay: {
 				slotDuration: '01:00',
-				slotLabelFormat: [{ hour: '2-digit', minute: '2-digit', hour12: false }],
+				slotHeaderFormat: [{ hour: '2-digit', minute: '2-digit', hour12: false }],
 			},
 			resourceTimelineWeek: {
 				slotDuration: { days: 1 },
@@ -188,12 +188,12 @@ export class HallBookingPage extends PageBase {
 				type: 'resourceTimeline',
 				duration: { months: 1 },
 				slotDuration: { days: 1 },
-				slotLabelFormat: [{ weekday: 'short', day: 'numeric', omitCommas: true }],
+				slotHeaderFormat: [{ weekday: 'short', day: 'numeric', omitCommas: true }],
 			},
 		},
-		slotLabelFormat: [{ weekday: 'short', day: '2-digit', month: '2-digit', omitCommas: true }],
+		slotHeaderFormat: [{ weekday: 'short', day: '2-digit', month: '2-digit', omitCommas: true }],
 		/** Week/Month day columns: solar label + âm lịch `<small class="lunar-date">dd/MM</small>`. Day view keeps hours. */
-		slotLabelContent: (arg: any) => {
+		slotHeaderContent: (arg: any) => {
 			const viewType = String(arg?.view?.type || '');
 			if (viewType === 'resourceTimelineDay') return true;
 			const date: Date | undefined = arg?.date;
@@ -208,7 +208,7 @@ export class HallBookingPage extends PageBase {
 			if (lunarEl) wrap.appendChild(lunarEl);
 			return { domNodes: [wrap] };
 		},
-		resourceAreaColumns: [
+		resourceColumns: [
 			{
 				field: 'Name',
 				headerContent: () => this.buildNameHeader(),
@@ -223,12 +223,10 @@ export class HallBookingPage extends PageBase {
 			},
 			{
 				field: 'Subtotal',
-				headerClassNames: ['hall-col-subtotal'],
-				cellClassNames: (arg: any) => {
+				headerClass: 'hall-col-subtotal',
+				cellClass: (arg: any) => {
 					const t = arg?.resource?.extendedProps?.nodeType;
-					const cls = ['hall-col-subtotal'];
-					if (t === 'branch' || t === 'floor') cls.push('hall-row-subtotal');
-					return cls;
+					return t === 'branch' || t === 'floor' ? 'hall-col-subtotal hall-row-subtotal' : 'hall-col-subtotal';
 				},
 				headerContent: () => {
 					const el = document.createElement('div');
@@ -262,13 +260,13 @@ export class HallBookingPage extends PageBase {
 			}
 			return true;
 		},
-		resourceLaneClassNames: (arg: any) => {
+		resourceLaneClass: (arg: any) => {
 			const t = arg?.resource?.extendedProps?.nodeType;
-			return t === 'branch' || t === 'floor' ? ['hall-row-subtotal'] : [];
+			return t === 'branch' || t === 'floor' ? 'hall-row-subtotal' : '';
 		},
-		resourceLabelClassNames: (arg: any) => {
+		resourceCellClass: (arg: any) => {
 			const t = arg?.resource?.extendedProps?.nodeType;
-			return t === 'branch' || t === 'floor' ? ['hall-row-subtotal'] : [];
+			return t === 'branch' || t === 'floor' ? 'hall-row-subtotal' : '';
 		},
 		datesSet: this.onDatesSet.bind(this),
 		// selectable already fires `select` on a single-cell click — do NOT also bind dateClick
@@ -384,7 +382,7 @@ export class HallBookingPage extends PageBase {
 
 	/**
 	 * Apply deep-link params before loadData: date (query window), optional view/mode (session UI only),
-	 * and booking/opp ids (needed when building event classNames). Does not write localStorage.
+	 * and booking/opp ids (needed when building event className). Does not write localStorage.
 	 */
 	private applyDeepLinkWindow(qp: { get: (name: string) => string | null }) {
 		const d = parseHallBookingDeepLinkDate(qp?.get?.('date'));
@@ -422,12 +420,11 @@ export class HallBookingPage extends PageBase {
 	private stripCalendarBlink() {
 		const api = this.calendarComponent?.getApi?.() || this.fc;
 		api?.getEvents?.()?.forEach((ev: any) => {
-			const names = [...(ev.classNames || [])];
+			const names = String(ev.className || '')
+				.split(/\s+/)
+				.filter(Boolean);
 			if (!names.includes('blink')) return;
-			ev.setProp?.(
-				'classNames',
-				names.filter((c: string) => c !== 'blink')
-			);
+			ev.setProp?.('className', names.filter((c: string) => c !== 'blink').join(' '));
 		});
 	}
 
@@ -672,7 +669,7 @@ export class HallBookingPage extends PageBase {
 
 	/**
 	 * Push resources+events in one FC batch.
-	 * Never setOption('resourceAreaColumns') here — that re-paints the header, re-wires the
+	 * Never setOption('resourceColumns') here — that re-paints the header, re-wires the
 	 * expander, and can re-enter FullCalendar until the tab freezes (seen on Search apply).
 	 */
 	private refreshCalendarView() {
