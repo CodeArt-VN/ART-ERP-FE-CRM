@@ -304,4 +304,26 @@ describe('hall-booking-ledger.util', () => {
 		expect(rows[2].h2[0].isFocus).toBe(false);
 		expect(rows[2].Subtotal).toBe(1);
 	});
+
+	it('buildLedgerRows keeps stable cell.Id across rebuild (NG0956 track key)', () => {
+		const cols = buildLedgerHallColumns([{ Id: 2, Name: 'Amber' }], []);
+		const days = [new Date(2026, 10, 25)];
+		const bookings = [
+			{
+				Id: 10,
+				IDHall: 2,
+				Status: 'Confirmed',
+				OpportunityName: 'Wedding',
+				DateTimeFrom: '2026-11-25T11:00:00',
+				DateTimeTo: '2026-11-25T15:00:00',
+			},
+		];
+		const a = buildLedgerRows(days, cols, bookings, () => 'success', { bookingId: 10 });
+		const b = buildLedgerRows(days, cols, bookings, () => 'success', null);
+		expect(a[1].h2[0]).not.toBe(b[1].h2[0]); // new object each build
+		expect(a[1].h2[0].Id).toBe(10);
+		expect(b[1].h2[0].Id).toBe(10); // template tracks cell.Id, not identity
+		expect(a[1].h2[0].isFocus).toBe(true);
+		expect(b[1].h2[0].isFocus).toBe(false);
+	});
 });

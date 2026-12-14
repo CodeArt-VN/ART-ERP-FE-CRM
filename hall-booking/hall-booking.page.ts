@@ -4,10 +4,11 @@ import { ActivatedRoute } from '@angular/router';
 import { NavController, ModalController, AlertController, LoadingController, PopoverController } from '@ionic/angular/lazy';
 import { TranslateService } from '@ngx-translate/core';
 import { FullCalendarComponent } from '@fullcalendar/angular';
-import resourceTimelinePlugin from 'fullcalendar-scheduler/resource-timeline';
+import resourceTimelinePlugin from '@fullcalendar/angular-scheduler/resource-timeline';
 import interactionPlugin from '@fullcalendar/angular/interaction';
 import { PageBase } from 'src/app/page-base';
 import { EnvService } from 'src/app/services/core/env.service';
+import { fcClassicThemePlugin } from 'src/app/services/fullcalendar/fc-classic-theme';
 import { lib } from 'src/app/services/static/global-functions';
 import { CRM_HallProvider, CRM_OpportunityProvider, SYS_StatusProvider } from 'src/app/services/static/services.service';
 import { CRM_HallBookingService } from '../.services/hall-booking.service';
@@ -24,6 +25,9 @@ import {
 	HallSlotUnit,
 	hallCalendarSlotUnit,
 	isBookableLeaf,
+	markHallFcDatagridCell,
+	markHallFcSlotChrome,
+	markHallFcTimelineLane,
 	resolveHallResourceIdFromPointer,
 } from './hall-booking-calendar.util';
 import {
@@ -156,7 +160,7 @@ export class HallBookingPage extends PageBase {
 	}
 
 	calendarOptions: any = {
-		plugins: [resourceTimelinePlugin, interactionPlugin],
+		plugins: [fcClassicThemePlugin, resourceTimelinePlugin, interactionPlugin],
 		schedulerLicenseKey: 'CC-Attribution-NonCommercial-NoDerivatives',
 		initialView: fcViewFromRangeUnit(readStoredHallBookingRangeUnit() || 'week'),
 		height: '100%',
@@ -171,13 +175,13 @@ export class HallBookingPage extends PageBase {
 		displayEventTime: false,
 		editable: false,
 		resourcesInitiallyExpanded: true,
-		resourceAreaWidth: '320px',
+		resourceColumnsWidth: '320px',
 		/** Shared column width for Day / Week / Month — wide enough for solar + lunar on one row. */
 		slotMinWidth: 148,
 		views: {
 			resourceTimelineDay: {
 				slotDuration: '01:00',
-				slotLabelFormat: [{ hour: '2-digit', minute: '2-digit', hour12: false }],
+				slotHeaderFormat: [{ hour: '2-digit', minute: '2-digit', hour12: false }],
 			},
 			resourceTimelineWeek: {
 				slotDuration: { days: 1 },
@@ -188,12 +192,12 @@ export class HallBookingPage extends PageBase {
 				type: 'resourceTimeline',
 				duration: { months: 1 },
 				slotDuration: { days: 1 },
-				slotLabelFormat: [{ weekday: 'short', day: 'numeric', omitCommas: true }],
+				slotHeaderFormat: [{ weekday: 'short', day: 'numeric', omitCommas: true }],
 			},
 		},
-		slotLabelFormat: [{ weekday: 'short', day: '2-digit', month: '2-digit', omitCommas: true }],
+		slotHeaderFormat: [{ weekday: 'short', day: '2-digit', month: '2-digit', omitCommas: true }],
 		/** Week/Month day columns: solar label + âm lịch `<small class="lunar-date">dd/MM</small>`. Day view keeps hours. */
-		slotLabelContent: (arg: any) => {
+		slotHeaderContent: (arg: any) => {
 			const viewType = String(arg?.view?.type || '');
 			if (viewType === 'resourceTimelineDay') return true;
 			const date: Date | undefined = arg?.date;
@@ -208,11 +212,19 @@ export class HallBookingPage extends PageBase {
 			if (lunarEl) wrap.appendChild(lunarEl);
 			return { domNodes: [wrap] };
 		},
-		resourceAreaColumns: [
+		resourceColumns: [
 			{
 				field: 'Name',
+				headerDidMount: (arg: any) => {
+					markHallFcDatagridCell(arg?.el, { isHeader: true });
+				},
 				headerContent: () => this.buildNameHeader(),
 				width: 220,
+				cellDidMount: (arg: any) => {
+					markHallFcDatagridCell(arg?.el);
+					const t = arg?.resource?.extendedProps?.nodeType;
+					if (t === 'branch' || t === 'floor') arg?.el?.classList?.add('hall-row-subtotal');
+				},
 				cellContent: (arg) => {
 					const el = document.createElement('div');
 					const t = arg.resource.extendedProps?.nodeType || '';
@@ -223,12 +235,16 @@ export class HallBookingPage extends PageBase {
 			},
 			{
 				field: 'Subtotal',
-				headerClassNames: ['hall-col-subtotal'],
-				cellClassNames: (arg: any) => {
+				/** Do not set headerClass/cellClass — FC7 theme classes are hashed; override wipes layout. */
+				headerDidMount: (arg: any) => {
+					markHallFcDatagridCell(arg?.el, { isHeader: true });
+					arg?.el?.classList?.add('hall-col-subtotal');
+				},
+				cellDidMount: (arg: any) => {
+					markHallFcDatagridCell(arg?.el);
+					arg?.el?.classList?.add('hall-col-subtotal');
 					const t = arg?.resource?.extendedProps?.nodeType;
-					const cls = ['hall-col-subtotal'];
-					if (t === 'branch' || t === 'floor') cls.push('hall-row-subtotal');
-					return cls;
+					if (t === 'branch' || t === 'floor') arg?.el?.classList?.add('hall-row-subtotal');
 				},
 				headerContent: () => {
 					const el = document.createElement('div');
@@ -262,14 +278,19 @@ export class HallBookingPage extends PageBase {
 			}
 			return true;
 		},
-		resourceLaneClassNames: (arg: any) => {
+		/** Append stable markers — never replace FC7 theme `resource*Class` strings (hashed). */
+		resourceLaneDidMount: (arg: any) => {
+			markHallFcTimelineLane(arg?.el);
 			const t = arg?.resource?.extendedProps?.nodeType;
-			return t === 'branch' || t === 'floor' ? ['hall-row-subtotal'] : [];
+			if (t === 'branch' || t === 'floor') arg?.el?.classList?.add('hall-row-subtotal');
 		},
-		resourceLabelClassNames: (arg: any) => {
+		resourceCellDidMount: (arg: any) => {
+			markHallFcDatagridCell(arg?.el);
 			const t = arg?.resource?.extendedProps?.nodeType;
-			return t === 'branch' || t === 'floor' ? ['hall-row-subtotal'] : [];
+			if (t === 'branch' || t === 'floor') arg?.el?.classList?.add('hall-row-subtotal');
 		},
+		slotHeaderDidMount: (arg: any) => markHallFcSlotChrome(arg?.el),
+		slotLaneDidMount: (arg: any) => markHallFcSlotChrome(arg?.el),
 		datesSet: this.onDatesSet.bind(this),
 		// selectable already fires `select` on a single-cell click — do NOT also bind dateClick
 		// or one tap opens two (or more) book modals.
@@ -384,7 +405,7 @@ export class HallBookingPage extends PageBase {
 
 	/**
 	 * Apply deep-link params before loadData: date (query window), optional view/mode (session UI only),
-	 * and booking/opp ids (needed when building event classNames). Does not write localStorage.
+	 * and booking/opp ids (needed when building event className). Does not write localStorage.
 	 */
 	private applyDeepLinkWindow(qp: { get: (name: string) => string | null }) {
 		const d = parseHallBookingDeepLinkDate(qp?.get?.('date'));
@@ -422,12 +443,11 @@ export class HallBookingPage extends PageBase {
 	private stripCalendarBlink() {
 		const api = this.calendarComponent?.getApi?.() || this.fc;
 		api?.getEvents?.()?.forEach((ev: any) => {
-			const names = [...(ev.classNames || [])];
+			const names = String(ev.className || '')
+				.split(/\s+/)
+				.filter(Boolean);
 			if (!names.includes('blink')) return;
-			ev.setProp?.(
-				'classNames',
-				names.filter((c: string) => c !== 'blink')
-			);
+			ev.setProp?.('className', names.filter((c: string) => c !== 'blink').join(' '));
 		});
 	}
 
@@ -672,7 +692,7 @@ export class HallBookingPage extends PageBase {
 
 	/**
 	 * Push resources+events in one FC batch.
-	 * Never setOption('resourceAreaColumns') here — that re-paints the header, re-wires the
+	 * Never setOption('resourceColumns') here — that re-paints the header, re-wires the
 	 * expander, and can re-enter FullCalendar until the tab freezes (seen on Search apply).
 	 */
 	private refreshCalendarView() {

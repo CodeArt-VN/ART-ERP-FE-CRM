@@ -46,8 +46,8 @@ export function bookingToEvent(
 	const colors = bookingStatusEventColor(status, getCss, statusList);
 	const token = colors.token;
 	// Paint via theme CSS class; strikethrough only Canceled (never Hold).
-	const classNames = [`hall-event--${token}`];
-	if (isHallBookingCanceled(status)) classNames.push('hall-event-cancelled');
+	const classParts = [`hall-event--${token}`];
+	if (isHallBookingCanceled(status)) classParts.push('hall-event-cancelled');
 	return {
 		id: String(booking.Id),
 		resourceId: bookingResourceId(booking, hallIdsWithLines),
@@ -55,10 +55,9 @@ export function bookingToEvent(
 		start: booking.DateTimeFrom,
 		end: booking.DateTimeTo,
 		// Prefer CSS variables from theme; empty → class `hall-event--*` paints.
-		backgroundColor: colors.bg || undefined,
-		borderColor: colors.bg || undefined,
-		textColor: colors.text || undefined,
-		classNames,
+		color: colors.bg || undefined,
+		contrastColor: colors.text || undefined,
+		className: classParts.join(' '),
 		extendedProps: { booking, statusColor: token },
 	};
 }
@@ -108,18 +107,20 @@ export function applyHallEventFocus(
 		if (ev?.extendedProps?.isSubtotal) return ev;
 		const b = ev?.extendedProps?.booking || {};
 		if (!isHallEventFocusMatch(b, focus)) return ev;
-		const base = [...(Array.isArray(ev.classNames) ? ev.classNames : ev.classNames ? [ev.classNames] : [])];
-		const classNames = [
+		const base = String(ev.className || ev.classNames || '')
+			.split(/\s+/)
+			.filter(Boolean);
+		const classParts = [
 			...base.filter((c) => c !== 'hall-event-focus' && c !== 'shine' && c !== 'blink'),
 			'hall-event-focus',
 			'shine',
 		];
 		if (focus?.blink) {
-			if (!blinkOnlyOne || Number(b.Id) === blinkId) classNames.push('blink');
+			if (!blinkOnlyOne || Number(b.Id) === blinkId) classParts.push('blink');
 		}
 		return {
 			...ev,
-			classNames,
+			className: classParts.join(' '),
 			extendedProps: { ...(ev.extendedProps || {}), isFocus: true },
 		};
 	});
@@ -298,7 +299,7 @@ export function buildHallResourceTree(opts: {
 				Name: label,
 				order: floorOrder,
 				nodeType: 'floor' as HallResourceNodeType,
-				classNames: ['hall-row-subtotal'],
+				className: 'hall-row-subtotal',
 				hallUnits,
 				leafIds: [...leafIds],
 				bookingCount,
@@ -323,7 +324,7 @@ export function buildHallResourceTree(opts: {
 			Name: name,
 			order: branchOrder,
 			nodeType: 'branch' as HallResourceNodeType,
-			classNames: ['hall-row-subtotal'],
+			className: 'hall-row-subtotal',
 			hallUnits,
 			leafIds: [...leafIds],
 			bookingCount,
@@ -414,10 +415,9 @@ export function groupSlotSubtotalEvents(
 				editable: false,
 				startEditable: false,
 				durationEditable: false,
-				classNames: ['hall-slot-subtotal'],
-				backgroundColor: 'transparent',
-				borderColor: 'transparent',
-				textColor: text,
+				className: 'hall-slot-subtotal',
+				color: 'transparent',
+				contrastColor: text,
 				extendedProps: { isSubtotal: true, count },
 			});
 		});
@@ -426,8 +426,37 @@ export function groupSlotSubtotalEvents(
 }
 
 /**
+ * FC7 theme uses hashed class names — re-attach stable markers so hall-booking SCSS
+ * (written for v6 `.fc-datagrid-*` / `.fc-timeline-*`) keeps working.
+ */
+export function markHallFcDatagridCell(
+	el: Element | null | undefined,
+	opts?: { isHeader?: boolean }
+): void {
+	if (!el) return;
+	el.classList.add('fc-datagrid-cell', 'hall-fc-cell');
+	if (opts?.isHeader) el.classList.add('hall-fc-header');
+}
+
+export function markHallFcTimelineLane(el: Element | null | undefined): void {
+	if (!el) return;
+	el.classList.add('fc-timeline-lane', 'fc-resource', 'hall-fc-lane');
+}
+
+/**
+ * Slot header/lane: stable markers only (pointer/hover hit-testing).
+ * Do not stamp weekend/today classes — old CSS kept day cells transparent;
+ * weekend wash belongs on the ledger, not calendar columns.
+ */
+export function markHallFcSlotChrome(el: Element | null | undefined): void {
+	if (!el) return;
+	el.classList.add('fc-timeline-slot', 'hall-fc-slot');
+}
+
+/**
  * FC timeline day slots sit in one tall overlay without data-resource-id.
- * Resolve the resource row by matching clientY to .fc-timeline-lane bounds.
+ * Resolve the resource row by matching clientY to .fc-timeline-lane bounds
+ * (markers re-attach that class under FC7 hashed theme).
  */
 export function resolveHallResourceIdAtY(root: ParentNode | null | undefined, clientY: number): string | null {
 	if (!root) return null;
