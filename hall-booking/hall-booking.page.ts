@@ -4,10 +4,11 @@ import { ActivatedRoute } from '@angular/router';
 import { NavController, ModalController, AlertController, LoadingController, PopoverController } from '@ionic/angular/lazy';
 import { TranslateService } from '@ngx-translate/core';
 import { FullCalendarComponent } from '@fullcalendar/angular';
-import resourceTimelinePlugin from 'fullcalendar-scheduler/resource-timeline';
+import resourceTimelinePlugin from '@fullcalendar/angular-scheduler/resource-timeline';
 import interactionPlugin from '@fullcalendar/angular/interaction';
 import { PageBase } from 'src/app/page-base';
 import { EnvService } from 'src/app/services/core/env.service';
+import { fcClassicThemePlugin } from 'src/app/services/fullcalendar/fc-classic-theme';
 import { lib } from 'src/app/services/static/global-functions';
 import { CRM_HallProvider, CRM_OpportunityProvider, SYS_StatusProvider } from 'src/app/services/static/services.service';
 import { CRM_HallBookingService } from '../.services/hall-booking.service';
@@ -156,7 +157,7 @@ export class HallBookingPage extends PageBase {
 	}
 
 	calendarOptions: any = {
-		plugins: [resourceTimelinePlugin, interactionPlugin],
+		plugins: [fcClassicThemePlugin, resourceTimelinePlugin, interactionPlugin],
 		schedulerLicenseKey: 'CC-Attribution-NonCommercial-NoDerivatives',
 		initialView: fcViewFromRangeUnit(readStoredHallBookingRangeUnit() || 'week'),
 		height: '100%',
@@ -223,10 +224,14 @@ export class HallBookingPage extends PageBase {
 			},
 			{
 				field: 'Subtotal',
-				headerClass: 'hall-col-subtotal',
-				cellClass: (arg: any) => {
+				/** Do not set headerClass/cellClass — FC7 theme classes are hashed; override wipes layout. */
+				headerDidMount: (arg: any) => {
+					arg?.el?.classList?.add('hall-col-subtotal');
+				},
+				cellDidMount: (arg: any) => {
+					arg?.el?.classList?.add('hall-col-subtotal');
 					const t = arg?.resource?.extendedProps?.nodeType;
-					return t === 'branch' || t === 'floor' ? 'hall-col-subtotal hall-row-subtotal' : 'hall-col-subtotal';
+					if (t === 'branch' || t === 'floor') arg?.el?.classList?.add('hall-row-subtotal');
 				},
 				headerContent: () => {
 					const el = document.createElement('div');
@@ -260,13 +265,14 @@ export class HallBookingPage extends PageBase {
 			}
 			return true;
 		},
-		resourceLaneClass: (arg: any) => {
+		/** Append row markers — never replace FC7 theme `resource*Class` strings (hashed). */
+		resourceLaneDidMount: (arg: any) => {
 			const t = arg?.resource?.extendedProps?.nodeType;
-			return t === 'branch' || t === 'floor' ? 'hall-row-subtotal' : '';
+			if (t === 'branch' || t === 'floor') arg?.el?.classList?.add('hall-row-subtotal');
 		},
-		resourceCellClass: (arg: any) => {
+		resourceCellDidMount: (arg: any) => {
 			const t = arg?.resource?.extendedProps?.nodeType;
-			return t === 'branch' || t === 'floor' ? 'hall-row-subtotal' : '';
+			if (t === 'branch' || t === 'floor') arg?.el?.classList?.add('hall-row-subtotal');
 		},
 		datesSet: this.onDatesSet.bind(this),
 		// selectable already fires `select` on a single-cell click — do NOT also bind dateClick
