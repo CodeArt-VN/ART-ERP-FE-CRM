@@ -1077,6 +1077,10 @@ export class HallBookingPage extends PageBase {
 	}
 
 	async openBook(hall?: any, booking?: any, from?: Date, to?: Date, hallIds?: number[]) {
+		// Recover if a prior present() left the latch stuck without an open modal component.
+		if (this.bookModalOpen && !document.querySelector('app-hall-book-modal')) {
+			this.bookModalOpen = false;
+		}
 		if (this.bookModalOpen) return;
 		this.bookModalOpen = true;
 		try {
@@ -1127,6 +1131,8 @@ export class HallBookingPage extends PageBase {
 			await modal.present();
 			const { data } = await modal.onWillDismiss();
 			if (data?.saved) this.reloadEventsForVisibleRange();
+		} catch {
+			/* present/dismiss can fail if ionic modal chunk fails to load */
 		} finally {
 			this.bookModalOpen = false;
 		}
