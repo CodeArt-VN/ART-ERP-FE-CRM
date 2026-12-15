@@ -1,8 +1,10 @@
 import {
 	HALL_GRID_DRAG_THRESHOLD_PX,
+	armGridClickSuppress,
 	buildCalendarGridMatrix,
 	buildGridSelectRect,
 	buildLedgerGridMatrix,
+	consumeGridClickSuppressState,
 	dayWindowFromTo,
 	gridPointerFromElement,
 	gridSelectHighlightKeys,
@@ -13,6 +15,7 @@ import {
 	openBookArgsFromGridSelect,
 	refineGridSelectWindow,
 	resolveGridDragCommit,
+	shouldCapturePointerOnArm,
 } from './hall-booking-grid-select.util';
 
 describe('hall-booking-grid-select.util', () => {
@@ -134,6 +137,26 @@ describe('hall-booking-grid-select.util', () => {
 		const args = openBookArgsFromGridSelect(rect);
 		expect(args?.hallIds).toEqual([5]);
 		expect(args?.hallId).toBe(5);
+	});
+
+	it('pointer-capture only when newly armed; click-suppress arms + auto-clears + consume', () => {
+		expect(shouldCapturePointerOnArm(false, false)).toBe(false);
+		expect(shouldCapturePointerOnArm(false, true)).toBe(true);
+		expect(shouldCapturePointerOnArm(true, true)).toBe(false);
+
+		const state = { active: false };
+		const scheduled: Array<() => void> = [];
+		armGridClickSuppress(state, (cb) => scheduled.push(cb));
+		expect(state.active).toBe(true);
+		expect(scheduled.length).toBe(1);
+		expect(consumeGridClickSuppressState(state)).toBe(true);
+		expect(state.active).toBe(false);
+		expect(consumeGridClickSuppressState(state)).toBe(false);
+
+		armGridClickSuppress(state, (cb) => scheduled.push(cb));
+		expect(state.active).toBe(true);
+		scheduled[1]();
+		expect(state.active).toBe(false);
 	});
 
 	it('all-occupied rect → open false; gridPointerFromElement', () => {

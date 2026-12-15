@@ -43,6 +43,10 @@ import {
 	openBookArgsFromGridSelect,
 	refineGridSelectWindow,
 	resolveGridDragCommit,
+	shouldCapturePointerOnArm,
+	armGridClickSuppress,
+	consumeGridClickSuppressState,
+	type GridClickSuppressState,
 } from './hall-booking-grid-select.util';
 import {
 	buildLedgerHallColumns,
@@ -155,8 +159,12 @@ export class HallBookingPage extends PageBase {
 		matrix: (HallGridCellRef | null)[][];
 		captureEl: Element | null;
 	} | null = null;
-	/** Suppress cell click after a completed drag. */
-	private suppressGridCellClick = false;
+	/**
+	 * One-shot suppress for the synthetic click after a drag commit.
+	 * Cleared by consume on click, or by scheduled macrotask if click never arrives
+	 * (setPointerCapture / lost click must not leave this stuck).
+	 */
+	private gridClickSuppress: GridClickSuppressState = { active: false };
 
 	get filterActive(): boolean {
 		return isHallBookingFilterActive(this.filterState);
@@ -935,6 +943,8 @@ export class HallBookingPage extends PageBase {
 				: buildLedgerGridMatrix({ rows: this.ledgerRows, columns: this.ledgerColumns });
 		const cell = matrix[ptr.rowIndex]?.[ptr.colIndex];
 		if (!cell) return;
+		// Do NOT setPointerCapture here — capture on pointerdown drops the following click
+		// for a no-move tap, so "+" sometimes never opens the book modal.
 		this.gridDrag = {
 			mode,
 			pointerId: ev.pointerId,
@@ -946,20 +956,24 @@ export class HallBookingPage extends PageBase {
 			matrix,
 			captureEl: ev.currentTarget as Element,
 		};
-		try {
-			(ev.currentTarget as HTMLElement)?.setPointerCapture?.(ev.pointerId);
-		} catch {
-			/* ignore */
-		}
 	}
 
 	onGridPointerMove(ev: PointerEvent) {
 		const drag = this.gridDrag;
 		if (!drag || ev.pointerId !== drag.pointerId) return;
 		if (!drag.armed) {
-			drag.armed = isDragArmed(ev.clientX - drag.startX, ev.clientY - drag.startY);
-			if (!drag.armed) return;
-			(ev.currentTarget as HTMLElement)?.classList?.add?.('hall-grid-drag-armed');
+			const nowArmed = isDragArmed(ev.clientX - drag.startX, ev.clientY - drag.startY);
+			if (shouldCapturePointerOnArm(drag.armed, nowArmed)) {
+				drag.armed = true;
+				(ev.currentTarget as HTMLElement)?.classList?.add?.('hall-grid-drag-armed');
+				try {
+					(ev.currentTarget as HTMLElement)?.setPointerCapture?.(ev.pointerId);
+				} catch {
+					/* ignore */
+				}
+			} else {
+				return;
+			}
 		}
 		const hit = document.elementFromPoint(ev.clientX, ev.clientY);
 		const ptr = gridPointerFromElement(hit) || drag.focus;
@@ -986,7 +1000,8 @@ export class HallBookingPage extends PageBase {
 		this.clearGridDrag(ev);
 		const commit = resolveGridDragCommit({ armed, rect });
 		if (!commit) return;
-		this.suppressGridCellClick = true;
+		// Drag owns openBook; suppress the trailing click once (auto-clears if click never fires).
+		armGridClickSuppress(this.gridClickSuppress);
 		if (!commit.open) {
 			this.clearGridHighlight();
 			this.env.showMessage('No empty slots in selection', 'warning');
@@ -1040,9 +1055,7 @@ export class HallBookingPage extends PageBase {
 	}
 
 	private consumeGridClickSuppress(): boolean {
-		if (!this.suppressGridCellClick) return false;
-		this.suppressGridCellClick = false;
-		return true;
+		return consumeGridClickSuppressState(this.gridClickSuppress);
 	}
 
 	/** Toolbar list badge: Submitted only, and only for approvers. */
@@ -1077,12 +1090,19 @@ export class HallBookingPage extends PageBase {
 	}
 
 	async openBook(hall?: any, booking?: any, from?: Date, to?: Date, hallIds?: number[]) {
-		// Recover if a prior present() left the latch stuck without an open modal component.
-		if (this.bookModalOpen && !document.querySelector('app-hall-book-modal')) {
-			this.bookModalOpen = false;
+		// Recover latch if a prior present() aborted without a live modal host.
+		if (this.bookModalOpen) {
+			const live = !!(document.querySelector('app-hall-book-modal') || document.querySelector('ion-modal.show-modal'));
+			if (!live) this.bookModalOpen = false;
 		}
 		if (this.bookModalOpen) return;
 		this.bookModalOpen = true;
+		let dismissed = false;
+		const releaseLatch = () => {
+			if (dismissed) return;
+			dismissed = true;
+			this.bookModalOpen = false;
+		};
 		try {
 			let bookingProp = booking;
 			const hallId = Number(hall?.IDHall || hall?.Id || 0);
@@ -1128,13 +1148,18 @@ export class HallBookingPage extends PageBase {
 					appendNewSlot,
 				},
 			});
+			// Release latch on dismiss even if present() throws later / caller abandons await.
+			modal.onDidDismiss().then((res) => {
+				releaseLatch();
+				if (res?.data?.saved) this.reloadEventsForVisibleRange();
+			});
 			await modal.present();
-			const { data } = await modal.onWillDismiss();
-			if (data?.saved) this.reloadEventsForVisibleRange();
+			await modal.onWillDismiss();
 		} catch {
 			/* present/dismiss can fail if ionic modal chunk fails to load */
+			releaseLatch();
 		} finally {
-			this.bookModalOpen = false;
+			releaseLatch();
 		}
 	}
 

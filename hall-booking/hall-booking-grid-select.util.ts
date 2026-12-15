@@ -56,6 +56,35 @@ export function isDragArmed(dx: number, dy: number, thresholdPx = HALL_GRID_DRAG
 }
 
 /**
+ * Pointer-capture must NOT run on pointerdown: browsers often drop the subsequent
+ * `click` when capture was taken, so a no-move tap never reaches the cell handler.
+ * Capture only when the gesture newly crosses the drag threshold.
+ */
+export function shouldCapturePointerOnArm(wasArmed: boolean, nowArmed: boolean): boolean {
+	return !wasArmed && !!nowArmed;
+}
+
+/**
+ * After a committed drag `pointerup`, suppress the synthetic cell `click` once.
+ * Always schedule a macrotask clear so a missing click cannot leave the flag stuck.
+ */
+export type GridClickSuppressState = { active: boolean };
+
+export function armGridClickSuppress(state: GridClickSuppressState, scheduleClear: (cb: () => void) => void = (cb) => setTimeout(cb, 0)): void {
+	state.active = true;
+	scheduleClear(() => {
+		state.active = false;
+	});
+}
+
+/** @returns true when the click should be ignored (and clears the one-shot flag). */
+export function consumeGridClickSuppressState(state: GridClickSuppressState): boolean {
+	if (!state.active) return false;
+	state.active = false;
+	return true;
+}
+
+/**
  * Build rectangle of cell refs from a dense grid matrix (row-major).
  * Missing matrix cells are skipped; occupied/non-bookable stay in `cells` but leave `payloadCells`.
  */

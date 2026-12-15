@@ -12,6 +12,10 @@ import { ShareModule } from 'src/app/share.module';
 	template: `
 		<style>
 			:host ::ng-deep app-data-table.hall-ledger-table {
+				.row.header .hall-ledger-hall-col {
+					justify-content: center;
+					text-align: center;
+				}
 				.hall-ledger-hall-col .cell {
 					align-items: flex-start;
 					justify-content: center;
@@ -64,7 +68,7 @@ import { ShareModule } from 'src/app/share.module';
 			</datatable-column>
 		</app-data-table>
 		<app-data-table class="box-shadow hall-ledger-table" [rows]="ledRows" [trackBy]="'Id'" [showSpinner]="false" [showFilter]="false" [isQueryLocalOnly]="true" [mobileFilter]="false" [virtualScroll]="false">
-			<datatable-column class="col-name hall-ledger-hall-col" name="Hall" property="slot" [canFilter]="false" [canSort]="false" [minWidth]="140">
+			<datatable-column class="col-name hall-ledger-hall-col" name="Crystal" property="slot" [canFilter]="false" [canSort]="false" [minWidth]="140">
 				<ng-template let-i="row" datatable-cell-template>
 					@if (i.isSubtotal) {
 					<div class="hall-ledger-subtotal-num">{{ i.slot }}</div>
@@ -122,5 +126,11 @@ describe('hall-booking grid align DOM', () => {
 		const selected = root.querySelector('.hall-ledger-cell.hall-grid-select');
 		expect(selected).toBeTruthy();
 		expect(fixture.debugElement.queryAll(By.css('[data-hall-grid-row]')).length).toBeGreaterThan(0);
+		const ledHeader = root.querySelector(
+			'.hall-ledger-table:not(.hall-cal-v2-table) .row.header .hall-ledger-hall-col'
+		) as HTMLElement;
+		expect(ledHeader).toBeTruthy();
+		expect(getComputedStyle(ledHeader).textAlign).toBe('center');
+		expect(getComputedStyle(ledHeader).justifyContent).toBe('center');
 	});
 });

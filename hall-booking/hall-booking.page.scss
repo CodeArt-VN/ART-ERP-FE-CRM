@@ -171,6 +171,24 @@
 		max-width: 180px;
 	}
 
+	/*
+	 * Shared header center for BOTH tabs (Bảng hall names + Lịch slot dates).
+	 * Theme `.col-name` defaults to text-align:start — that left-shifted ledger
+	 * hall headers ~30–45px while body `+` stayed centered. One rule, no extra class.
+	 */
+	.row.header .hall-ledger-hall-col {
+		justify-content: center;
+		text-align: center;
+	}
+
+	.row.header .hall-ledger-hall-col .hall-ledger-date {
+		display: block;
+		width: 100%;
+		text-align: center;
+		line-height: 1.2;
+		white-space: nowrap;
+	}
+
 	.hall-ledger-subtotal-col {
 		flex: 0 0 40px;
 		min-width: 40px !important;
@@ -416,15 +434,6 @@
 		min-width: 0;
 		overflow: hidden;
 		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-
-	/* Slot header label: shared .hall-ledger-date, centered in day/hour columns. */
-	.row.header .hall-ledger-hall-col .hall-ledger-date {
-		display: block;
-		width: 100%;
-		text-align: center;
-		line-height: 1.2;
 		white-space: nowrap;
 	}
 
