@@ -5,8 +5,8 @@ import { toLunarBracketLabel } from './hall-booking-lunar.util';
 import { bookableHallSelectOptions, bookingStatusColor, formatBookingEventLabel, pad2, parseDateTimeLocal } from './hall-booking.util';
 
 export type HallLedgerRangeUnit = 'day' | 'week' | 'month';
-/** calendar = FullCalendar; calendar-v2 = datatable halls×slots; ledger = datatable days×halls. */
-export type HallBookingViewMode = 'calendar' | 'calendar-v2' | 'ledger';
+/** calendar = datatable halls×slots; ledger = datatable days×halls. */
+export type HallBookingViewMode = 'calendar' | 'ledger';
 
 export type HallLedgerColumn = {
 	Id: number;
@@ -73,8 +73,8 @@ export function toggleLedgerHighlightKey(
 export function hallBookingModeFromQuery(mode: string | null | undefined): HallBookingViewMode | null {
 	const v = String(mode || '').toLowerCase();
 	if (v === 'ledger' || v === 'book') return 'ledger';
-	if (v === 'calendar-v2' || v === 'calendarv2' || v === 'cal-v2') return 'calendar-v2';
-	if (v === 'calendar') return 'calendar';
+	/* Legacy calendar-v2 alias → calendar (datatable halls×slots). */
+	if (v === 'calendar' || v === 'calendar-v2' || v === 'calendarv2' || v === 'cal-v2') return 'calendar';
 	return null;
 }
 
@@ -90,7 +90,7 @@ export function readStoredHallBookingViewMode(storage: Pick<Storage, 'getItem'> 
 }
 
 export function writeStoredHallBookingViewMode(mode: HallBookingViewMode, storage: Pick<Storage, 'setItem'> = localStorage): void {
-	if (mode !== 'calendar' && mode !== 'calendar-v2' && mode !== 'ledger') return;
+	if (mode !== 'calendar' && mode !== 'ledger') return;
 	try {
 		storage.setItem(HALL_BOOKING_VIEW_MODE_KEY, mode);
 	} catch {

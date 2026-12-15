@@ -3,7 +3,6 @@ import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { IonicModule } from '@ionic/angular/lazy';
-import { FullCalendarModule } from '@fullcalendar/angular';
 import { ShareModule } from 'src/app/share.module';
 import { HallBookingPage } from './hall-booking.page';
 import { HallBookModalModule } from './hall-book-modal.module';
@@ -17,7 +16,6 @@ import { HallBookingFilterModalPage } from './hall-booking-filter-modal.page';
 		FormsModule,
 		ReactiveFormsModule,
 		ShareModule,
-		FullCalendarModule,
 		HallBookModalModule,
 		HallBookingListModalModule,
 		RouterModule.forChild([{ path: '', component: HallBookingPage }]),

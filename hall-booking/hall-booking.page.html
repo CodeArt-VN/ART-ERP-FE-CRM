@@ -5,10 +5,6 @@
 				<ion-icon name="calendar-outline"></ion-icon>
 				<ion-label>{{ 'Calendar' | translate }}</ion-label>
 			</ion-segment-button>
-			<ion-segment-button value="calendar-v2" layout="icon-start" title="{{ 'View by calendar v2' | translate }}">
-				<ion-icon name="grid-outline"></ion-icon>
-				<ion-label>{{ 'Calendar v2' | translate }}</ion-label>
-			</ion-segment-button>
 			<ion-segment-button value="ledger" layout="icon-start" title="{{ 'View by table' | translate }}">
 				<ion-icon name="clipboard-list"></ion-icon>
 				<ion-label>{{ 'Ledger' | translate }}</ion-label>
@@ -87,13 +83,10 @@
 
 	@if (!pageConfig.showSpinner) {
 	<!-- Direct child of ion-content.scrollx — global app-page-title { sticky; left: 0 } (common.scss). -->
-	@if (viewMode === 'ledger' || viewMode === 'calendar-v2') {
+	@if (viewMode === 'ledger' || viewMode === 'calendar') {
 	<app-page-title class="ion-padding safe-max-width" [pageConfig]="pageConfig"></app-page-title>
 	}
-	<div class="hall-calendar-shell" [hidden]="viewMode !== 'calendar'">
-		<full-calendar #calendar [options]="calendarOptions"></full-calendar>
-	</div>
-	<div class="safe-max-width report-table-stage" [hidden]="viewMode !== 'calendar-v2'">
+	<div class="safe-max-width report-table-stage" [hidden]="viewMode !== 'calendar'">
 		<app-data-table
 			class="box-shadow hall-ledger-table hall-cal-v2-table"
 			[rows]="calV2Rows"

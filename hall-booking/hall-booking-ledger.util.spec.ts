@@ -53,12 +53,13 @@ describe('hall-booking-ledger.util', () => {
 		expect(toggleLedgerHighlightKey('2026-11-25', '')).toBe('2026-11-25');
 	});
 
-	it('hallBookingModeFromQuery maps calendar/calendar-v2/ledger', () => {
+	it('hallBookingModeFromQuery maps calendar/ledger; legacy calendar-v2 → calendar', () => {
 		expect(hallBookingModeFromQuery('ledger')).toBe('ledger');
 		expect(hallBookingModeFromQuery('book')).toBe('ledger');
 		expect(hallBookingModeFromQuery('calendar')).toBe('calendar');
-		expect(hallBookingModeFromQuery('calendar-v2')).toBe('calendar-v2');
-		expect(hallBookingModeFromQuery('calendarv2')).toBe('calendar-v2');
+		expect(hallBookingModeFromQuery('calendar-v2')).toBe('calendar');
+		expect(hallBookingModeFromQuery('calendarv2')).toBe('calendar');
+		expect(hallBookingModeFromQuery('cal-v2')).toBe('calendar');
 		expect(hallBookingModeFromQuery('x')).toBeNull();
 	});
 
@@ -76,8 +77,8 @@ describe('hall-booking-ledger.util', () => {
 		expect(readStoredHallBookingViewMode(storage)).toBe('ledger');
 		writeStoredHallBookingViewMode('calendar', storage);
 		expect(readStoredHallBookingViewMode(storage)).toBe('calendar');
-		writeStoredHallBookingViewMode('calendar-v2', storage);
-		expect(readStoredHallBookingViewMode(storage)).toBe('calendar-v2');
+		storage.setItem('hall-booking.viewMode', 'calendar-v2');
+		expect(readStoredHallBookingViewMode(storage)).toBe('calendar');
 	});
 
 	it('read/writeStoredHallBookingRangeUnit round-trip (day/week/month)', () => {
