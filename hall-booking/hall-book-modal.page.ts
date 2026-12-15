@@ -50,6 +50,8 @@ export class HallBookModalPage extends PageBase {
 	@Input() centers: any[] = [];
 	@Input() defaultFrom = '';
 	@Input() defaultTo = '';
+	/** Multi-hall seed from grid drag-select (plan B). Empty → use single `hall`. */
+	@Input() defaultHallIds: number[] = [];
 	/** Same branch scope as calendar (`selectedBranchAndChildren` JSON), not a single parent id. */
 	@Input() branchQuery: any = null;
 	/** Preloaded bookable leaves from the calendar page — preferred over a second Hall API call. */
@@ -571,15 +573,28 @@ export class HallBookModalPage extends PageBase {
 		return { fromLocal, toLocal };
 	}
 
+	/** Resolve IDHalls for a new slot: drag multi-hall → defaultHallIds; else single hall. */
+	private resolveSeedHallIds(hallId: any): number[] {
+		const fromInput = (this.defaultHallIds || []).map(Number).filter((n) => Number.isFinite(n) && n > 0);
+		if (fromInput.length) {
+			fromInput.forEach((id) => this.ensureHallOption(id, null));
+			return [...new Set(fromInput)];
+		}
+		const hid = Number(hallId || this.hall?.IDHall || this.hall?.Id || 0);
+		if (Number.isFinite(hid) && hid > 0) {
+			this.ensureHallOption(hid, this.hall?.Name);
+			return [hid];
+		}
+		return [];
+	}
+
 	/** Append one Hold schedule from calendar/ledger click (does not clear existing rows). */
 	private pushNewSlotFromContext(hallId: any, seedStatus: string) {
 		const { fromLocal, toLocal } = this.resolveNewSlotRange();
-		const hid = Number(hallId || this.hall?.IDHall || this.hall?.Id || 0);
-		this.ensureHallOption(hid || null, this.hall?.Name);
 		this.pushEventSlot({
 			dateTimeFrom: fromLocal,
 			dateTimeTo: toLocal,
-			hallIds: Number.isFinite(hid) && hid > 0 ? [hid] : [],
+			hallIds: this.resolveSeedHallIds(hallId),
 			tables: null,
 			guests: null,
 			remark: '',
@@ -595,7 +610,7 @@ export class HallBookModalPage extends PageBase {
 		this.pushEventSlot({
 			dateTimeFrom: fromLocal,
 			dateTimeTo: toLocal,
-			hallIds: hallId ? [Number(hallId)] : [],
+			hallIds: this.resolveSeedHallIds(hallId),
 			tables: b?.Tables ?? null,
 			guests: b?.Guests ?? null,
 			remark: b?.Remark || '',

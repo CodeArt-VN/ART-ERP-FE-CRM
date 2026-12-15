@@ -1,4 +1,4 @@
-import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, HostListener, inject, ChangeDetectionStrategy } from '@angular/core';
 import { Location } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { Subscription } from 'rxjs';
@@ -30,6 +30,20 @@ import {
 	HallCalV2Row,
 	toggleCalV2CollapsedId,
 } from './hall-booking-calendar-v2.util';
+import {
+	buildCalendarGridMatrix,
+	buildGridSelectRect,
+	buildLedgerGridMatrix,
+	gridPointerFromElement,
+	gridSelectHighlightKeys,
+	gridSelectKey,
+	HallGridCellRef,
+	HallGridSelectMode,
+	isDragArmed,
+	openBookArgsFromGridSelect,
+	refineGridSelectWindow,
+	resolveGridDragCommit,
+} from './hall-booking-grid-select.util';
 import {
 	buildLedgerHallColumns,
 	buildLedgerRows,
@@ -126,6 +140,23 @@ export class HallBookingPage extends PageBase {
 	highlightedLedgerDateKey: string | null = null;
 	isOpenPickDate = false;
 	pickDateEvent?: Event;
+
+	/** Grid drag-select highlight keys (`row:col`). */
+	gridSelectKeys = new Set<string>();
+	gridBlockedKeys = new Set<string>();
+	private gridDrag: {
+		mode: HallGridSelectMode;
+		pointerId: number;
+		startX: number;
+		startY: number;
+		armed: boolean;
+		anchor: { rowIndex: number; colIndex: number };
+		focus: { rowIndex: number; colIndex: number };
+		matrix: (HallGridCellRef | null)[][];
+		captureEl: Element | null;
+	} | null = null;
+	/** Suppress cell click after a completed drag. */
+	private suppressGridCellClick = false;
 
 	get filterActive(): boolean {
 		return isHallBookingFilterActive(this.filterState);
@@ -839,6 +870,7 @@ export class HallBookingPage extends PageBase {
 
 	onCalV2CellClick(row: HallCalV2Row, col: HallCalV2Column, ev: Event) {
 		ev?.stopPropagation?.();
+		if (this.consumeGridClickSuppress()) return;
 		if (!row?.isBookable || row?.isGroup) return;
 		const cells: HallLedgerCellBooking[] = row?.[col.property] || [];
 		if (cells.length) return;
@@ -865,6 +897,7 @@ export class HallBookingPage extends PageBase {
 
 	onLedgerCellClick(row: any, col: HallLedgerColumn, ev: Event) {
 		ev?.stopPropagation?.();
+		if (this.consumeGridClickSuppress()) return;
 		if (row?.isSubtotal) return;
 		const cells: HallLedgerCellBooking[] = row?.[col.property] || [];
 		if (cells.length) return;
@@ -874,7 +907,143 @@ export class HallBookingPage extends PageBase {
 		this.openBook({ IDHall: col.Id, Id: col.Id, Name: col.Name }, null, from, to);
 	}
 
-	/** Sync left label + right lane hover using the same token as app-data-table. */
+	calV2RowIndex(row: HallCalV2Row): number {
+		return this.calV2Rows.indexOf(row);
+	}
+
+	ledgerRowIndex(row: any): number {
+		return this.ledgerRows.indexOf(row);
+	}
+
+	isGridSelect(rowIndex: number, colIndex: number): boolean {
+		return this.gridSelectKeys.has(gridSelectKey(rowIndex, colIndex));
+	}
+
+	isGridBlocked(rowIndex: number, colIndex: number): boolean {
+		return this.gridBlockedKeys.has(gridSelectKey(rowIndex, colIndex));
+	}
+
+	onGridPointerDown(ev: PointerEvent, mode: HallGridSelectMode) {
+		if (ev.button != null && ev.button !== 0) return;
+		const t = ev.target as Element | null;
+		if (t?.closest?.('.hall-ledger-event')) return;
+		const ptr = gridPointerFromElement(t);
+		if (!ptr) return;
+		const matrix =
+			mode === 'calendar'
+				? buildCalendarGridMatrix({ rows: this.calV2Rows, columns: this.calV2Columns })
+				: buildLedgerGridMatrix({ rows: this.ledgerRows, columns: this.ledgerColumns });
+		const cell = matrix[ptr.rowIndex]?.[ptr.colIndex];
+		if (!cell) return;
+		this.gridDrag = {
+			mode,
+			pointerId: ev.pointerId,
+			startX: ev.clientX,
+			startY: ev.clientY,
+			armed: false,
+			anchor: ptr,
+			focus: ptr,
+			matrix,
+			captureEl: ev.currentTarget as Element,
+		};
+		try {
+			(ev.currentTarget as HTMLElement)?.setPointerCapture?.(ev.pointerId);
+		} catch {
+			/* ignore */
+		}
+	}
+
+	onGridPointerMove(ev: PointerEvent) {
+		const drag = this.gridDrag;
+		if (!drag || ev.pointerId !== drag.pointerId) return;
+		if (!drag.armed) {
+			drag.armed = isDragArmed(ev.clientX - drag.startX, ev.clientY - drag.startY);
+			if (!drag.armed) return;
+			(ev.currentTarget as HTMLElement)?.classList?.add?.('hall-grid-drag-armed');
+		}
+		const hit = document.elementFromPoint(ev.clientX, ev.clientY);
+		const ptr = gridPointerFromElement(hit) || drag.focus;
+		drag.focus = ptr;
+		this.applyGridHighlight(
+			refineGridSelectWindow(
+				buildGridSelectRect({ mode: drag.mode, matrix: drag.matrix, anchor: drag.anchor, focus: ptr }),
+				drag.mode === 'calendar' && this.calV2Columns[0]?.unit === 'hour' ? 'hour' : 'day'
+			)
+		);
+	}
+
+	onGridPointerUp(ev: PointerEvent) {
+		const drag = this.gridDrag;
+		if (!drag || ev.pointerId !== drag.pointerId) return;
+		const armed = drag.armed || isDragArmed(ev.clientX - drag.startX, ev.clientY - drag.startY);
+		const hit = document.elementFromPoint(ev.clientX, ev.clientY);
+		const ptr = gridPointerFromElement(hit) || drag.focus;
+		const unitHint = drag.mode === 'calendar' && this.calV2Columns[0]?.unit === 'hour' ? 'hour' : 'day';
+		const rect = refineGridSelectWindow(
+			buildGridSelectRect({ mode: drag.mode, matrix: drag.matrix, anchor: drag.anchor, focus: ptr }),
+			unitHint
+		);
+		this.clearGridDrag(ev);
+		const commit = resolveGridDragCommit({ armed, rect });
+		if (!commit) return;
+		this.suppressGridCellClick = true;
+		if (!commit.open) {
+			this.clearGridHighlight();
+			this.env.showMessage('No empty slots in selection', 'warning');
+			return;
+		}
+		const args = openBookArgsFromGridSelect(commit.rect);
+		this.clearGridHighlight();
+		if (!args) return;
+		const name =
+			drag.mode === 'calendar'
+				? this.calV2Rows.find((r) => Number(r.IDHall) === args.hallId)?.Name
+				: this.ledgerColumns.find((c) => Number(c.Id) === args.hallId)?.Name;
+		this.openBook({ IDHall: args.hallId, Id: args.hallId, Name: name || String(args.hallId) }, null, args.from, args.to, args.hallIds);
+	}
+
+	onGridPointerCancel(ev: PointerEvent) {
+		if (!this.gridDrag || ev.pointerId !== this.gridDrag.pointerId) return;
+		this.clearGridDrag(ev);
+		this.clearGridHighlight();
+	}
+
+	@HostListener('document:keydown.escape', ['$event'])
+	onGridSelectEscape(_ev?: KeyboardEvent) {
+		if (!this.gridDrag && !this.gridSelectKeys.size && !this.gridBlockedKeys.size) return;
+		this.clearGridDrag();
+		this.clearGridHighlight();
+	}
+
+	private applyGridHighlight(rect: ReturnType<typeof buildGridSelectRect>) {
+		const { select, blocked } = gridSelectHighlightKeys(rect);
+		this.gridSelectKeys = select;
+		this.gridBlockedKeys = blocked;
+	}
+
+	private clearGridHighlight() {
+		this.gridSelectKeys = new Set();
+		this.gridBlockedKeys = new Set();
+	}
+
+	private clearGridDrag(ev?: PointerEvent) {
+		const drag = this.gridDrag;
+		if (drag?.captureEl && ev) {
+			try {
+				(drag.captureEl as HTMLElement).releasePointerCapture?.(drag.pointerId);
+			} catch {
+				/* ignore */
+			}
+			(drag.captureEl as HTMLElement).classList?.remove?.('hall-grid-drag-armed');
+		}
+		this.gridDrag = null;
+	}
+
+	private consumeGridClickSuppress(): boolean {
+		if (!this.suppressGridCellClick) return false;
+		this.suppressGridCellClick = false;
+		return true;
+	}
 
 	/** Toolbar list badge: Submitted only, and only for approvers. */
 	get pendingApprovalBadgeCount(): number {
@@ -907,7 +1076,7 @@ export class HallBookingPage extends PageBase {
 		}
 	}
 
-	async openBook(hall?: any, booking?: any, from?: Date, to?: Date) {
+	async openBook(hall?: any, booking?: any, from?: Date, to?: Date, hallIds?: number[]) {
 		if (this.bookModalOpen) return;
 		this.bookModalOpen = true;
 		try {
@@ -932,6 +1101,7 @@ export class HallBookingPage extends PageBase {
 			}
 			const defaultFrom = from ? toDateTimeLocalValue(from) : bookingProp?.DateTimeFrom ? toDateTimeLocalValue(bookingProp.DateTimeFrom) : '';
 			const defaultTo = to ? toDateTimeLocalValue(to) : bookingProp?.DateTimeTo ? toDateTimeLocalValue(bookingProp.DateTimeTo) : '';
+			const defaultHallIds = (hallIds || []).map(Number).filter((n) => Number.isFinite(n) && n > 0);
 			const modal = await this.modalController.create({
 				component: HallBookModalPage,
 				cssClass: 'form-1column',
@@ -945,6 +1115,7 @@ export class HallBookingPage extends PageBase {
 					centers: this.branchMeta(),
 					defaultFrom,
 					defaultTo,
+					defaultHallIds,
 					branchQuery: this.branchQuery,
 					hallOptions: bookableHallSelectOptions(this.hallRows, this.lineRows),
 					pageConfigCanSubmit: !!this.pageConfig?.canSubmit,

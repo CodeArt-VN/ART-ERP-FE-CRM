@@ -86,7 +86,14 @@
 	@if (viewMode === 'ledger' || viewMode === 'calendar') {
 	<app-page-title class="ion-padding safe-max-width" [pageConfig]="pageConfig"></app-page-title>
 	}
-	<div class="safe-max-width report-table-stage" [hidden]="viewMode !== 'calendar'">
+	<div
+		class="safe-max-width report-table-stage"
+		[hidden]="viewMode !== 'calendar'"
+		(pointerdown)="onGridPointerDown($event, 'calendar')"
+		(pointermove)="onGridPointerMove($event)"
+		(pointerup)="onGridPointerUp($event)"
+		(pointercancel)="onGridPointerCancel($event)"
+	>
 		<app-data-table
 			class="box-shadow hall-ledger-table hall-cal-v2-table"
 			[rows]="calV2Rows"
@@ -142,7 +149,7 @@
 					<div class="hall-ledger-subtotal-num">{{ i.Subtotal }}</div>
 				</ng-template>
 			</datatable-column>
-			@for (col of calV2Columns; track trackCalV2Col($index, col)) {
+			@for (col of calV2Columns; track trackCalV2Col($index, col); let colIndex = $index) {
 			<!-- class MUST be the @Input string (calV2SlotColClass) — host [class.x] never reaches .cell -->
 			<datatable-column [class]="calV2SlotColClass(col)" [name]="col.label" [property]="col.property" [canFilter]="false" [canSort]="false" [minWidth]="140">
 				<ng-template datatable-header-template>
@@ -163,7 +170,15 @@
 					@if (i.isGroup) {
 					<div class="hall-ledger-subtotal-num">{{ formatLedgerTotal(i[col.property]) }}</div>
 					} @if (!i.isGroup) {
-					<div class="hall-ledger-cell clickable" (click)="onCalV2CellClick(i, col, $event)" [attr.title]="col.label">
+					<div
+						class="hall-ledger-cell clickable"
+						[class.hall-grid-select]="isGridSelect(calV2RowIndex(i), colIndex)"
+						[class.hall-grid-select-blocked]="isGridBlocked(calV2RowIndex(i), colIndex)"
+						[attr.data-hall-grid-row]="calV2RowIndex(i)"
+						[attr.data-hall-grid-col]="colIndex"
+						(click)="onCalV2CellClick(i, col, $event)"
+						[attr.title]="col.label"
+					>
 						@if (!(i[col.property]?.length)) {
 						<p>
 							<span class="hall-ledger-empty">+</span>
@@ -192,7 +207,14 @@
 			}
 		</app-data-table>
 	</div>
-	<div class="safe-max-width report-table-stage" [hidden]="viewMode !== 'ledger'">
+	<div
+		class="safe-max-width report-table-stage"
+		[hidden]="viewMode !== 'ledger'"
+		(pointerdown)="onGridPointerDown($event, 'ledger')"
+		(pointermove)="onGridPointerMove($event)"
+		(pointerup)="onGridPointerUp($event)"
+		(pointercancel)="onGridPointerCancel($event)"
+	>
 		<app-data-table
 			class="box-shadow hall-ledger-table"
 			[rows]="ledgerRows"
@@ -238,13 +260,21 @@
 					<div class="hall-ledger-subtotal-num">{{ formatLedgerTotal(i.Subtotal) }}</div>
 				</ng-template>
 			</datatable-column>
-			@for (col of ledgerColumns; track trackLedgerCol($index, col)) {
+			@for (col of ledgerColumns; track trackLedgerCol($index, col); let colIndex = $index) {
 			<datatable-column class="col-name hall-ledger-hall-col" [name]="col.Name" [property]="col.property" [canFilter]="false" [canSort]="false" [minWidth]="140">
 				<ng-template let-i="row" datatable-cell-template>
 					@if (i.isSubtotal) {
 					<div class="hall-ledger-subtotal-num">{{ formatLedgerTotal(i[col.property]) }}</div>
 					} @if (!i.isSubtotal) {
-					<div class="hall-ledger-cell clickable" (click)="onLedgerCellClick(i, col, $event)" [attr.title]="col.Name">
+					<div
+						class="hall-ledger-cell clickable"
+						[class.hall-grid-select]="isGridSelect(ledgerRowIndex(i), colIndex)"
+						[class.hall-grid-select-blocked]="isGridBlocked(ledgerRowIndex(i), colIndex)"
+						[attr.data-hall-grid-row]="ledgerRowIndex(i)"
+						[attr.data-hall-grid-col]="colIndex"
+						(click)="onLedgerCellClick(i, col, $event)"
+						[attr.title]="col.Name"
+					>
 						@if (!(i[col.property]?.length)) {
 						<p>
 							<span class="hall-ledger-empty">+</span>

@@ -201,9 +201,9 @@
 		text-align: right;
 	}
 
-	/* Subtotal row (per hall): left */
+	/* Subtotal in hall columns: center (parity with event / +). Σ sticky col stays right. */
 	.hall-ledger-hall-col .hall-ledger-subtotal-num {
-		text-align: left;
+		text-align: center;
 	}
 
 	.hall-ledger-subtotal-label {
@@ -276,16 +276,28 @@
 	}
 
 	.hall-ledger-hall-col .cell {
-		align-items: flex-start;
+		align-items: flex-start; /* top */
+		justify-content: center;
 		min-width: 0;
 	}
 
+	/* Event / + / hall-cell number: top + center (Lịch + Bảng share this). */
 	.hall-ledger-cell {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		width: 100%;
 		min-width: 0;
 		max-width: 100%;
+		text-align: center;
+		user-select: none;
+		touch-action: manipulation;
 	}
 
 	.hall-ledger-cell p {
+		display: flex;
+		justify-content: center;
+		width: 100%;
 		margin: 8px 0;
 		min-width: 0;
 		max-width: 100%;
@@ -299,12 +311,37 @@
 		margin-bottom: 0;
 	}
 
+	.hall-ledger-empty {
+		display: inline-block;
+	}
+
+	/* Hall-column subtotals (not Σ sticky col): same center as event/+. */
+	.hall-ledger-hall-col .hall-ledger-subtotal-num {
+		text-align: center;
+		width: 100%;
+	}
+
+	/* Drag-select rubber-band (pointer). */
+	.hall-ledger-cell.hall-grid-select {
+		background: rgba(var(--ion-color-primary-rgb, 56, 128, 255), 0.12);
+		outline: 1px solid rgba(var(--ion-color-primary-rgb, 56, 128, 255), 0.35);
+	}
+
+	.hall-ledger-cell.hall-grid-select-blocked {
+		background: rgba(var(--ion-color-medium-rgb, 146, 148, 156), 0.1);
+		outline: 1px dashed rgba(var(--ion-color-medium-rgb, 146, 148, 156), 0.35);
+	}
+
+	.hall-ledger-cell.hall-grid-drag-armed {
+		touch-action: none;
+	}
+
 	/* Status color from SYS_Status.Color → --hall-event-* (set inline on the chip). */
 	.hall-ledger-cell .hall-ledger-event {
 		display: block;
 		box-sizing: border-box;
 		max-width: 100%;
-		margin: 0;
+		margin: 0 auto;
 		padding: 2px 6px;
 		border-radius: 3px;
 		font-size: 0.85em;
@@ -391,12 +428,14 @@
 		white-space: nowrap;
 	}
 
+	/* Group subtotal in slot cells: center (default D) — shared with ledger hall nums. */
 	.row:has(.hall-cal-v2-name.is-group) .hall-ledger-hall-col .hall-ledger-subtotal-num {
-		text-align: right;
+		text-align: center;
 	}
 
 	.hall-ledger-hall-col .cell {
 		align-items: flex-start;
+		justify-content: center;
 		min-width: 0;
 	}
 
