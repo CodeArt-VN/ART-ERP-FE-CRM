@@ -1008,8 +1008,8 @@ export class HallBookingPage extends PageBase {
 		this.clearGridHighlight();
 	}
 
-	@HostListener('document:keydown.escape', ['$event'])
-	onGridSelectEscape(_ev?: KeyboardEvent) {
+	@HostListener('document:keydown.escape')
+	onGridSelectEscape() {
 		if (!this.gridDrag && !this.gridSelectKeys.size && !this.gridBlockedKeys.size) return;
 		this.clearGridDrag();
 		this.clearGridHighlight();
