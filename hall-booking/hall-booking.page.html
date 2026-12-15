@@ -106,10 +106,16 @@
 		>
 			<datatable-column class="col-name hall-cal-v2-name-col" name="Name" property="Name" [sticky]="true" [canFilter]="false" [canSort]="false" [minWidth]="180" [width]="220">
 				<ng-template datatable-header-template>
-					<button type="button" class="hall-cal-v2-expand-all clickable" [attr.title]="(resourcesExpanded ? 'Collapse all' : 'Expand all') | translate" (click)="toggleCalV2ExpandAll($event)">
-						<ion-icon [name]="resourcesExpanded ? 'remove-outline' : 'add-outline'"></ion-icon>
-						<span>{{ 'Name' | translate }}</span>
-					</button>
+					<!-- Same expand-all icons as app-data-table tree (json-viewer): add/remove-circle. -->
+					<span class="hall-cal-v2-expand-all">
+						<ion-icon
+							class="min-btn clickable"
+							[name]="resourcesExpanded ? 'remove-circle-outline' : 'add-circle-outline'"
+							[attr.title]="(resourcesExpanded ? 'Collapse all' : 'Expand all') | translate"
+							(click)="toggleCalV2ExpandAll($event)"
+						></ion-icon>
+						<span class="clickable" (click)="toggleCalV2ExpandAll($event)">{{ 'Name' | translate }}</span>
+					</span>
 				</ng-template>
 				<ng-template let-i="row" datatable-cell-template>
 					<div
@@ -117,21 +123,25 @@
 						[class.is-group]="i.isGroup"
 						[class.is-hall-group]="i.nodeType === 'hall-group'"
 						[class.is-line]="i.nodeType === 'line'"
+						[class.bold]="i.hasChildren || i.isGroup"
 						[style.--hall-cal-v2-depth]="i.depth"
 						[attr.title]="i.Name"
 					>
 						@if (i.hasChildren) {
-						<button type="button" class="hall-cal-v2-row-toggle clickable" [attr.title]="(isCalV2Collapsed(i.Id) ? 'Expand all' : 'Collapse all') | translate" (click)="toggleCalV2Row(i, $event)">
-							<ion-icon [name]="isCalV2Collapsed(i.Id) ? 'caret-forward-outline' : 'caret-down-outline'"></ion-icon>
-						</button>
+						<ion-icon
+							class="min-btn clickable"
+							[name]="isCalV2Collapsed(i.Id) ? 'chevron-forward-outline' : 'chevron-down-outline'"
+							[attr.title]="(isCalV2Collapsed(i.Id) ? 'Expand all' : 'Collapse all') | translate"
+							(click)="toggleCalV2Row(i, $event)"
+						></ion-icon>
 						} @if (!i.hasChildren) {
-						<span class="hall-cal-v2-row-spacer"></span>
+						<ion-icon class="min-btn" [name]="''"></ion-icon>
 						}
 						<span class="hall-cal-v2-name-text">{{ i.Name }}</span>
 					</div>
 				</ng-template>
 			</datatable-column>
-			<datatable-column class="hall-ledger-subtotal-col hall-cal-v2-subtotal-col" name="" property="Subtotal" [canFilter]="false" [canSort]="false" [minWidth]="40" [width]="40">
+			<datatable-column class="hall-ledger-subtotal-col" name="" property="Subtotal" [canFilter]="false" [canSort]="false" [minWidth]="40" [width]="40">
 				<ng-template datatable-header-template>
 					<span class="hall-ledger-subtotal-head" title="{{ 'Subtotal' | translate }}">Σ</span>
 				</ng-template>
@@ -140,20 +150,19 @@
 				</ng-template>
 			</datatable-column>
 			@for (col of calV2Columns; track trackCalV2Col($index, col)) {
+			<!-- Day slots share ledger hall column width (hall-ledger-hall-col); hour slots same class for equal width. -->
 			<datatable-column
-				class="hall-cal-v2-slot-col"
-				[class.hall-cal-v2-hour-col]="col.unit === 'hour'"
-				[class.hall-cal-v2-day-col]="col.unit === 'day'"
-				[class.hall-cal-v2-weekend]="col.isWeekend"
-				[class.hall-cal-v2-today]="col.isToday"
+				class="col-name hall-ledger-hall-col hall-cal-v2-slot-col"
+				[class.hall-ledger-weekend]="col.isWeekend"
+				[class.hall-ledger-today]="col.isToday"
 				[name]="col.label"
 				[property]="col.property"
 				[canFilter]="false"
 				[canSort]="false"
-				[minWidth]="col.unit === 'hour' ? 72 : 100"
+				[minWidth]="140"
 			>
 				<ng-template datatable-header-template>
-					<span class="hall-cal-v2-slot-head" [class.hall-cal-v2-weekend]="col.isWeekend" [class.hall-cal-v2-today]="col.isToday">
+					<span class="hall-cal-v2-slot-head" [class.hall-ledger-weekend]="col.isWeekend" [class.hall-ledger-today]="col.isToday">
 						{{ col.label }} @if (col.WeekdayKey || col.LunarLabel) {
 						<small class="lunar-date">
 							@if (col.WeekdayKey) {

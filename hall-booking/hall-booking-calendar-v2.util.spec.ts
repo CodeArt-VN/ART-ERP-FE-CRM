@@ -31,6 +31,19 @@ describe('hall-booking-calendar-v2.util', () => {
 		expect(cols[0].unit).toBe('day');
 		expect(cols[5].isWeekend).toBe(true);
 		expect(cols[6].isWeekend).toBe(true);
+		// Weekday keys drive lunar-date + hall-ledger-weekday gap (ledger parity).
+		expect(cols[0].WeekdayKey).toBe('Mon');
+		expect(cols[5].WeekdayKey).toBe('Sat');
+		expect(cols[6].WeekdayKey).toBe('Sun');
+	});
+
+	it('buildCalV2Columns marks today for ledger hall-ledger-today class binding', () => {
+		const today = new Date();
+		const cols = buildCalV2Columns(today, 'week', 1);
+		const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+		const hit = cols.find((c) => c.Id === todayKey);
+		expect(hit?.isToday).toBe(true);
+		expect(cols.filter((c) => c.isToday).length).toBe(1);
 	});
 
 	it('flattenHallResourceRows respects collapsed parents', () => {
