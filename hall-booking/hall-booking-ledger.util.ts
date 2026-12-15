@@ -5,6 +5,7 @@ import { toLunarBracketLabel } from './hall-booking-lunar.util';
 import { bookableHallSelectOptions, bookingStatusColor, formatBookingEventLabel, pad2, parseDateTimeLocal } from './hall-booking.util';
 
 export type HallLedgerRangeUnit = 'day' | 'week' | 'month';
+/** calendar = datatable halls×slots; ledger = datatable days×halls. */
 export type HallBookingViewMode = 'calendar' | 'ledger';
 
 export type HallLedgerColumn = {
@@ -72,7 +73,8 @@ export function toggleLedgerHighlightKey(
 export function hallBookingModeFromQuery(mode: string | null | undefined): HallBookingViewMode | null {
 	const v = String(mode || '').toLowerCase();
 	if (v === 'ledger' || v === 'book') return 'ledger';
-	if (v === 'calendar') return 'calendar';
+	/* Legacy calendar-v2 alias → calendar (datatable halls×slots). */
+	if (v === 'calendar' || v === 'calendar-v2' || v === 'calendarv2' || v === 'cal-v2') return 'calendar';
 	return null;
 }
 
