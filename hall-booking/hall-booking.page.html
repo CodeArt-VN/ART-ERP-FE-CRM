@@ -153,7 +153,8 @@
 			<!-- class MUST be the @Input string (calV2SlotColClass) — host [class.x] never reaches .cell -->
 			<datatable-column [class]="calV2SlotColClass(col)" [name]="col.label" [property]="col.property" [canFilter]="false" [canSort]="false" [minWidth]="140">
 				<ng-template datatable-header-template>
-					<span class="hall-cal-v2-slot-head" [class.hall-ledger-weekend]="col.isWeekend" [class.hall-ledger-today]="col.isToday">
+					<!-- Same hall-ledger-date + lunar chrome as Bảng sticky Date cell. -->
+					<span class="hall-ledger-date" [class.hall-ledger-weekend]="col.isWeekend" [class.hall-ledger-today]="col.isToday">
 						{{ col.label }} @if (col.WeekdayKey || col.LunarLabel) {
 						<small class="lunar-date">
 							@if (col.WeekdayKey) {
@@ -167,7 +168,7 @@
 				</ng-template>
 				<ng-template let-i="row" datatable-cell-template>
 					@if (i.isGroup) {
-					<div class="hall-ledger-subtotal-num hall-cal-v2-slot-count">{{ formatLedgerTotal(i[col.property]) }}</div>
+					<div class="hall-ledger-subtotal-num">{{ formatLedgerTotal(i[col.property]) }}</div>
 					} @if (!i.isGroup) {
 					<div class="hall-ledger-cell clickable" (click)="onCalV2CellClick(i, col, $event)" [attr.title]="col.label">
 						@if (!(i[col.property]?.length)) {

@@ -1,6 +1,7 @@
 import { Component, inject, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { Location } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { NavController, ModalController, AlertController, LoadingController, PopoverController } from '@ionic/angular/lazy';
 import { TranslateService } from '@ngx-translate/core';
 import { FullCalendarComponent } from '@fullcalendar/angular';
@@ -380,15 +381,72 @@ export class HallBookingPage extends PageBase {
 		return this.env.selectedBranch ? [Number(this.env.selectedBranch)] : [];
 	}
 
+	/** Live ?view= / ?mode= (hash soft-nav) — preLoadData already applied the first snapshot. */
+	private queryParamSub?: Subscription;
+	private skipNextQueryParamApply = true;
+
 	/**
 	 * Lookups + catalogue + deep-link window (date / optional view·mode / focus ids for event class).
 	 * Blink + scroll wait for loadedData after bookings paint.
 	 */
 	preLoadData(event?: any): void {
 		this.applyDeepLinkWindow(this.route.snapshot.queryParamMap);
+		this.ensureLiveQueryParamSync();
 		Promise.all([this.ensureBookingStatusList(), this.loadHallResources()])
 			.then(() => super.preLoadData(event))
 			.catch(() => super.preLoadData(event));
+	}
+
+	/** Re-apply Day/Week/Month + calendar/ledger/v2 when URL query changes without remount. */
+	private ensureLiveQueryParamSync() {
+		if (this.queryParamSub) return;
+		this.skipNextQueryParamApply = true;
+		this.queryParamSub = this.route.queryParamMap.subscribe((qp) => {
+			if (this.skipNextQueryParamApply) {
+				this.skipNextQueryParamApply = false;
+				return;
+			}
+			this.applyLiveHallBookingQuery(qp);
+		});
+	}
+
+	/**
+	 * Soft URL changes (`?view=day` / `?mode=…`) while the page stays mounted.
+	 * Does not rewrite the query (already on the URL); reloads when range/mode actually change.
+	 */
+	private applyLiveHallBookingQuery(qp: { get: (name: string) => string | null }) {
+		let needReload = false;
+		const view = hallBookingViewFromQuery(qp?.get?.('view'));
+		if (view) {
+			const unit = rangeUnitFromFcView(view);
+			if (unit !== this.rangeUnit) {
+				this.rangeUnit = unit;
+				writeStoredHallBookingRangeUnit(unit);
+				this.focusView = view;
+				needReload = true;
+			}
+		}
+		const mode = hallBookingModeFromQuery(qp?.get?.('mode'));
+		let modeChanged = false;
+		if (mode && mode !== this.viewMode) {
+			this.viewMode = mode;
+			writeStoredHallBookingViewMode(mode);
+			modeChanged = true;
+		}
+		if (modeChanged && mode === 'calendar') {
+			setTimeout(() => this.syncCalendarAfterMount(), 50);
+		}
+		if (needReload) {
+			this.lastVisibleRangeKey = '';
+			this.reloadEventsForVisibleRange();
+			return;
+		}
+		if (modeChanged) {
+			const { resources, bookings } = this.applyResourceTree(this.bookingRows);
+			this.lastResourceTree = resources || [];
+			if (this.viewMode === 'ledger') this.refreshLedgerView(bookings, resources);
+			else if (this.viewMode === 'calendar-v2') this.refreshCalV2View(bookings, resources);
+		}
 	}
 
 	ionViewWillLeave() {
@@ -397,6 +455,8 @@ export class HallBookingPage extends PageBase {
 			this.focusBlinkTimer = null;
 		}
 		this.focusBlinkActive = false;
+		this.queryParamSub?.unsubscribe();
+		this.queryParamSub = undefined;
 		super.ionViewWillLeave();
 	}
 

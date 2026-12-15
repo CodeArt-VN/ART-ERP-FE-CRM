@@ -16,12 +16,12 @@ import { buildCalV2Columns, calV2SlotColClass } from './hall-booking-calendar-v2
 				--table-header-background-rgb: 248, 249, 251;
 				--ion-color-danger: #eb445a;
 			}
-			:host ::ng-deep app-data-table.hall-cal-v2-table .row.header .hall-cal-v2-slot-col.hall-ledger-weekend,
-			:host ::ng-deep app-data-table.hall-cal-v2-table .row:not(.header) .hall-cal-v2-slot-col.hall-ledger-weekend {
-				background-color: rgba(var(--table-header-background-rgb, 248, 249, 251), 0.55);
+			:host ::ng-deep app-data-table.hall-cal-v2-table .row.header .hall-ledger-hall-col.hall-ledger-weekend,
+			:host ::ng-deep app-data-table.hall-cal-v2-table .row:not(.header) .hall-ledger-hall-col.hall-ledger-weekend {
+				background-color: color-mix(in srgb, var(--ion-color-warning, #ffc409) 6%, rgb(255, 255, 255) 94%);
 			}
-			:host ::ng-deep app-data-table.hall-cal-v2-table .row.header .hall-cal-v2-slot-col.hall-ledger-today,
-			:host ::ng-deep app-data-table.hall-cal-v2-table .row:not(.header) .hall-cal-v2-slot-col.hall-ledger-today {
+			:host ::ng-deep app-data-table.hall-cal-v2-table .row.header .hall-ledger-hall-col.hall-ledger-today,
+			:host ::ng-deep app-data-table.hall-cal-v2-table .row:not(.header) .hall-ledger-hall-col.hall-ledger-today {
 				box-shadow: inset 1px 0 0 0 var(--ion-color-danger);
 			}
 			:host ::ng-deep app-data-table.hall-cal-v2-table .hall-ledger-hall-col {
@@ -34,7 +34,7 @@ import { buildCalV2Columns, calV2SlotColClass } from './hall-booking-calendar-v2
 			@for (col of columns; track col.Id) {
 			<datatable-column [class]="calV2SlotColClass(col)" [name]="col.label" [property]="col.property" [canFilter]="false" [canSort]="false" [minWidth]="140">
 				<ng-template datatable-header-template>
-					<span class="hall-cal-v2-slot-head" [class.hall-ledger-weekend]="col.isWeekend" [class.hall-ledger-today]="col.isToday">{{ col.label }}</span>
+					<span class="hall-ledger-date" [class.hall-ledger-weekend]="col.isWeekend" [class.hall-ledger-today]="col.isToday">{{ col.label }}</span>
 				</ng-template>
 				<ng-template let-i="row" datatable-cell-template>
 					<span>{{ i[col.property] || '+' }}</span>
@@ -71,13 +71,13 @@ describe('hall-booking calendar-v2 style DOM (mock datatable)', () => {
 		expect(weekendCells.length).toBeGreaterThanOrEqual(2); // Sat + Sun header (+ body)
 		expect(todayCells.length).toBeGreaterThanOrEqual(1);
 		const sat = weekendCells[0].nativeElement as HTMLElement;
-		expect(sat.className).toContain('hall-cal-v2-slot-col');
 		expect(sat.className).toContain('hall-ledger-hall-col');
+		expect(sat.className).not.toContain('hall-cal-v2-slot');
 	});
 
 	it('weekend/today cells keep hall-ledger-hall-col width class (140px contract)', () => {
-		const weekendEl = (fixture.nativeElement as HTMLElement).querySelector('.hall-cal-v2-slot-col.hall-ledger-weekend') as HTMLElement;
-		const todayEl = (fixture.nativeElement as HTMLElement).querySelector('.hall-cal-v2-slot-col.hall-ledger-today') as HTMLElement;
+		const weekendEl = (fixture.nativeElement as HTMLElement).querySelector('.hall-ledger-hall-col.hall-ledger-weekend') as HTMLElement;
+		const todayEl = (fixture.nativeElement as HTMLElement).querySelector('.hall-ledger-hall-col.hall-ledger-today') as HTMLElement;
 		expect(weekendEl.classList.contains('hall-ledger-hall-col')).toBe(true);
 		expect(todayEl.classList.contains('hall-ledger-hall-col')).toBe(true);
 		// Visual paint is asserted via CDP mock proof + page SCSS; here we lock the class contract.

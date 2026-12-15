@@ -488,17 +488,15 @@
 		text-align: center;
 	}
 
-	/* Ledger + Calendar v2: weekday + âm lịch — gap before lunar (shared). */
-	.col-date .hall-ledger-date .lunar-date,
-	.hall-cal-v2-slot-head .lunar-date {
+	/* Ledger + Calendar v2: weekday + âm lịch — gap before lunar (shared .hall-ledger-date). */
+	.hall-ledger-date .lunar-date {
 		display: block;
 		margin-top: 1px;
 		line-height: 1.2;
 		font-weight: 500;
 	}
 
-	.col-date .hall-ledger-date .lunar-date .hall-ledger-weekday,
-	.hall-cal-v2-slot-head .lunar-date .hall-ledger-weekday {
+	.hall-ledger-date .lunar-date .hall-ledger-weekday {
 		margin-inline-end: 4px;
 		font-weight: inherit;
 		font-size: inherit;
@@ -675,8 +673,19 @@
 	}
 }
 
-/* Calendar v2: same datatable chrome/chips as ledger; halls sticky left, slots across. */
+/* Calendar v2 layout only — paint chrome reuses hall-ledger-* classes/tokens. */
 :host ::ng-deep app-data-table.hall-cal-v2-table {
+	/*
+	 * Weekend 6% warning: body = opaque color-mix; header = translucent inset ON glass
+	 * (keep theme ::before rgba + backdrop-filter — never solid background !important).
+	 */
+	--hall-ledger-weekend-tint: rgba(var(--ion-color-warning-rgb, 255, 196, 9), 0.06);
+	--hall-ledger-weekend-body-bg: color-mix(
+		in srgb,
+		var(--ion-color-warning) 6%,
+		rgb(var(--table-row-background-rgb, 255, 255, 255)) 94%
+	);
+
 	.hall-cal-v2-name-col {
 		flex: 0 0 220px;
 		min-width: 180px;
@@ -725,8 +734,8 @@
 		white-space: nowrap;
 	}
 
-	/* Slot columns: width comes from shared .hall-ledger-hall-col (140px). */
-	.hall-cal-v2-slot-head {
+	/* Slot header label: shared .hall-ledger-date, centered in day/hour columns. */
+	.row.header .hall-ledger-hall-col .hall-ledger-date {
 		display: block;
 		width: 100%;
 		text-align: center;
@@ -734,7 +743,7 @@
 		white-space: nowrap;
 	}
 
-	.hall-cal-v2-slot-count {
+	.row:has(.hall-cal-v2-name.is-group) .hall-ledger-hall-col .hall-ledger-subtotal-num {
 		text-align: right;
 	}
 
@@ -743,7 +752,7 @@
 		min-width: 0;
 	}
 
-	/* Branch/floor rows: same header wash as ledger Σ / weekend. */
+	/* Branch/floor rows: same header wash as ledger Σ (glass sticky preserved). */
 	.row:has(.hall-cal-v2-name.is-group) {
 		background-color: rgba(var(--table-header-background-rgb, 248, 249, 251), 0.55);
 	}
@@ -753,50 +762,51 @@
 		box-shadow: inset 0 0 0 999px rgba(var(--table-header-background-rgb, 248, 249, 251), 0.55);
 	}
 
-	/*
-	 * Weekend / today on SLOT COLUMNS — same tokens as ledger day rows
-	 * (`background-color: rgba(--table-header-background-rgb, 0.55)`).
-	 * Classes must be on `.cell` via column.class (calV2SlotColClass).
-	 * Data-table forces header `background: transparent !important` + paints via ::before —
-	 * override both so T7/CN header matches ledger weekend wash (no inset 999px shadow).
-	 */
-	.row:not(.header) .hall-cal-v2-slot-col.hall-ledger-weekend,
-	.row:not(.header) .hall-cal-v2-slot-col:has(.hall-ledger-weekend) {
-		background-color: rgba(var(--table-header-background-rgb, 248, 249, 251), 0.55);
+	/* Body weekend columns — 6% warning into row bg. */
+	.row:not(.header) .hall-ledger-hall-col.hall-ledger-weekend,
+	.row:not(.header) .hall-ledger-hall-col:has(.hall-ledger-weekend) {
+		background-color: var(--hall-ledger-weekend-body-bg);
 	}
 
-	.row.header .hall-cal-v2-slot-col.hall-ledger-weekend,
-	.row.header .hall-cal-v2-slot-col:has(.hall-ledger-weekend) {
-		background: rgba(var(--table-header-background-rgb, 248, 249, 251), 0.55) !important;
-		background-image: none !important;
-		box-shadow: none;
-	}
-
-	.row.header .hall-cal-v2-slot-col.hall-ledger-weekend::before,
-	.row.header .hall-cal-v2-slot-col:has(.hall-ledger-weekend)::before {
-		background: rgba(var(--table-header-background-rgb, 248, 249, 251), 0.55);
-		-webkit-backdrop-filter: none;
-		backdrop-filter: none;
+	/* Header weekend — glass stays; 6% warning inset tint on ::before only. */
+	.row.header .hall-ledger-hall-col.hall-ledger-weekend::before,
+	.row.header .hall-ledger-hall-col:has(.hall-ledger-weekend)::before {
+		box-shadow: inset 0 0 0 999px var(--hall-ledger-weekend-tint);
 	}
 
 	/*
-	 * Today COLUMN marker — transpose of ledger day-ROW chrome.
-	 * Ledger: `inset 0 -1px 0 0` (bottom) across the day row.
-	 * Cal-v2 slots are columns → same 1px danger token on the LEFT of every
-	 * today cell (header + body, including group/hall rows) so the line is continuous.
+	 * Today COLUMN marker — transpose of ledger day-ROW chrome (LEFT, not bottom).
+	 * Body: inset box-shadow on the cell works (no glass cover).
+	 * Header: theme glass ::before (z-index:-1, full inset) paints OVER cell box-shadow,
+	 * so the red edge must be ::after above the glass — same 1px danger token.
 	 */
-	.row.header .hall-cal-v2-slot-col.hall-ledger-today,
-	.row:not(.header) .hall-cal-v2-slot-col.hall-ledger-today,
-	.row.header .hall-cal-v2-slot-col:has(.hall-ledger-today),
-	.row:not(.header) .hall-cal-v2-slot-col:has(.hall-ledger-today) {
+	.row:not(.header) .hall-ledger-hall-col.hall-ledger-today,
+	.row:not(.header) .hall-ledger-hall-col:has(.hall-ledger-today) {
 		box-shadow: inset 1px 0 0 0 var(--ion-color-danger);
 	}
 
-	/* Weekend + today header: ledger wash background + today left edge. */
-	.row.header .hall-cal-v2-slot-col.hall-ledger-weekend.hall-ledger-today,
-	.row.header .hall-cal-v2-slot-col.hall-ledger-weekend:has(.hall-ledger-today) {
-		background: rgba(var(--table-header-background-rgb, 248, 249, 251), 0.55) !important;
-		background-image: none !important;
-		box-shadow: inset 1px 0 0 0 var(--ion-color-danger);
+	.row.header .hall-ledger-hall-col.hall-ledger-today,
+	.row.header .hall-ledger-hall-col:has(.hall-ledger-today) {
+		/* keep cell clear of competing box-shadow; paint via ::after */
+		position: relative;
+	}
+
+	.row.header .hall-ledger-hall-col.hall-ledger-today::after,
+	.row.header .hall-ledger-hall-col:has(.hall-ledger-today)::after {
+		content: '';
+		position: absolute;
+		left: 0;
+		top: 0;
+		bottom: 0;
+		width: 1px;
+		background: var(--ion-color-danger);
+		z-index: 2;
+		pointer-events: none;
+	}
+
+	/* Weekend + today header: glass tint on ::before; today edge stays on ::after. */
+	.row.header .hall-ledger-hall-col.hall-ledger-weekend.hall-ledger-today::before,
+	.row.header .hall-ledger-hall-col.hall-ledger-weekend:has(.hall-ledger-today)::before {
+		box-shadow: inset 0 0 0 999px var(--hall-ledger-weekend-tint);
 	}
 }

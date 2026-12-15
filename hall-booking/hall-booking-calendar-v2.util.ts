@@ -232,7 +232,8 @@ export function calV2CollapsedIdsForExpandAll(tree: any[], expand: boolean): str
  * directive host and never reach `.cell` (cells bind `[class]="column.class"`).
  */
 export function calV2SlotColClass(col: Pick<HallCalV2Column, 'isWeekend' | 'isToday'> | null | undefined): string {
-	let cls = 'col-name hall-ledger-hall-col hall-cal-v2-slot-col';
+	/* Shared ledger chrome classes only — no parallel hall-cal-v2-slot-* paint classes. */
+	let cls = 'col-name hall-ledger-hall-col';
 	if (col?.isWeekend) cls += ' hall-ledger-weekend';
 	if (col?.isToday) cls += ' hall-ledger-today';
 	return cls;
