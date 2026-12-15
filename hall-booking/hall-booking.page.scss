@@ -555,59 +555,67 @@
 	}
 
 	/*
-	 * Row washes must NOT set backdrop-filter on `.row` — that stacking context
-	 * kills sticky Date `::before` glass (chips bleed under T7/CN). Match `.selected`:
-	 * tint the row; sticky keeps theme blur + translucent base + inset wash.
+	 * Ledger-only ROW chrome (`:has` on the day/date cell).
+	 * Calendar v2 reuses `hall-ledger-table` + put today/weekend on SLOT COLUMNS —
+	 * every cal-v2 body row then `:has(.hall-ledger-today)`, so these rules painted a
+	 * full-width red line on the entire grid. Keep them off `.hall-cal-v2-table`.
 	 */
-	.row:has(.hall-ledger-subtotal-label) {
-		background-color: rgba(var(--table-header-background-rgb, 248, 249, 251), 0.55);
-	}
+	&:not(.hall-cal-v2-table) {
+		/*
+		 * Row washes must NOT set backdrop-filter on `.row` — that stacking context
+		 * kills sticky Date `::before` glass (chips bleed under T7/CN). Match `.selected`:
+		 * tint the row; sticky keeps theme blur + translucent base + inset wash.
+		 */
+		.row:has(.hall-ledger-subtotal-label) {
+			background-color: rgba(var(--table-header-background-rgb, 248, 249, 251), 0.55);
+		}
 
-	.row:has(.hall-ledger-subtotal-label) .col-date.col-sticky::before {
-		background: rgba(var(--table-row-background-rgb, 255, 255, 255), 0.72);
-		box-shadow: inset 0 0 0 999px rgba(var(--table-header-background-rgb, 248, 249, 251), 0.55);
-	}
+		.row:has(.hall-ledger-subtotal-label) .col-date.col-sticky::before {
+			background: rgba(var(--table-row-background-rgb, 255, 255, 255), 0.72);
+			box-shadow: inset 0 0 0 999px rgba(var(--table-header-background-rgb, 248, 249, 251), 0.55);
+		}
 
-	/* Sat/Sun (T7/CN): same header wash as Σ / header strip. */
-	.row:has(.hall-ledger-weekend) {
-		background-color: rgba(var(--table-header-background-rgb, 248, 249, 251), 0.55);
-	}
+		/* Sat/Sun (T7/CN): same header wash as Σ / header strip. */
+		.row:has(.hall-ledger-weekend) {
+			background-color: rgba(var(--table-header-background-rgb, 248, 249, 251), 0.55);
+		}
 
-	.row:has(.hall-ledger-weekend) .col-date.col-sticky::before {
-		background: rgba(var(--table-row-background-rgb, 255, 255, 255), 0.72);
-		box-shadow: inset 0 0 0 999px rgba(var(--table-header-background-rgb, 248, 249, 251), 0.55);
+		.row:has(.hall-ledger-weekend) .col-date.col-sticky::before {
+			background: rgba(var(--table-row-background-rgb, 255, 255, 255), 0.72);
+			box-shadow: inset 0 0 0 999px rgba(var(--table-header-background-rgb, 248, 249, 251), 0.55);
+		}
+
+		.row:has(.hall-ledger-date-selected) {
+			background-color: var(--table-row-selected-background);
+		}
+
+		.row:has(.hall-ledger-date-selected) .col-date.col-sticky::before {
+			background: rgba(var(--table-row-background-rgb, 255, 255, 255), 0.72);
+			box-shadow: inset 0 0 0 999px var(--table-row-selected-background);
+		}
+
+		/* Today: red 1px bottom across the day row. Sticky Date paints its own line. */
+		.row:has(.hall-ledger-today) {
+			box-shadow: inset 0 -1px 0 0 var(--ion-color-danger);
+		}
+
+		.row:has(.hall-ledger-today) .col-date.col-sticky::after {
+			content: '';
+			position: absolute;
+			left: 0;
+			right: 0;
+			bottom: 0;
+			height: 1px;
+			background: var(--ion-color-danger);
+			z-index: 2;
+			pointer-events: none;
+		}
 	}
 
 	/* Date-cell toggle — same paint as datatable `.row.selected`. */
 	.col-date .hall-ledger-date.clickable {
 		cursor: pointer;
 		user-select: none;
-	}
-
-	.row:has(.hall-ledger-date-selected) {
-		background-color: var(--table-row-selected-background);
-	}
-
-	.row:has(.hall-ledger-date-selected) .col-date.col-sticky::before {
-		background: rgba(var(--table-row-background-rgb, 255, 255, 255), 0.72);
-		box-shadow: inset 0 0 0 999px var(--table-row-selected-background);
-	}
-
-	/* Today: red 1px bottom across the day row. Sticky Date paints its own line (glass ::before covers row shadow). */
-	.row:has(.hall-ledger-today) {
-		box-shadow: inset 0 -1px 0 0 var(--ion-color-danger);
-	}
-
-	.row:has(.hall-ledger-today) .col-date.col-sticky::after {
-		content: '';
-		position: absolute;
-		left: 0;
-		right: 0;
-		bottom: 0;
-		height: 1px;
-		background: var(--ion-color-danger);
-		z-index: 2;
-		pointer-events: none;
 	}
 
 	.hall-ledger-hall-col .cell {
@@ -746,24 +754,32 @@
 	}
 
 	/*
-	 * Weekend / today on SLOT COLUMNS — same tokens as ledger day rows.
-	 * Classes must be on `.cell` via column.class (calV2SlotColClass), not only on inner span.
-	 * :has() covers header span markers as a secondary paint path.
+	 * Weekend / today on SLOT COLUMNS — same tokens as ledger day rows
+	 * (`background-color: rgba(--table-header-background-rgb, 0.55)`).
+	 * Classes must be on `.cell` via column.class (calV2SlotColClass).
+	 * Data-table forces header `background: transparent !important` + paints via ::before —
+	 * override both so T7/CN header matches ledger weekend wash (no inset 999px shadow).
 	 */
 	.row:not(.header) .hall-cal-v2-slot-col.hall-ledger-weekend,
 	.row:not(.header) .hall-cal-v2-slot-col:has(.hall-ledger-weekend) {
 		background-color: rgba(var(--table-header-background-rgb, 248, 249, 251), 0.55);
 	}
 
-	/*
-	 * Header `.cell` is forced `background: transparent` by data-table theme — use inset
-	 * box-shadow (same trick as ledger sticky ::before wash) so T7/CN still read in the header.
-	 */
 	.row.header .hall-cal-v2-slot-col.hall-ledger-weekend,
 	.row.header .hall-cal-v2-slot-col:has(.hall-ledger-weekend) {
-		box-shadow: inset 0 0 0 999px rgba(var(--table-header-background-rgb, 248, 249, 251), 0.4);
+		background: rgba(var(--table-header-background-rgb, 248, 249, 251), 0.55) !important;
+		background-image: none !important;
+		box-shadow: none;
 	}
 
+	.row.header .hall-cal-v2-slot-col.hall-ledger-weekend::before,
+	.row.header .hall-cal-v2-slot-col:has(.hall-ledger-weekend)::before {
+		background: rgba(var(--table-header-background-rgb, 248, 249, 251), 0.55);
+		-webkit-backdrop-filter: none;
+		backdrop-filter: none;
+	}
+
+	/* Today: red inset on the today COLUMN cells only (not `.row:has` — that leaked full-width). */
 	.row.header .hall-cal-v2-slot-col.hall-ledger-today,
 	.row:not(.header) .hall-cal-v2-slot-col.hall-ledger-today,
 	.row.header .hall-cal-v2-slot-col:has(.hall-ledger-today),
@@ -771,11 +787,11 @@
 		box-shadow: inset 0 -1px 0 0 var(--ion-color-danger);
 	}
 
-	/* Weekend + today header: wash fill + red today line. */
+	/* Weekend + today header: ledger wash background + today red line. */
 	.row.header .hall-cal-v2-slot-col.hall-ledger-weekend.hall-ledger-today,
 	.row.header .hall-cal-v2-slot-col.hall-ledger-weekend:has(.hall-ledger-today) {
-		box-shadow:
-			inset 0 0 0 999px rgba(var(--table-header-background-rgb, 248, 249, 251), 0.4),
-			inset 0 -1px 0 0 var(--ion-color-danger);
+		background: rgba(var(--table-header-background-rgb, 248, 249, 251), 0.55) !important;
+		background-image: none !important;
+		box-shadow: inset 0 -1px 0 0 var(--ion-color-danger);
 	}
 }
