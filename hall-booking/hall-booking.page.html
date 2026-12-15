@@ -5,6 +5,10 @@
 				<ion-icon name="calendar-outline"></ion-icon>
 				<ion-label>{{ 'Calendar' | translate }}</ion-label>
 			</ion-segment-button>
+			<ion-segment-button value="calendar-v2" layout="icon-start" title="{{ 'View by calendar v2' | translate }}">
+				<ion-icon name="grid-outline"></ion-icon>
+				<ion-label>{{ 'Calendar v2' | translate }}</ion-label>
+			</ion-segment-button>
 			<ion-segment-button value="ledger" layout="icon-start" title="{{ 'View by table' | translate }}">
 				<ion-icon name="clipboard-list"></ion-icon>
 				<ion-label>{{ 'Ledger' | translate }}</ion-label>
@@ -83,11 +87,116 @@
 
 	@if (!pageConfig.showSpinner) {
 	<!-- Direct child of ion-content.scrollx — global app-page-title { sticky; left: 0 } (common.scss). -->
-	@if (viewMode === 'ledger') {
+	@if (viewMode === 'ledger' || viewMode === 'calendar-v2') {
 	<app-page-title class="ion-padding safe-max-width" [pageConfig]="pageConfig"></app-page-title>
 	}
 	<div class="hall-calendar-shell" [hidden]="viewMode !== 'calendar'">
 		<full-calendar #calendar [options]="calendarOptions"></full-calendar>
+	</div>
+	<div class="safe-max-width report-table-stage" [hidden]="viewMode !== 'calendar-v2'">
+		<app-data-table
+			class="box-shadow hall-ledger-table hall-cal-v2-table"
+			[rows]="calV2Rows"
+			[trackBy]="'Id'"
+			[showSpinner]="false"
+			[showFilter]="false"
+			[isQueryLocalOnly]="true"
+			[mobileFilter]="false"
+			[virtualScroll]="false"
+		>
+			<datatable-column class="col-name hall-cal-v2-name-col" name="Name" property="Name" [sticky]="true" [canFilter]="false" [canSort]="false" [minWidth]="180" [width]="220">
+				<ng-template datatable-header-template>
+					<button type="button" class="hall-cal-v2-expand-all clickable" [attr.title]="(resourcesExpanded ? 'Collapse all' : 'Expand all') | translate" (click)="toggleCalV2ExpandAll($event)">
+						<ion-icon [name]="resourcesExpanded ? 'remove-outline' : 'add-outline'"></ion-icon>
+						<span>{{ 'Name' | translate }}</span>
+					</button>
+				</ng-template>
+				<ng-template let-i="row" datatable-cell-template>
+					<div
+						class="hall-cal-v2-name"
+						[class.is-group]="i.isGroup"
+						[class.is-hall-group]="i.nodeType === 'hall-group'"
+						[class.is-line]="i.nodeType === 'line'"
+						[style.--hall-cal-v2-depth]="i.depth"
+						[attr.title]="i.Name"
+					>
+						@if (i.hasChildren) {
+						<button type="button" class="hall-cal-v2-row-toggle clickable" [attr.title]="(isCalV2Collapsed(i.Id) ? 'Expand all' : 'Collapse all') | translate" (click)="toggleCalV2Row(i, $event)">
+							<ion-icon [name]="isCalV2Collapsed(i.Id) ? 'caret-forward-outline' : 'caret-down-outline'"></ion-icon>
+						</button>
+						} @if (!i.hasChildren) {
+						<span class="hall-cal-v2-row-spacer"></span>
+						}
+						<span class="hall-cal-v2-name-text">{{ i.Name }}</span>
+					</div>
+				</ng-template>
+			</datatable-column>
+			<datatable-column class="hall-ledger-subtotal-col hall-cal-v2-subtotal-col" name="" property="Subtotal" [canFilter]="false" [canSort]="false" [minWidth]="40" [width]="40">
+				<ng-template datatable-header-template>
+					<span class="hall-ledger-subtotal-head" title="{{ 'Subtotal' | translate }}">Σ</span>
+				</ng-template>
+				<ng-template let-i="row" datatable-cell-template>
+					<div class="hall-ledger-subtotal-num">{{ i.Subtotal }}</div>
+				</ng-template>
+			</datatable-column>
+			@for (col of calV2Columns; track trackCalV2Col($index, col)) {
+			<datatable-column
+				class="hall-cal-v2-slot-col"
+				[class.hall-cal-v2-hour-col]="col.unit === 'hour'"
+				[class.hall-cal-v2-day-col]="col.unit === 'day'"
+				[class.hall-cal-v2-weekend]="col.isWeekend"
+				[class.hall-cal-v2-today]="col.isToday"
+				[name]="col.label"
+				[property]="col.property"
+				[canFilter]="false"
+				[canSort]="false"
+				[minWidth]="col.unit === 'hour' ? 72 : 100"
+			>
+				<ng-template datatable-header-template>
+					<span class="hall-cal-v2-slot-head" [class.hall-cal-v2-weekend]="col.isWeekend" [class.hall-cal-v2-today]="col.isToday">
+						{{ col.label }} @if (col.WeekdayKey || col.LunarLabel) {
+						<small class="lunar-date">
+							@if (col.WeekdayKey) {
+							<span class="hall-ledger-weekday">{{ col.WeekdayKey | translate }}</span>
+							} @if (col.LunarLabel) {
+							<span>{{ col.LunarLabel }}</span>
+							}
+						</small>
+						}
+					</span>
+				</ng-template>
+				<ng-template let-i="row" datatable-cell-template>
+					@if (i.isGroup) {
+					<div class="hall-ledger-subtotal-num hall-cal-v2-slot-count">{{ formatLedgerTotal(i[col.property]) }}</div>
+					} @if (!i.isGroup) {
+					<div class="hall-ledger-cell clickable" (click)="onCalV2CellClick(i, col, $event)" [attr.title]="col.label">
+						@if (!(i[col.property]?.length)) {
+						<p>
+							<span class="hall-ledger-empty">+</span>
+						</p>
+						} @for (cell of i[col.property]; track cell.Id) {
+						<p>
+							<span
+								class="hall-ledger-event clickable"
+								[class.hall-event-focus]="cell.isFocus"
+								[class.shine]="cell.isFocus"
+								[class.blink]="focusBlinkActive && cell.isFocus"
+								[attr.data-color]="cell.Color"
+								[attr.data-status]="cell.Status"
+								[style.--hall-event-bg]="'var(--ion-color-' + (cell.Color || 'medium') + ')'"
+								[style.--hall-event-text]="'var(--ion-color-' + (cell.Color || 'medium') + '-contrast)'"
+								[attr.title]="cell.title || cell.label"
+								(click)="onCalV2BookingClick(cell, i, $event)"
+								>{{ cell.label }}</span
+							>
+						</p>
+						}
+					</div>
+					}
+				</ng-template>
+			</datatable-column>
+			}
+		</app-data-table>
 	</div>
 	<div class="safe-max-width report-table-stage" [hidden]="viewMode !== 'ledger'">
 		<app-data-table

@@ -40,6 +40,15 @@ import {
 	leafIdsForHalls,
 } from './hall-booking-filter.util';
 import {
+	buildCalV2Columns,
+	buildCalV2Rows,
+	calV2CollapsedIdsForExpandAll,
+	flattenHallResourceRows,
+	HallCalV2Column,
+	HallCalV2Row,
+	toggleCalV2CollapsedId,
+} from './hall-booking-calendar-v2.util';
+import {
 	buildLedgerHallColumns,
 	buildLedgerRows,
 	fcViewFromRangeUnit,
@@ -126,13 +135,21 @@ export class HallBookingPage extends PageBase {
 	/** True once deep-link focus ids are set — loadedData runs blink/scroll after paint. */
 	private deepLinkFocusPending = false;
 
-	/** Calendar vs ledger (datatable days × halls). Restored from localStorage unless ?mode= is set. */
+	/** Calendar / calendar-v2 / ledger. Restored from localStorage unless ?mode= is set. */
 	viewMode: HallBookingViewMode = readStoredHallBookingViewMode() || 'calendar';
 	/** Day / Week / Month — restored from localStorage unless ?view= is set (in-page sync only). */
 	rangeUnit: HallLedgerRangeUnit = readStoredHallBookingRangeUnit() || 'week';
 	anchorDate: Date = new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate());
 	ledgerColumns: HallLedgerColumn[] = [];
 	ledgerRows: any[] = [];
+	/** Calendar v2: halls × day/hour slots (datatable). */
+	calV2Columns: HallCalV2Column[] = [];
+	calV2Rows: HallCalV2Row[] = [];
+	/** Parent resource ids whose children are hidden (expand/collapse). */
+	calV2CollapsedIds: string[] = [];
+	private calV2CollapsedSet = new Set<string>();
+	/** Last resource tree for expand-all / rebuild without re-query. */
+	private lastResourceTree: any[] = [];
 	/** Click Date cell to toggle row highlight (datatable `.selected` look). */
 	highlightedLedgerDateKey: string | null = null;
 	isOpenPickDate = false;
@@ -477,6 +494,10 @@ export class HallBookingPage extends PageBase {
 		super.loadedData(event);
 	}
 
+	isCalV2Collapsed(id: string): boolean {
+		return this.calV2CollapsedSet.has(String(id || ''));
+	}
+
 	/** Wire FullCalendar after it mounts (initial load or switch back from ledger). */
 	private syncCalendarAfterMount() {
 		this.fc = this.calendarComponent?.getApi?.();
@@ -507,7 +528,7 @@ export class HallBookingPage extends PageBase {
 		if (!this.focusBookingId && !this.focusOpportunityId) return;
 		const delay = attempt === 0 ? 160 : 100;
 		setTimeout(() => {
-			const el = pickVisibleFocusElement(document.querySelectorAll('.fc-event.hall-event-focus, .hall-ledger-event.hall-event-focus'));
+			const el = pickVisibleFocusElement(document.querySelectorAll('.fc-event.hall-event-focus, .hall-ledger-event.hall-event-focus, .hall-cal-v2-table .hall-ledger-event.hall-event-focus'));
 			if (!el) {
 				if (attempt < 10) this.scrollFocusEventIntoView(attempt + 1);
 				return;
@@ -697,8 +718,10 @@ export class HallBookingPage extends PageBase {
 	 */
 	private refreshCalendarView() {
 		const { resources, bookings, hallIdsWithLines } = this.applyResourceTree(this.bookingRows);
-		// Pass the same resource tree so ledger column order = calendar row order.
+		this.lastResourceTree = resources || [];
+		// Pass the same resource tree so ledger / calendar-v2 order = calendar row order.
 		this.refreshLedgerView(bookings, resources);
+		this.refreshCalV2View(bookings, resources);
 		const events = this.buildCalendarEvents(bookings, resources, hallIdsWithLines);
 		this.calendarOptions.resources = resources;
 		this.calendarOptions.events = events;
@@ -717,6 +740,36 @@ export class HallBookingPage extends PageBase {
 			requestAnimationFrame(() => {
 				this.suppressDatesSet = false;
 			});
+		}
+	}
+
+	/** Rebuild Calendar v2 datatable (halls × day/hour) from the same tree + bookings. */
+	private refreshCalV2View(bookings?: any[], resources?: any[]) {
+		const tree = resources?.length ? resources : this.lastResourceTree;
+		const visible = this.resolveVisible(bookings ?? this.bookingRows);
+		const liveTree =
+			tree?.length
+				? tree
+				: buildHallResourceTree({
+						halls: visible.halls,
+						lines: visible.lines,
+						branches: this.branchMeta(),
+						bookings: visible.bookings,
+						floorLabel: (f) => {
+							const floorWord = this.translate.instant('Floor') || 'Floor';
+							return f ? `${floorWord} ${f}` : floorWord;
+						},
+					});
+		this.lastResourceTree = liveTree || [];
+		this.calV2Columns = buildCalV2Columns(this.anchorDate, this.rangeUnit, 1);
+		const flat = flattenHallResourceRows(this.lastResourceTree, this.calV2CollapsedIds);
+		this.calV2Rows = buildCalV2Rows(flat, this.calV2Columns, visible.bookings, this.statusColor, {
+			bookingId: this.focusBookingId,
+			opportunityId: this.focusOpportunityId,
+		});
+		if (this.viewMode === 'calendar-v2') {
+			this.scrollFocusEventIntoView();
+			this.beginFocusBlinkCountdown();
 		}
 	}
 
@@ -1052,10 +1105,10 @@ export class HallBookingPage extends PageBase {
 		this.location.replaceState(q ? `${path}?${q}` : path);
 	}
 
-	/** Switch calendar ↔ ledger keeping the same anchorDate + Day/Week/Month window. */
+	/** Switch calendar ↔ calendar-v2 ↔ ledger keeping the same anchorDate + Day/Week/Month window. */
 	onViewModeChange(ev: CustomEvent) {
 		const mode = ev?.detail?.value as HallBookingViewMode;
-		if (mode !== 'calendar' && mode !== 'ledger') return;
+		if (mode !== 'calendar' && mode !== 'calendar-v2' && mode !== 'ledger') return;
 		if (mode === this.viewMode) return;
 		this.viewMode = mode;
 		writeStoredHallBookingViewMode(mode);
@@ -1071,16 +1124,64 @@ export class HallBookingPage extends PageBase {
 		}
 		{
 			const { resources, bookings } = this.applyResourceTree(this.bookingRows);
-			this.refreshLedgerView(bookings, resources);
+			this.lastResourceTree = resources || [];
+			if (mode === 'ledger') this.refreshLedgerView(bookings, resources);
+			else this.refreshCalV2View(bookings, resources);
 		}
 		const { from, to } = this.visibleRange();
 		const key = `${from.getTime()}:${to.getTime()}`;
 		if (key !== this.lastVisibleRangeKey) this.reloadEventsForVisibleRange();
-		else this.refreshLedgerView();
+		else if (mode === 'ledger') this.refreshLedgerView();
+		else this.refreshCalV2View();
 	}
 
 	trackLedgerCol = (_: number, col: HallLedgerColumn) => col?.Id;
+	trackCalV2Col = (_: number, col: HallCalV2Column) => col?.Id;
 	formatLedgerTotal = formatLedgerTotal;
+
+	toggleCalV2Row(row: HallCalV2Row, ev?: Event) {
+		ev?.stopPropagation?.();
+		if (!row?.hasChildren) return;
+		this.calV2CollapsedIds = toggleCalV2CollapsedId(this.calV2CollapsedIds, row.Id);
+		this.calV2CollapsedSet = new Set(this.calV2CollapsedIds);
+		this.resourcesExpanded = this.calV2CollapsedIds.length === 0;
+		this.refreshCalV2View();
+	}
+
+	toggleCalV2ExpandAll(ev?: Event) {
+		ev?.stopPropagation?.();
+		const expand = !this.resourcesExpanded;
+		this.resourcesExpanded = expand;
+		this.calV2CollapsedIds = calV2CollapsedIdsForExpandAll(this.lastResourceTree, expand);
+		this.calV2CollapsedSet = new Set(this.calV2CollapsedIds);
+		this.refreshCalV2View();
+	}
+
+	onCalV2BookingClick(cell: HallLedgerCellBooking, row: HallCalV2Row, ev: Event) {
+		ev?.stopPropagation?.();
+		if (!cell?.raw) return;
+		const booking = cell.raw;
+		this.openBook({ IDHall: booking.IDHall || row.IDHall, Id: booking.IDHall || row.IDHall, Name: booking.HallName || row.Name }, booking);
+	}
+
+	onCalV2CellClick(row: HallCalV2Row, col: HallCalV2Column, ev: Event) {
+		ev?.stopPropagation?.();
+		if (!row?.isBookable || row?.isGroup) return;
+		const cells: HallLedgerCellBooking[] = row?.[col.property] || [];
+		if (cells.length) return;
+		const hallId = Number(row.IDHall);
+		if (!Number.isFinite(hallId) || hallId <= 0) return;
+		let from: Date | undefined;
+		let to: Date | undefined;
+		if (col?.unit === 'hour') {
+			from = new Date(col.start);
+			to = new Date(col.end);
+		} else if (col?.start) {
+			from = new Date(col.start.getFullYear(), col.start.getMonth(), col.start.getDate(), 11, 0, 0);
+			to = new Date(col.start.getFullYear(), col.start.getMonth(), col.start.getDate(), 15, 0, 0);
+		}
+		this.openBook({ IDHall: hallId, Id: hallId, Name: row.Name }, null, from, to);
+	}
 
 	onLedgerBookingClick(cell: HallLedgerCellBooking, col: HallLedgerColumn, ev: Event) {
 		ev?.stopPropagation?.();
