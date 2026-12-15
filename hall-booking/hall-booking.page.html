@@ -80,8 +80,8 @@
 	</ion-popover>
 </ion-header>
 
-<!-- scrollx must be static: appScrollbarTheme only reads it in the constructor (same as flat list). -->
-<ion-content [fullscreen]="true" appScrollbarTheme class="left scrollx" [forceOverscroll]="false">
+<!-- scrollx class: appScrollbarTheme (scrollbar CSS). [scrollX]="true": Ionic enables .scroll-x so month/week tables can pan horizontally. -->
+<ion-content [fullscreen]="true" [scrollX]="true" appScrollbarTheme class="left scrollx" [forceOverscroll]="false">
 	<!-- Spinner only — keep calendar mounted when switching ledger so week/day range does not jump. -->
 	<app-page-message [showSpinner]="pageConfig.showSpinner" [itemsLength]="1"></app-page-message>
 
