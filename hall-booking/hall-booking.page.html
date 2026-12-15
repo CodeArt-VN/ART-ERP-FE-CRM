@@ -150,17 +150,8 @@
 				</ng-template>
 			</datatable-column>
 			@for (col of calV2Columns; track trackCalV2Col($index, col)) {
-			<!-- Day slots share ledger hall column width (hall-ledger-hall-col); hour slots same class for equal width. -->
-			<datatable-column
-				class="col-name hall-ledger-hall-col hall-cal-v2-slot-col"
-				[class.hall-ledger-weekend]="col.isWeekend"
-				[class.hall-ledger-today]="col.isToday"
-				[name]="col.label"
-				[property]="col.property"
-				[canFilter]="false"
-				[canSort]="false"
-				[minWidth]="140"
-			>
+			<!-- class MUST be the @Input string (calV2SlotColClass) — host [class.x] never reaches .cell -->
+			<datatable-column [class]="calV2SlotColClass(col)" [name]="col.label" [property]="col.property" [canFilter]="false" [canSort]="false" [minWidth]="140">
 				<ng-template datatable-header-template>
 					<span class="hall-cal-v2-slot-head" [class.hall-ledger-weekend]="col.isWeekend" [class.hall-ledger-today]="col.isToday">
 						{{ col.label }} @if (col.WeekdayKey || col.LunarLabel) {

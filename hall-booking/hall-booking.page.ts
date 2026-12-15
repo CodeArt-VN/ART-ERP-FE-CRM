@@ -43,6 +43,7 @@ import {
 	buildCalV2Columns,
 	buildCalV2Rows,
 	calV2CollapsedIdsForExpandAll,
+	calV2SlotColClass,
 	flattenHallResourceRows,
 	HallCalV2Column,
 	HallCalV2Row,
@@ -1137,6 +1138,7 @@ export class HallBookingPage extends PageBase {
 
 	trackLedgerCol = (_: number, col: HallLedgerColumn) => col?.Id;
 	trackCalV2Col = (_: number, col: HallCalV2Column) => col?.Id;
+	calV2SlotColClass = calV2SlotColClass;
 	formatLedgerTotal = formatLedgerTotal;
 
 	toggleCalV2Row(row: HallCalV2Row, ev?: Event) {

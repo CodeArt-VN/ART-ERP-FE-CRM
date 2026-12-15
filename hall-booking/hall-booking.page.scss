@@ -746,16 +746,21 @@
 	}
 
 	/*
-	 * Weekend / today on SLOT COLUMNS — same tokens as ledger day rows
-	 * (.hall-ledger-weekend wash, .hall-ledger-today red 1px bottom).
+	 * Weekend / today on SLOT COLUMNS — same tokens as ledger day rows.
+	 * Classes must be on `.cell` via column.class (calV2SlotColClass), not only on inner span.
+	 * :has() covers header span markers as a secondary paint path.
 	 */
 	.row.header .hall-cal-v2-slot-col.hall-ledger-weekend,
-	.row:not(.header) .hall-cal-v2-slot-col.hall-ledger-weekend {
+	.row:not(.header) .hall-cal-v2-slot-col.hall-ledger-weekend,
+	.row.header .hall-cal-v2-slot-col:has(.hall-ledger-weekend),
+	.row:not(.header) .hall-cal-v2-slot-col:has(.hall-ledger-weekend) {
 		background-color: rgba(var(--table-header-background-rgb, 248, 249, 251), 0.55);
 	}
 
 	.row.header .hall-cal-v2-slot-col.hall-ledger-today,
-	.row:not(.header) .hall-cal-v2-slot-col.hall-ledger-today {
+	.row:not(.header) .hall-cal-v2-slot-col.hall-ledger-today,
+	.row.header .hall-cal-v2-slot-col:has(.hall-ledger-today),
+	.row:not(.header) .hall-cal-v2-slot-col:has(.hall-ledger-today) {
 		box-shadow: inset 0 -1px 0 0 var(--ion-color-danger);
 	}
 }

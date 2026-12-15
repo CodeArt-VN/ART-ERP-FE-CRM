@@ -226,4 +226,16 @@ export function calV2CollapsedIdsForExpandAll(tree: any[], expand: boolean): str
 	return ids;
 }
 
+/**
+ * Classes forwarded to datatable header/body cells via `@Input() class`.
+ * Do NOT use host `[class.x]` on `<datatable-column>` — those stay on the
+ * directive host and never reach `.cell` (cells bind `[class]="column.class"`).
+ */
+export function calV2SlotColClass(col: Pick<HallCalV2Column, 'isWeekend' | 'isToday'> | null | undefined): string {
+	let cls = 'col-name hall-ledger-hall-col hall-cal-v2-slot-col';
+	if (col?.isWeekend) cls += ' hall-ledger-weekend';
+	if (col?.isToday) cls += ' hall-ledger-today';
+	return cls;
+}
+
 export { formatLedgerTotal };

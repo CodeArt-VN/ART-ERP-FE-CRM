@@ -2,6 +2,7 @@ import {
 	buildCalV2Columns,
 	buildCalV2Rows,
 	calV2CollapsedIdsForExpandAll,
+	calV2SlotColClass,
 	calV2SlotUnit,
 	flattenHallResourceRows,
 	toggleCalV2CollapsedId,
@@ -44,6 +45,16 @@ describe('hall-booking-calendar-v2.util', () => {
 		const hit = cols.find((c) => c.Id === todayKey);
 		expect(hit?.isToday).toBe(true);
 		expect(cols.filter((c) => c.isToday).length).toBe(1);
+	});
+
+	it('calV2SlotColClass puts weekend/today on the string that datatable cells bind', () => {
+		expect(calV2SlotColClass({ isWeekend: false, isToday: false })).toBe('col-name hall-ledger-hall-col hall-cal-v2-slot-col');
+		expect(calV2SlotColClass({ isWeekend: true, isToday: false })).toContain('hall-ledger-weekend');
+		expect(calV2SlotColClass({ isWeekend: false, isToday: true })).toContain('hall-ledger-today');
+		expect(calV2SlotColClass({ isWeekend: true, isToday: true })).toContain('hall-ledger-weekend');
+		expect(calV2SlotColClass({ isWeekend: true, isToday: true })).toContain('hall-ledger-today');
+		// Must keep hall-ledger-hall-col so width matches ledger.
+		expect(calV2SlotColClass({ isWeekend: true, isToday: false })).toContain('hall-ledger-hall-col');
 	});
 
 	it('flattenHallResourceRows respects collapsed parents', () => {
