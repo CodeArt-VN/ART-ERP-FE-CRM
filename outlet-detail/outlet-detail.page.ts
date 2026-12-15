@@ -292,7 +292,11 @@ export class OutletDetailPage extends PageBase {
 				IDPartner: this.item.Id,
 				canEdit: this.pageConfig.canEdit,
 			},
-			cssClass: 'modal90vh',
+			cssClass: 'form-1column',
+			breakpoints: [0, 0.25, 0.5, 0.75, 1],
+			initialBreakpoint: 0.75,
+			handleBehavior: 'cycle',
+			expandToScroll: false,
 		});
 
 		await modal.present();
@@ -626,9 +630,12 @@ export class OutletDetailPage extends PageBase {
 						},
 					],
 				},
-				// cssClass: 'modal90',
 			},
-			cssClass: 'modal90',
+			cssClass: 'form-2columns',
+			breakpoints: [0, 0.25, 0.5, 0.75, 1],
+			initialBreakpoint: 0.75,
+			handleBehavior: 'cycle',
+			expandToScroll: false,
 		});
 
 		await modal.present();

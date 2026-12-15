@@ -137,7 +137,11 @@ export class AttendanceBookingPage extends PageBase {
 	//             item: i,
 	//             id: i.Id
 	//         },
-	//         cssClass: 'my-custom-class'
+	//         cssClass: 'form-1column',
+	//         breakpoints: [0, 0.25, 0.5, 0.75, 1],
+	//         initialBreakpoint: 0.75,
+	//         handleBehavior: 'cycle',
+	//         expandToScroll: false,
 	//     });
 	//     return await modal.present();
 	// }

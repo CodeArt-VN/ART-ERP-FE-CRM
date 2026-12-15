@@ -201,7 +201,11 @@ export class BpTaxAddressComponent extends PageBase {
 				IDPartner: this.query.IDPartner,
 				canEdit: this.canEdit,
 			},
-			cssClass: 'modal90vh',
+			cssClass: 'form-1column',
+			breakpoints: [0, 0.25, 0.5, 0.75, 1],
+			initialBreakpoint: 0.75,
+			handleBehavior: 'cycle',
+			expandToScroll: false,
 		});
 
 		await modal.present();

@@ -252,7 +252,11 @@ export class MCPDetailPage extends PageBase {
 			componentProps: {
 				id: this.item.Id,
 			},
-			cssClass: 'modal90',
+			cssClass: 'form-2columns',
+			breakpoints: [0, 0.25, 0.5, 0.75, 1],
+			initialBreakpoint: 0.75,
+			handleBehavior: 'cycle',
+			expandToScroll: false,
 		});
 
 		await modal.present();

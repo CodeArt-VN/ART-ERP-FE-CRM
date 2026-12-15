@@ -109,6 +109,10 @@ export class BpTaxAddressModal extends PageBase {
 		return this.saveChange2(form, null);
 	}
 
+	saveChange() {
+		return this.saveAddress(this.formGroup);
+	}
+
 	savedChange(savedItem = null, form = this.formGroup) {
 		super.savedChange(savedItem, form);
 		if (!savedItem) return;
