@@ -22,7 +22,7 @@ import { buildCalV2Columns, calV2SlotColClass } from './hall-booking-calendar-v2
 			}
 			:host ::ng-deep app-data-table.hall-cal-v2-table .row.header .hall-cal-v2-slot-col.hall-ledger-today,
 			:host ::ng-deep app-data-table.hall-cal-v2-table .row:not(.header) .hall-cal-v2-slot-col.hall-ledger-today {
-				box-shadow: inset 0 -1px 0 0 var(--ion-color-danger);
+				box-shadow: inset 1px 0 0 0 var(--ion-color-danger);
 			}
 			:host ::ng-deep app-data-table.hall-cal-v2-table .hall-ledger-hall-col {
 				flex: 0 0 140px;
