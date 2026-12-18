@@ -387,17 +387,60 @@
 	}
 }
 
+/* While dragging the name-column resize handle. */
+:host.hall-cal-v2-resizing {
+	cursor: col-resize;
+	user-select: none;
+}
+
+:host.hall-cal-v2-resizing ::ng-deep app-data-table.hall-cal-v2-table .hall-cal-v2-name-resize::after {
+	opacity: 1;
+}
+
 /* Calendar v2 layout only — weekend paint uses shared --hall-ledger-weekend-* on .hall-ledger-table. */
 :host ::ng-deep app-data-table.hall-cal-v2-table {
 	.hall-cal-v2-name-col {
-		flex: 0 0 220px;
-		min-width: 180px;
-		max-width: 260px;
+		position: relative;
+		overflow: visible;
+		flex: 0 0 var(--hall-cal-v2-name-col-width, 220px);
+		min-width: var(--hall-cal-v2-name-col-width, 220px);
+		max-width: var(--hall-cal-v2-name-col-width, 220px);
 	}
 
 	.hall-cal-v2-name-col.col-sticky {
 		left: 0;
 		z-index: 3;
+	}
+
+	/* Drag handle on the right edge of the sticky Name header. */
+	.hall-cal-v2-name-resize {
+		position: absolute;
+		top: 0;
+		right: -3px;
+		width: 8px;
+		height: 100%;
+		z-index: 5;
+		cursor: col-resize;
+		touch-action: none;
+		user-select: none;
+	}
+
+	.hall-cal-v2-name-resize::after {
+		content: '';
+		position: absolute;
+		top: 18%;
+		bottom: 18%;
+		left: 3px;
+		width: 2px;
+		border-radius: 1px;
+		background: rgba(var(--ion-color-medium-rgb, 152, 154, 162), 0.65);
+		opacity: 0;
+		transition: opacity 0.12s ease;
+	}
+
+	.hall-cal-v2-name-col:hover .hall-cal-v2-name-resize::after,
+	.hall-cal-v2-name-resize:hover::after {
+		opacity: 1;
 	}
 
 	/* Tree header — same pattern as json-viewer / datatable trees. */

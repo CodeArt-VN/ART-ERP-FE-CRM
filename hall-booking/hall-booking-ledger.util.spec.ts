@@ -1,16 +1,25 @@
 import {
 	buildLedgerHallColumns,
 	buildLedgerRows,
+	clampHallBookingCalNameColWidth,
 	fcViewFromRangeUnit,
+	fitHallBookingCalNameColWidth,
 	formatLedgerTotal,
+	HALL_BOOKING_CAL_NAME_COL_FIT_PAD,
+	HALL_BOOKING_CAL_NAME_COL_WIDTH_DEFAULT,
+	HALL_BOOKING_CAL_NAME_COL_WIDTH_KEY,
+	HALL_BOOKING_CAL_NAME_COL_WIDTH_MAX,
+	HALL_BOOKING_CAL_NAME_COL_WIDTH_MIN,
 	HALL_BOOKING_RANGE_UNIT_KEY,
 	HALL_BOOKING_VIEW_MODE_KEY,
 	hallBookingModeFromQuery,
 	hallBookingRangeUnitFromValue,
 	ledgerDayList,
 	ledgerRangeBounds,
+	nextHallBookingCalNameColWidth,
 	rangeUnitFromFcView,
 	mergeHallBookingQueryParams,
+	readStoredHallBookingCalNameColWidth,
 	readStoredHallBookingRangeUnit,
 	readStoredHallBookingViewMode,
 	shiftLedgerAnchor,
@@ -19,6 +28,7 @@ import {
 	toDateLabel,
 	toWeekdayKey,
 	toggleLedgerHighlightKey,
+	writeStoredHallBookingCalNameColWidth,
 	writeStoredHallBookingRangeUnit,
 	writeStoredHallBookingViewMode,
 } from './hall-booking-ledger.util';
@@ -97,6 +107,43 @@ describe('hall-booking-ledger.util', () => {
 		expect(readStoredHallBookingRangeUnit(storage)).toBe('day');
 		writeStoredHallBookingRangeUnit('week', storage);
 		expect(readStoredHallBookingRangeUnit(storage)).toBe('week');
+	});
+
+	it('clampHallBookingCalNameColWidth respects min/max/default', () => {
+		expect(clampHallBookingCalNameColWidth(220)).toBe(220);
+		expect(clampHallBookingCalNameColWidth(HALL_BOOKING_CAL_NAME_COL_WIDTH_MIN - 40)).toBe(HALL_BOOKING_CAL_NAME_COL_WIDTH_MIN);
+		expect(clampHallBookingCalNameColWidth(HALL_BOOKING_CAL_NAME_COL_WIDTH_MAX + 80)).toBe(HALL_BOOKING_CAL_NAME_COL_WIDTH_MAX);
+		expect(clampHallBookingCalNameColWidth(Number.NaN)).toBe(HALL_BOOKING_CAL_NAME_COL_WIDTH_DEFAULT);
+		expect(clampHallBookingCalNameColWidth(null)).toBe(HALL_BOOKING_CAL_NAME_COL_WIDTH_DEFAULT);
+		expect(nextHallBookingCalNameColWidth(220, 50)).toBe(270);
+		expect(nextHallBookingCalNameColWidth(220, -200)).toBe(HALL_BOOKING_CAL_NAME_COL_WIDTH_MIN);
+		expect(nextHallBookingCalNameColWidth(220, 500)).toBe(HALL_BOOKING_CAL_NAME_COL_WIDTH_MAX);
+	});
+
+	it('fitHallBookingCalNameColWidth takes max content + pad then clamps', () => {
+		expect(fitHallBookingCalNameColWidth([100, 180, 160])).toBe(180 + HALL_BOOKING_CAL_NAME_COL_FIT_PAD);
+		expect(fitHallBookingCalNameColWidth([10], 0)).toBe(HALL_BOOKING_CAL_NAME_COL_WIDTH_MIN);
+		expect(fitHallBookingCalNameColWidth([500], 0)).toBe(HALL_BOOKING_CAL_NAME_COL_WIDTH_MAX);
+		expect(fitHallBookingCalNameColWidth([])).toBe(clampHallBookingCalNameColWidth(HALL_BOOKING_CAL_NAME_COL_FIT_PAD));
+		expect(fitHallBookingCalNameColWidth(null)).toBe(clampHallBookingCalNameColWidth(HALL_BOOKING_CAL_NAME_COL_FIT_PAD));
+	});
+
+	it('read/writeStoredHallBookingCalNameColWidth round-trip + clamp', () => {
+		const mem: Record<string, string> = {};
+		const storage = {
+			getItem: (k: string) => mem[k] ?? null,
+			setItem: (k: string, v: string) => {
+				mem[k] = v;
+			},
+		};
+		expect(readStoredHallBookingCalNameColWidth(storage)).toBeNull();
+		writeStoredHallBookingCalNameColWidth(300, storage);
+		expect(mem[HALL_BOOKING_CAL_NAME_COL_WIDTH_KEY]).toBe('300');
+		expect(readStoredHallBookingCalNameColWidth(storage)).toBe(300);
+		writeStoredHallBookingCalNameColWidth(9999, storage);
+		expect(readStoredHallBookingCalNameColWidth(storage)).toBe(HALL_BOOKING_CAL_NAME_COL_WIDTH_MAX);
+		storage.setItem(HALL_BOOKING_CAL_NAME_COL_WIDTH_KEY, 'not-a-number');
+		expect(readStoredHallBookingCalNameColWidth(storage)).toBeNull();
 	});
 
 	it('rangeUnitFromFcView / fcViewFromRangeUnit round-trip', () => {

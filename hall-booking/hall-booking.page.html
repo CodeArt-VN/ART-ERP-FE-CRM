@@ -96,6 +96,7 @@
 	>
 		<app-data-table
 			class="box-shadow hall-ledger-table hall-cal-v2-table"
+			[style.--hall-cal-v2-name-col-width.px]="calNameColWidth"
 			[rows]="calV2Rows"
 			[trackBy]="'Id'"
 			[showSpinner]="false"
@@ -104,7 +105,7 @@
 			[mobileFilter]="false"
 			[virtualScroll]="false"
 		>
-			<datatable-column class="col-name hall-cal-v2-name-col" name="Name" property="Name" [sticky]="true" [canFilter]="false" [canSort]="false" [minWidth]="180" [width]="220">
+			<datatable-column class="col-name hall-cal-v2-name-col" name="Name" property="Name" [sticky]="true" [canFilter]="false" [canSort]="false">
 				<ng-template datatable-header-template>
 					<!-- Same expand-all icons as app-data-table tree (json-viewer): add/remove-circle. -->
 					<span class="hall-cal-v2-expand-all">
@@ -116,6 +117,14 @@
 						></ion-icon>
 						<span class="clickable" (click)="toggleCalV2ExpandAll($event)">{{ 'Name' | translate }}</span>
 					</span>
+					<span
+						class="hall-cal-v2-name-resize"
+						role="separator"
+						aria-orientation="vertical"
+						[attr.title]="'Resize' | translate"
+						(pointerdown)="onCalNameColResizeStart($event)"
+						(dblclick)="onCalNameColFit($event)"
+					></span>
 				</ng-template>
 				<ng-template let-i="row" datatable-cell-template>
 					<div

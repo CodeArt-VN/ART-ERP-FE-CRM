@@ -1,4 +1,4 @@
-import { Component, HostListener, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, HostBinding, HostListener, inject, ChangeDetectionStrategy } from '@angular/core';
 import { Location } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { Subscription } from 'rxjs';
@@ -61,12 +61,17 @@ import {
 	ledgerDayList,
 	ledgerRangeBounds,
 	toggleLedgerHighlightKey,
+	fitHallBookingCalNameColWidth,
+	HALL_BOOKING_CAL_NAME_COL_WIDTH_DEFAULT,
 	mergeHallBookingQueryParams,
+	nextHallBookingCalNameColWidth,
 	rangeUnitFromFcView,
+	readStoredHallBookingCalNameColWidth,
 	readStoredHallBookingRangeUnit,
 	readStoredHallBookingViewMode,
 	shiftLedgerAnchor,
 	toDateKey,
+	writeStoredHallBookingCalNameColWidth,
 	writeStoredHallBookingRangeUnit,
 	writeStoredHallBookingViewMode,
 } from './hall-booking-ledger.util';
@@ -129,6 +134,12 @@ export class HallBookingPage extends PageBase {
 	viewMode: HallBookingViewMode = readStoredHallBookingViewMode() || 'calendar';
 	/** Day / Week / Month — restored from localStorage unless ?view= is set (in-page sync only). */
 	rangeUnit: HallLedgerRangeUnit = readStoredHallBookingRangeUnit() || 'week';
+	/** Calendar name-column width (px); CSS var + localStorage. */
+	calNameColWidth = readStoredHallBookingCalNameColWidth() ?? HALL_BOOKING_CAL_NAME_COL_WIDTH_DEFAULT;
+	private nameColResize: { pointerId: number; startX: number; startW: number; el: HTMLElement | null } | null = null;
+	/** Document listeners so release outside the thin handle still ends the drag. */
+	private readonly onDocNameColResizeMove = (ev: PointerEvent) => this.onCalNameColResizeMove(ev);
+	private readonly onDocNameColResizeEnd = (ev: PointerEvent) => this.onCalNameColResizeEnd(ev);
 	anchorDate: Date = new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate());
 	ledgerColumns: HallLedgerColumn[] = [];
 	ledgerRows: any[] = [];
@@ -144,6 +155,11 @@ export class HallBookingPage extends PageBase {
 	highlightedLedgerDateKey: string | null = null;
 	isOpenPickDate = false;
 	pickDateEvent?: Event;
+
+	@HostBinding('class.hall-cal-v2-resizing')
+	get isCalNameColResizing(): boolean {
+		return !!this.nameColResize;
+	}
 
 	/** Grid drag-select highlight keys (`row:col`). */
 	gridSelectKeys = new Set<string>();
@@ -321,6 +337,7 @@ export class HallBookingPage extends PageBase {
 	}
 
 	ionViewWillLeave() {
+		this.endCalNameColResize(true);
 		if (this.focusBlinkTimer) {
 			clearTimeout(this.focusBlinkTimer);
 			this.focusBlinkTimer = null;
@@ -931,10 +948,123 @@ export class HallBookingPage extends PageBase {
 		return this.gridBlockedKeys.has(gridSelectKey(rowIndex, colIndex));
 	}
 
+	onCalNameColResizeStart(ev: PointerEvent) {
+		if (ev.button != null && ev.button !== 0) return;
+		// Do not preventDefault — that suppresses dblclick (fit-to-column).
+		ev.stopPropagation();
+		this.endCalNameColResize(true);
+		const el = (ev.currentTarget as HTMLElement) || null;
+		this.nameColResize = {
+			pointerId: ev.pointerId,
+			startX: ev.clientX,
+			startW: this.calNameColWidth,
+			el,
+		};
+		document.addEventListener('pointermove', this.onDocNameColResizeMove, true);
+		document.addEventListener('pointerup', this.onDocNameColResizeEnd, true);
+		document.addEventListener('pointercancel', this.onDocNameColResizeEnd, true);
+		el?.addEventListener('lostpointercapture', this.onDocNameColResizeEnd, true);
+		try {
+			el?.setPointerCapture?.(ev.pointerId);
+		} catch {
+			/* ignore — document listeners still end the drag */
+		}
+	}
+
+	onCalNameColResizeMove(ev: PointerEvent) {
+		const drag = this.nameColResize;
+		if (!drag || ev.pointerId !== drag.pointerId) return;
+		ev.preventDefault();
+		ev.stopPropagation();
+		this.calNameColWidth = nextHallBookingCalNameColWidth(drag.startW, ev.clientX - drag.startX);
+	}
+
+	onCalNameColResizeEnd(ev: PointerEvent) {
+		const drag = this.nameColResize;
+		if (!drag) return;
+		if (ev?.pointerId != null && ev.pointerId !== drag.pointerId) return;
+		ev?.preventDefault?.();
+		ev?.stopPropagation?.();
+		this.endCalNameColResize(false);
+	}
+
+	/** Clear drag listeners; `revert` restores start width (Esc / leave), else persist. */
+	private endCalNameColResize(revert: boolean) {
+		const drag = this.nameColResize;
+		if (!drag) return;
+		if (revert) this.calNameColWidth = drag.startW;
+		else writeStoredHallBookingCalNameColWidth(this.calNameColWidth);
+		this.nameColResize = null;
+		document.removeEventListener('pointermove', this.onDocNameColResizeMove, true);
+		document.removeEventListener('pointerup', this.onDocNameColResizeEnd, true);
+		document.removeEventListener('pointercancel', this.onDocNameColResizeEnd, true);
+		drag.el?.removeEventListener('lostpointercapture', this.onDocNameColResizeEnd, true);
+		try {
+			if (drag.el?.hasPointerCapture?.(drag.pointerId)) {
+				drag.el.releasePointerCapture(drag.pointerId);
+			}
+		} catch {
+			/* ignore */
+		}
+	}
+
+	/** Double-click resize handle → fit Name column to visible content (then clamp + persist). */
+	onCalNameColFit(ev: MouseEvent) {
+		ev.preventDefault();
+		ev.stopPropagation();
+		this.endCalNameColResize(true);
+		const table =
+			(ev.currentTarget as HTMLElement)?.closest?.('app-data-table.hall-cal-v2-table') ||
+			(ev.target as Element | null)?.closest?.('app-data-table.hall-cal-v2-table');
+		if (!table) return;
+		const widths = this.measureCalNameColContentWidths(table);
+		this.calNameColWidth = fitHallBookingCalNameColWidth(widths);
+		writeStoredHallBookingCalNameColWidth(this.calNameColWidth);
+	}
+
+	/** Natural content widths for Name cells/header (ellipsis-safe via offscreen clone). */
+	private measureCalNameColContentWidths(table: Element): number[] {
+		const widths: number[] = [];
+		const probe = document.createElement('div');
+		probe.setAttribute('aria-hidden', 'true');
+		probe.style.cssText =
+			'position:absolute;left:-99999px;top:0;visibility:hidden;pointer-events:none;display:block;width:max-content;max-width:none;white-space:nowrap;';
+		document.body.appendChild(probe);
+		try {
+			table.querySelectorAll('.hall-cal-v2-name-col').forEach((cell) => {
+				const host = cell as HTMLElement;
+				const cs = getComputedStyle(host);
+				const pad = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+				const content = host.querySelector('.hall-cal-v2-name, .hall-cal-v2-expand-all') as HTMLElement | null;
+				if (!content) {
+					widths.push(Math.ceil(host.scrollWidth));
+					return;
+				}
+				const clone = content.cloneNode(true) as HTMLElement;
+				clone.querySelectorAll('.hall-cal-v2-name-text').forEach((t) => {
+					const el = t as HTMLElement;
+					el.style.maxWidth = 'none';
+					el.style.overflow = 'visible';
+					el.style.textOverflow = 'clip';
+					el.style.whiteSpace = 'nowrap';
+				});
+				clone.style.maxWidth = 'none';
+				clone.style.width = 'max-content';
+				clone.style.overflow = 'visible';
+				probe.replaceChildren(clone);
+				widths.push(Math.ceil(clone.getBoundingClientRect().width + pad));
+			});
+		} finally {
+			probe.remove();
+		}
+		return widths;
+	}
+
 	onGridPointerDown(ev: PointerEvent, mode: HallGridSelectMode) {
 		if (ev.button != null && ev.button !== 0) return;
 		const t = ev.target as Element | null;
 		if (t?.closest?.('.hall-ledger-event')) return;
+		if (t?.closest?.('.hall-cal-v2-name-resize')) return;
 		const ptr = gridPointerFromElement(t);
 		if (!ptr) return;
 		const matrix =
@@ -1025,6 +1155,10 @@ export class HallBookingPage extends PageBase {
 
 	@HostListener('document:keydown.escape')
 	onGridSelectEscape() {
+		if (this.nameColResize) {
+			this.endCalNameColResize(true);
+			return;
+		}
 		if (!this.gridDrag && !this.gridSelectKeys.size && !this.gridBlockedKeys.size) return;
 		this.clearGridDrag();
 		this.clearGridHighlight();
