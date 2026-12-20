@@ -58,7 +58,7 @@
 						[title]="(isContractOverdue(i) ? 'Overdue' : 'Event date') | translate"
 					>
 						<ion-icon name="calendar-outline"></ion-icon>
-						<ion-label>{{ i.EventDate | date: 'dd/MM/yyyy' }}</ion-label>
+						<ion-label>{{ i.EventDate | erpDate: 'dd/MM/yyyy' }}</ion-label>
 					</ion-chip>
 				</ng-template>
 			</datatable-column>

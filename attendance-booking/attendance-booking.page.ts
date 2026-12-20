@@ -46,7 +46,7 @@ export class AttendanceBookingPage extends PageBase {
 					if (a === b) {
 						return null;
 					}
-					return lib.dateFormat(record.PartyDate, 'dd/mm/yyyy');
+					return lib.formatDisplayDate(record.PartyDate);
 				},
 			},
 		];

@@ -111,8 +111,8 @@ export class MCPCustomerPickerModalPage extends PageBase {
 				}
 			}
 
-			i.OrderTimeText = i.OrderDate ? lib.dateFormat(i.OrderDate, 'hh:MM') : '';
-			i.OrderDateText = i.OrderDate ? lib.dateFormat(i.OrderDate, 'dd/mm/yy') : '';
+			i.OrderTimeText = i.OrderDate ? lib.formatDisplayTime(i.OrderDate) : '';
+			i.OrderDateText = i.OrderDate ? lib.formatDisplayDate(i.OrderDate) : '';
 			i.Query = i.OrderDate ? lib.dateFormat(i.OrderDate, 'yyyy-mm-dd') : '';
 			i.OriginalTotalText = lib.currencyFormat(i.OriginalTotalAfterTax);
 			i.ProductWeightText = lib.formatMoney(i.ProductWeight, 2);

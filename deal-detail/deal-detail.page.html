@@ -167,7 +167,7 @@
 										} @if (taskDueMap[t.Id] === 'due-today') {
 										<span class="task-due-badge is-today">{{ 'Due today' | translate }}</span>
 										}
-										<span class="task-due">{{ t.DueDate | date: 'dd/MM/yyyy' }}</span>
+										<span class="task-due">{{ t.DueDate | erpDate: 'dd/MM/yyyy' }}</span>
 										}
 									</div>
 									@if (t.Guide) {
@@ -262,7 +262,7 @@
 						} @if (lostInfo.lostDate) {
 						<div class="kv-row">
 							<span class="kv-label">{{ 'Closed date' | translate }}</span>
-							<span>{{ lostInfo.lostDate | date: 'dd/MM/yyyy HH:mm' }}</span>
+							<span>{{ lostInfo.lostDate | erpDate: 'dd/MM/yyyy HH:mm' }}</span>
 						</div>
 						}
 					</div>
@@ -475,9 +475,9 @@
 									[class.gap-down]="lastEv && day.longGapAfter"
 								>
 									@if (firstEv) {
-									<span class="journal-day-label">{{ day.dayMs | date: 'dd/MM/yyyy' }}</span>
+									<span class="journal-day-label">{{ day.dayMs | erpDate: 'dd/MM/yyyy' }}</span>
 									}
-									<span class="journal-time">{{ ev.dateMs | date: 'HH:mm' }}</span>
+									<span class="journal-time">{{ ev.dateMs | erpDate: 'HH:mm' }}</span>
 									<span class="journal-dot" [style.--dot-color]="'var(--ion-color-' + ev.color + ')'">
 										<ion-icon [name]="ev.icon"></ion-icon>
 									</span>
@@ -650,9 +650,9 @@
 									<div class="hall-booking-card-time">
 										<ion-icon name="time-outline"></ion-icon>
 										<span>
-											{{ b.DateTimeFrom | date: 'dd/MM/yyyy HH:mm' }}
+											{{ b.DateTimeFrom | erpDate: 'dd/MM/yyyy HH:mm' }}
 											<span class="hall-booking-card-sep">–</span>
-											{{ b.DateTimeTo | date: 'dd/MM/yyyy HH:mm' }}
+											{{ b.DateTimeTo | erpDate: 'dd/MM/yyyy HH:mm' }}
 										</span>
 									</div>
 								</button>
@@ -698,16 +698,16 @@
 									<div class="info-list">
 										<div class="info-row">
 											<span class="info-label">{{ 'Event date' | translate }}</span>
-											<span class="info-value" [class.is-empty]="!item.EventDate">{{ item.EventDate ? (item.EventDate | date: 'dd/MM/yyyy') : '—' }}</span>
+											<span class="info-value" [class.is-empty]="!item.EventDate">{{ item.EventDate ? (item.EventDate | erpDate: 'dd/MM/yyyy') : '—' }}</span>
 										</div>
 										<div class="info-row">
 											<span class="info-label">{{ 'Start date' | translate }}</span>
-											<span class="info-value" [class.is-empty]="!item.StartDate">{{ item.StartDate ? (item.StartDate | date: 'dd/MM/yyyy') : '—' }}</span>
+											<span class="info-value" [class.is-empty]="!item.StartDate">{{ item.StartDate ? (item.StartDate | erpDate: 'dd/MM/yyyy') : '—' }}</span>
 										</div>
 										<div class="info-row">
 											<span class="info-label">{{ 'Predicted closing date' | translate }}</span>
 											<span class="info-value" [class.is-empty]="!item.PredictedClosingDate"
-												>{{ item.PredictedClosingDate ? (item.PredictedClosingDate | date: 'dd/MM/yyyy') : '—' }}</span
+												>{{ item.PredictedClosingDate ? (item.PredictedClosingDate | erpDate: 'dd/MM/yyyy') : '—' }}</span
 											>
 										</div>
 									</div>
@@ -749,10 +749,10 @@
 								</div>
 								<div class="info-audit">
 									@if (item.CreatedBy) {
-									<span>{{ 'Created by' | translate }}: {{ item.CreatedBy }}@if (item.CreatedDate) { · {{ item.CreatedDate | date: 'dd/MM/yyyy HH:mm' }} }</span>
+									<span>{{ 'Created by' | translate }}: {{ item.CreatedBy }}@if (item.CreatedDate) { · {{ item.CreatedDate | erpDate: 'dd/MM/yyyy HH:mm' }} }</span>
 									} @if (item.ModifiedBy) {
 									<span
-										>{{ 'Last modified by' | translate }}: {{ item.ModifiedBy }}@if (item.ModifiedDate) { · {{ item.ModifiedDate | date: 'dd/MM/yyyy HH:mm' }}
+										>{{ 'Last modified by' | translate }}: {{ item.ModifiedBy }}@if (item.ModifiedDate) { · {{ item.ModifiedDate | erpDate: 'dd/MM/yyyy HH:mm' }}
 										}</span
 									>
 									} @if (item.IDLead || item.IDSource || item.Source || item.RefID) {
@@ -813,7 +813,7 @@
 												<span> · {{ 'Current' | translate }}</span>
 												} ·
 											</span>
-											} {{ q.Status }} @if (q.CreatedDate) { · {{ q.CreatedDate | date: 'dd/MM/yyyy' }} }
+											} {{ q.Status }} @if (q.CreatedDate) { · {{ q.CreatedDate | erpDate: 'dd/MM/yyyy' }} }
 										</small>
 									</span>
 									@if (q.Status) {
@@ -849,7 +849,7 @@
 										<strong>{{ c.Name || c.Code || ('#' + c.Id) }}</strong>
 										<small>
 											@if (c.Status) { {{ c.Status | translate }} · } @if (c.Code) { {{ c.Code }} · }{{ (c.Amount || 0) | number: '1.0-0' }} @if
-											(c.NumberOfGuests) { · {{ c.NumberOfGuests }} {{ 'Guests' | translate }} } @if (c.ContractDate) { · {{ c.ContractDate | date:
+											(c.NumberOfGuests) { · {{ c.NumberOfGuests }} {{ 'Guests' | translate }} } @if (c.ContractDate) { · {{ c.ContractDate | erpDate:
 											'dd/MM/yyyy' }} }
 										</small>
 									</span>
@@ -879,7 +879,7 @@
 									<a class="doc-row-main sale-order-link" [routerLink]="['/sale-order', o.Id]">
 										<strong>{{ o.Code || o.Name || ('#' + o.Id) }}</strong>
 										<small>
-											{{ (o.TotalAfterTax || 0) | number: '1.0-0' }}@if (o.OrderDate) { · {{ o.OrderDate | date: 'dd/MM/yyyy' }} } @if (o.Status) { · {{
+											{{ (o.TotalAfterTax || 0) | number: '1.0-0' }}@if (o.OrderDate) { · {{ o.OrderDate | erpDate: 'dd/MM/yyyy' }} } @if (o.Status) { · {{
 											o.Status | translate }} }
 										</small>
 									</a>
@@ -950,7 +950,7 @@
 								<div class="doc-row">
 									<a class="doc-row-main" [routerLink]="['/incoming-payment', p.IDIncomingPayment || p.Id]">
 										<strong>{{ p.Code || p.Name || ('#' + p.Id) }}</strong>
-										<small>{{ (p.Amount || 0) | number: '1.0-0' }} · {{ p.CreatedDate | date: 'dd/MM/yyyy' }}</small>
+										<small>{{ (p.Amount || 0) | number: '1.0-0' }} · {{ p.CreatedDate | erpDate: 'dd/MM/yyyy' }}</small>
 									</a>
 									<div class="doc-row-actions">
 										@if (canAllocatePayment(p)) {
@@ -967,7 +967,7 @@
 								<a class="doc-row" [routerLink]="['/ar-invoice', inv.Id]">
 									<span class="doc-row-main">
 										<strong>{{ inv.InvoiceNo || inv.Code || inv.Name || ('#' + inv.Id) }}</strong>
-										<small>{{ (inv.TotalAfterTax || 0) | number: '1.0-0' }} · {{ inv.InvoiceDate | date: 'dd/MM/yyyy' }}</small>
+										<small>{{ (inv.TotalAfterTax || 0) | number: '1.0-0' }} · {{ inv.InvoiceDate | erpDate: 'dd/MM/yyyy' }}</small>
 									</span>
 									<ion-icon name="receipt-outline" color="primary"></ion-icon>
 								</a>
