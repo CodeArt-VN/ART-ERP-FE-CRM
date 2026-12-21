@@ -290,11 +290,11 @@ export class CrmContractDetailPage extends PageBase {
 		this.opportunityLabel = '';
 		this.quotationLabel = '';
 		if (oppId > 0) {
-			const row = await this.opportunityProvider.getAnItem(oppId).catch(() => null);
+			const row: any = await this.opportunityProvider.getAnItem(oppId).catch(() => null);
 			this.opportunityLabel = row?.Name || row?.Code || `#${oppId}`;
 		}
 		if (quoteId > 0) {
-			const row = await this.quotationProvider.getAnItem(quoteId).catch(() => null);
+			const row: any = await this.quotationProvider.getAnItem(quoteId).catch(() => null);
 			this.quotationLabel = row?.Name || row?.Code || `#${quoteId}`;
 		}
 		this.cdr.markForCheck();
