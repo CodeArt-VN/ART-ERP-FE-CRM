@@ -7,11 +7,11 @@ import { EnvService } from 'src/app/services/core/env.service';
 import { ContractClauseService } from 'src/app/services/crm/contract-clause.service';
 import {
 	CRM_ContactProvider,
-	CRM_ContractProvider,
 	CRM_OpportunityProvider,
 	LIST_ContractTemplateProvider,
 	SALE_QuotationProvider,
 } from 'src/app/services/static/services.service';
+import { CRM_ContractService } from '../.services/contract.service';
 import { clauseDepthMap } from '../deal-detail/deal-flow.util';
 import { CONTRACT_TRIGGER_TYPES, isPaymentPercentComplete, paymentPercentSum } from '../deal-detail/modals/contract-clause.util';
 import { contractStatusColor, isContractLocked } from '../crm-contract/crm-contract.util';
@@ -39,14 +39,12 @@ export class CrmContractDetailPage extends PageBase {
 	clauseList: any[] = [];
 	templateList: any[] = [];
 	selectedTemplateId: number = null;
-	contactList: any[] = [];
-	opportunityList: any[] = [];
-	quotationList: any[] = [];
 	editingClause: any = null;
 	/** Cached parent options for the clause edit box (no array allocation in template). */
 	parentOptionList: any[] = [];
 	canEditClauses = false;
 	clauseBusy = false;
+	actionBusy = false;
 	triggerTypes = CONTRACT_TRIGGER_TYPES;
 	contractStatusColor = contractStatusColor;
 	triggerLabelKey = triggerLabelKey;
@@ -55,9 +53,10 @@ export class CrmContractDetailPage extends PageBase {
 	/** Existing Id requested but the record could not be loaded (after one retry). */
 	loadFailed = false;
 	private _loadRetried = false;
-	private _lookupsReady = false;
 	relatedAmendments: any[] = [];
 	parentContract: any = null;
+	opportunityLabel = '';
+	quotationLabel = '';
 
 	/** Cached intel — never rebuild arrays inside template getters (hang risk). */
 	intelHealth: { score: number; label: string; color: string } = { score: 0, label: 'Needs attention', color: 'warning' };
@@ -69,10 +68,19 @@ export class CrmContractDetailPage extends PageBase {
 	private _clauseDepth = new Map<number, number>();
 	private _relationsLoading = false;
 
+	clauseContentForm;
+	_ContactDataSource = this.buildSelectDataSource((term) =>
+		this.contactProvider.search({
+			Take: 30,
+			Skip: 0,
+			Keyword: term,
+		})
+	);
+
 	public contractClauseService = inject(ContractClauseService);
 
 	constructor(
-		public pageProvider: CRM_ContractProvider,
+		public pageProvider: CRM_ContractService,
 		public contactProvider: CRM_ContactProvider,
 		public opportunityProvider: CRM_OpportunityProvider,
 		public quotationProvider: SALE_QuotationProvider,
@@ -87,16 +95,23 @@ export class CrmContractDetailPage extends PageBase {
 	) {
 		super();
 		this.pageConfig.isDetailPage = true;
+		this.alwaysReturnProps = ['Id', 'IDBranch', 'Status', 'IDOpportunity', 'IDQuotation', 'RefContractID'];
+
+		this.clauseContentForm = formBuilder.group({
+			ContentHtml: [''],
+		});
 
 		this.formGroup = formBuilder.group({
 			IDBranch: [this.env.selectedBranch],
 			Id: new FormControl({ value: '', disabled: true }),
 			Code: [''],
 			Name: ['', Validators.required],
+			Status: new FormControl({ value: 'Draft', disabled: true }),
 			IDContact: [null],
-			IDOpportunity: [null],
-			IDQuotation: [null],
-			RefContractID: [null],
+			// System linkage — not free-edit picks (seeded from Deal / amendment / quote flow).
+			IDOpportunity: new FormControl({ value: null, disabled: true }),
+			IDQuotation: new FormControl({ value: null, disabled: true }),
+			RefContractID: new FormControl({ value: null, disabled: true }),
 			ContractDate: [''],
 			EventDate: [''],
 			EndDate: [''],
@@ -113,11 +128,43 @@ export class CrmContractDetailPage extends PageBase {
 	}
 
 	get contractStatus(): string {
-		return String(this.item?.Status || 'Draft');
+		return String(this.formGroup?.getRawValue?.()?.Status || this.item?.Status || 'Draft');
 	}
 
 	get isLocked(): boolean {
 		return isContractLocked(this.contractStatus);
+	}
+
+	get showSubmitApproval(): boolean {
+		return !!this.item?.Id && ['Draft', 'Unapproved'].includes(this.contractStatus) && !!this.pageConfig?.canSubmit;
+	}
+
+	get showApproveContract(): boolean {
+		return !!this.item?.Id && this.contractStatus === 'Submitted' && !!this.pageConfig?.canApprove;
+	}
+
+	get showDisapproveContract(): boolean {
+		return !!this.item?.Id && ['Submitted', 'Approved'].includes(this.contractStatus) && !!this.pageConfig?.canApprove;
+	}
+
+	get showSignContract(): boolean {
+		return !!this.item?.Id && !!this.pageConfig?.canEdit && ['Draft', 'Approved', 'Unapproved', 'Submitted'].includes(this.contractStatus);
+	}
+
+	get showAmendment(): boolean {
+		return !!this.item?.Id && this.contractStatus === 'Signed' && !!this.pageConfig?.canEdit;
+	}
+
+	get showLiquidate(): boolean {
+		return !!this.item?.Id && this.contractStatus === 'Signed' && !!this.pageConfig?.canEdit;
+	}
+
+	get showProcessDue(): boolean {
+		return !!this.item?.Id && this.contractStatus === 'Signed' && !!this.pageConfig?.canEdit;
+	}
+
+	get showPrint(): boolean {
+		return !!this.item?.Id;
 	}
 
 	private computeCanEditClauses(): boolean {
@@ -151,9 +198,8 @@ export class CrmContractDetailPage extends PageBase {
 			paymentOk: this.paymentPercentOk,
 			openIssueCount: this.intelIssues.length,
 		});
-		// Prefer loaded clauses; fall back to BE-enriched _L1Tasks on the contract item.
-		const progressSource = this.clauseList?.length ? this.clauseList : this.item?._L1Tasks || [];
-		this.intelSteps = buildContractProgressSteps(progressSource);
+		const eventDate = this.formGroup?.getRawValue?.()?.EventDate ?? this.item?.EventDate;
+		this.intelSteps = buildContractProgressSteps(this.contractStatus, eventDate);
 		this.intelDocs = buildDocumentPack({
 			contract: this.item,
 			parent: this.parentContract,
@@ -162,56 +208,21 @@ export class CrmContractDetailPage extends PageBase {
 	}
 
 	preLoadData(event?: any): void {
-		// Do not block first paint on big lookups — load page first, then fills.
 		this._loadRetried = false;
 		super.preLoadData(event);
-		const q = { Take: 100, Skip: 0, IsDisabled: 'skipped' };
-		Promise.all([
-			this.contactProvider.read({ ...q, SortBy: '[Name]' }, true).catch(() => ({ data: [] })),
-			this.opportunityProvider.read({ ...q, SortBy: '[Name]' }, true).catch(() => ({ data: [] })),
-			this.quotationProvider.read({ ...q, SortBy: '[Name]' }, true).catch(() => ({ data: [] })),
-			this.contractTemplateProvider.read({ ...q, SortBy: '[Name]' }, true).catch(() => ({ data: [] })),
-		])
-			.then((results) => {
-				const [contacts, opportunities, quotations, templates] = results as { data?: any[] }[];
-				this.contactList = contacts?.data || [];
-				this.opportunityList = opportunities?.data || [];
-				this.quotationList = quotations?.data || [];
-				this.templateList = templates?.data || [];
+		this.contractTemplateProvider
+			.read({ Take: 200, Skip: 0, IsDisabled: 'skipped', SortBy: '[Name]' }, true)
+			.then((res: any) => {
+				this.templateList = res?.data || [];
 				const wedding = this.templateList.find((t) => t.Code === 'CRM_WEDDING_STD');
 				if (wedding) this.selectedTemplateId = wedding.Id;
 				else if (this.templateList.length) this.selectedTemplateId = this.templateList[0].Id;
 				this.cdr.markForCheck();
-				this._lookupsReady = true;
-				this.ensureSelectedLookups().catch(() => {});
 			})
 			.catch(() => {});
 	}
 
-	/** Lookups are capped (Take 100): make sure the record's own Contact / Opportunity / Quotation is in the list, otherwise ng-select shows a blank value. */
-	async ensureSelectedLookups(): Promise<void> {
-		if (!this._lookupsReady || !this.item?.Id) return;
-		const raw = this.formGroup?.getRawValue?.() || {};
-		const jobs: [string, any[], any, number][] = [
-			['contactList', this.contactList, this.contactProvider, Number(raw.IDContact || this.item.IDContact || 0)],
-			['opportunityList', this.opportunityList, this.opportunityProvider, Number(raw.IDOpportunity || this.item.IDOpportunity || 0)],
-			['quotationList', this.quotationList, this.quotationProvider, Number(raw.IDQuotation || this.item.IDQuotation || 0)],
-		];
-		let changed = false;
-		for (const [key, list, provider, id] of jobs) {
-			if (!id || list.some((x) => x?.Id === id)) continue;
-			const row = await provider.getAnItem(id).catch(() => null);
-			if (row?.Id) {
-				this[key] = [row, ...list];
-				changed = true;
-			}
-		}
-		if (changed) this.cdr.markForCheck();
-	}
-
 	loadedData(event?: any, ignoredFromGroup?: boolean): void {
-		// PageBase turns a failed GET into a blank "new" record. For an existing Id retry once instead of
-		// showing an empty form that looks like a new contract.
 		const wantedId = Number(this.id || 0);
 		if (wantedId > 0 && !this.item?.Id && !this._loadRetried) {
 			this._loadRetried = true;
@@ -221,10 +232,20 @@ export class CrmContractDetailPage extends PageBase {
 			return;
 		}
 		super.loadedData(event, ignoredFromGroup);
+		const status = this.item?.Status || 'Draft';
+		this.formGroup.get('Status')?.setValue(status, { emitEvent: false });
 		if (this.isLocked) {
 			this.formGroup.disable({ emitEvent: false });
+		} else {
+			// Keep system linkage locked even when header is editable.
+			this.formGroup.get('IDOpportunity')?.disable({ emitEvent: false });
+			this.formGroup.get('IDQuotation')?.disable({ emitEvent: false });
+			this.formGroup.get('RefContractID')?.disable({ emitEvent: false });
+			this.formGroup.get('Status')?.disable({ emitEvent: false });
 		}
 		this.loadFailed = wantedId > 0 && !this.item?.Id;
+		this.seedContactLookup();
+		this.loadLinkageLabels().catch(() => {});
 		if (!this.item?.Id) {
 			this.clauseList = [];
 			this.relatedAmendments = [];
@@ -233,10 +254,57 @@ export class CrmContractDetailPage extends PageBase {
 			return;
 		}
 		this.refreshIntel();
-		this.ensureSelectedLookups().catch(() => {});
 		this.loadClauses().catch(() => {});
-		// Defer related docs — never block first paint / never re-enter pageProvider.read sync with detail load.
 		setTimeout(() => this.loadDocumentRelations().catch(() => {}), 0);
+	}
+
+	private seedContactLookup(): void {
+		const id = Number(this.formGroup?.getRawValue?.()?.IDContact || this.item?.IDContact || 0);
+		if (id > 0) {
+			const name = this.item?._Contact?.Name || this.item?.ContactName || `#${id}`;
+			this._ContactDataSource.selected = [{ Id: id, Name: name }];
+		} else {
+			this._ContactDataSource.selected = [];
+		}
+		this._ContactDataSource.initSearch();
+	}
+
+	async loadLinkageLabels(): Promise<void> {
+		const raw = this.formGroup?.getRawValue?.() || {};
+		const oppId = Number(raw.IDOpportunity || this.item?.IDOpportunity || 0);
+		const quoteId = Number(raw.IDQuotation || this.item?.IDQuotation || 0);
+		this.opportunityLabel = '';
+		this.quotationLabel = '';
+		if (oppId > 0) {
+			const row = await this.opportunityProvider.getAnItem(oppId).catch(() => null);
+			this.opportunityLabel = row?.Name || row?.Code || `#${oppId}`;
+		}
+		if (quoteId > 0) {
+			const row = await this.quotationProvider.getAnItem(quoteId).catch(() => null);
+			this.quotationLabel = row?.Name || row?.Code || `#${quoteId}`;
+		}
+		this.cdr.markForCheck();
+	}
+
+	/** Re-read Status after GenCode put/get so the chip does not fall back to Draft. */
+	async reenrichStatus(preferred?: string): Promise<void> {
+		const id = Number(this.item?.Id || this.id || 0);
+		if (preferred) {
+			this.item = { ...(this.item || {}), Status: preferred };
+			this.formGroup.get('Status')?.setValue(preferred, { emitEvent: false });
+		}
+		if (!id) {
+			this.refreshIntel();
+			return;
+		}
+		const row: any = await this.pageProvider.getAnItem(id).catch(() => null);
+		if (row?.Id) {
+			const status = row.Status || preferred || this.item?.Status || 'Draft';
+			this.item = { ...this.item, ...row, Status: status };
+			this.formGroup.get('Status')?.setValue(status, { emitEvent: false });
+		}
+		this.refreshIntel();
+		this.cdr.markForCheck();
 	}
 
 	async loadDocumentRelations(): Promise<void> {
@@ -245,7 +313,7 @@ export class CrmContractDetailPage extends PageBase {
 		this._relationsLoading = true;
 		const refId = Number(this.item?.RefContractID || 0);
 		try {
-			const childrenPromise = this.pageProvider.read({ Take: 20, Skip: 0, RefContractID: id, ForceRefresh: true } as any, true).catch(() => ({ data: [] }));
+			const childrenPromise = this.pageProvider.read({ Take: 50, Skip: 0, RefContractID: id, ForceRefresh: true } as any, true).catch(() => ({ data: [] }));
 			const parentPromise = refId > 0 && refId !== id ? this.pageProvider.getAnItem(refId).catch(() => null) : Promise.resolve(null);
 			const timeout = new Promise<{ timedOut: true }>((resolve) => setTimeout(() => resolve({ timedOut: true }), 8000));
 			const raced = await Promise.race([Promise.all([childrenPromise, parentPromise]).then(([children, parentRes]) => ({ children, parentRes })), timeout]);
@@ -268,7 +336,24 @@ export class CrmContractDetailPage extends PageBase {
 
 	async saveChange() {
 		if (this.isLocked) return;
-		await super.saveChange2();
+		const prevStatus = this.contractStatus;
+		const saved: any = await super.saveChange2();
+		if (saved?.Id) {
+			const status = saved.Status || prevStatus || 'Draft';
+			this.item = { ...(this.item || {}), ...saved, Status: status };
+			this.formGroup.get('Status')?.setValue(status, { emitEvent: false });
+			this.formGroup.get('IDOpportunity')?.disable({ emitEvent: false });
+			this.formGroup.get('IDQuotation')?.disable({ emitEvent: false });
+			this.formGroup.get('RefContractID')?.disable({ emitEvent: false });
+			this.formGroup.get('Status')?.disable({ emitEvent: false });
+			if (!saved.Status) {
+				await this.reenrichStatus(prevStatus);
+				return;
+			}
+		} else {
+			await this.reenrichStatus(prevStatus);
+			return;
+		}
 		this.refreshIntel();
 	}
 
@@ -306,16 +391,29 @@ export class CrmContractDetailPage extends PageBase {
 			OffsetDays: 0,
 			Sort: (this.clauseList?.length || 0) + 1,
 		};
+		this.patchClauseContentForm('');
 	}
 
 	startEditClause(row: any): void {
 		if (!this.canEditClauses || !row) return;
 		this.parentOptionList = this.buildParentOptions(row.Id);
 		this.editingClause = { ...row };
+		this.patchClauseContentForm(row.ContentHtml);
 	}
 
 	cancelEditClause(): void {
 		this.editingClause = null;
+		this.patchClauseContentForm('');
+	}
+
+	onClauseContentChange(value: string): void {
+		if (this.editingClause) {
+			this.editingClause.ContentHtml = value;
+		}
+	}
+
+	patchClauseContentForm(html?: string): void {
+		this.clauseContentForm.patchValue({ ContentHtml: html ?? '' }, { emitEvent: false });
 	}
 
 	async saveClause(): Promise<void> {
@@ -331,6 +429,7 @@ export class CrmContractDetailPage extends PageBase {
 				...this.editingClause,
 				IDContract: this.item.Id,
 				Name: name,
+				ContentHtml: this.clauseContentForm.get('ContentHtml')?.value ?? this.editingClause.ContentHtml,
 				Id: this.editingClause.Id > 0 ? this.editingClause.Id : null,
 			};
 			const res: any = await this.contractClauseService.upsert(body);
@@ -340,6 +439,7 @@ export class CrmContractDetailPage extends PageBase {
 			}
 			this.env.showMessage('Saving completed!', 'success');
 			this.editingClause = null;
+			this.patchClauseContentForm('');
 			await this.loadClauses();
 		} catch (err: any) {
 			this.env.showMessage(err?.error?.Message || err?.message || String(err), 'danger');
@@ -399,5 +499,219 @@ export class CrmContractDetailPage extends PageBase {
 	openDocument(doc: ContractDocumentPackItem): void {
 		if (!doc?.Id || doc.Id === this.item?.Id) return;
 		this.nav('/crm-contract/' + doc.Id, 'forward');
+	}
+
+	private approvalPost(action: string): Promise<unknown> {
+		return this.pageProvider.runContractAction(action, { Ids: [this.item.Id] });
+	}
+
+	async validatePayment(): Promise<boolean> {
+		if (!this.item?.Id) return false;
+		if (!this.paymentPercentOk) {
+			this.env.showMessage('Payment plan must total 100%', 'warning');
+			return false;
+		}
+		try {
+			const res: any = await this.contractClauseService.validatePaymentPercent(this.item.Id);
+			if (res?.Success === false) {
+				this.env.showMessage(res.Message || 'Payment plan must total 100%', 'warning');
+				return false;
+			}
+			return true;
+		} catch (err: any) {
+			this.env.showMessage(err?.error?.Message || err?.message || 'Payment plan must total 100%', 'warning');
+			return false;
+		}
+	}
+
+	async submitForApprovalContract(): Promise<void> {
+		if (!this.showSubmitApproval || this.actionBusy) return;
+		if (!(await this.validatePayment())) return;
+		this.actionBusy = true;
+		try {
+			await this.approvalPost('SubmitForApproval');
+			this.env.showMessage('Submit successfully!', 'success');
+			await this.reenrichStatus('Submitted');
+		} catch (err: any) {
+			this.env.showMessage(err?.error?.Message || err?.message || String(err), 'danger');
+		}
+		this.actionBusy = false;
+	}
+
+	async approveContract(): Promise<void> {
+		if (!this.showApproveContract || this.actionBusy) return;
+		if (!(await this.validatePayment())) return;
+		this.actionBusy = true;
+		try {
+			await this.approvalPost('Approve');
+			this.env.showMessage('Approved successfully!', 'success');
+			await this.reenrichStatus('Approved');
+		} catch (err: any) {
+			this.env.showMessage(err?.error?.Message || err?.message || String(err), 'danger');
+		}
+		this.actionBusy = false;
+	}
+
+	async disapproveContract(): Promise<void> {
+		if (!this.showDisapproveContract || this.actionBusy) return;
+		this.actionBusy = true;
+		try {
+			await this.approvalPost('Disapprove');
+			this.env.showMessage('Disapprove successfully!', 'success');
+			await this.reenrichStatus('Unapproved');
+		} catch (err: any) {
+			this.env.showMessage(err?.error?.Message || err?.message || String(err), 'danger');
+		}
+		this.actionBusy = false;
+	}
+
+	async signContract(): Promise<void> {
+		if (!this.showSignContract || this.actionBusy) return;
+		if (!(await this.validatePayment())) return;
+		const force = this.contractStatus !== 'Approved';
+		try {
+			await this.env.showPrompt(force ? 'Sign contract now (force sign if not approved)?' : 'Sign this contract?', null, 'Sign contract', 'Sign', 'Cancel');
+		} catch {
+			return;
+		}
+		this.actionBusy = true;
+		try {
+			const res: any = await this.pageProvider.sign({ IDContract: this.item.Id, ForceSign: force });
+			if (res?.Success === false) {
+				this.env.showMessage(res.Message || 'Error', 'danger');
+				return;
+			}
+			this.env.showMessage('Signed!', 'success');
+			await this.reenrichStatus('Signed');
+			if (this.isLocked) this.formGroup.disable({ emitEvent: false });
+		} catch (err: any) {
+			this.env.showMessage(err?.error?.Message || err?.message || String(err), 'danger');
+		}
+		this.actionBusy = false;
+	}
+
+	async printContract(): Promise<void> {
+		if (!this.showPrint || this.actionBusy) return;
+		this.actionBusy = true;
+		try {
+			const data: any = await this.pageProvider.print(this.item.Id);
+			const w = window.open('', '_blank');
+			if (!w) {
+				this.env.showMessage('Cannot open print window', 'warning');
+				return;
+			}
+			const esc = (v: any) =>
+				String(v ?? '')
+					.replace(/&/g, '&amp;')
+					.replace(/</g, '&lt;')
+					.replace(/>/g, '&gt;')
+					.replace(/"/g, '&quot;');
+			const clauseBlocks = (data?.Clauses || [])
+				.map((c: any) => {
+					const meta: string[] = [];
+					if (c.IsPaymentTerm) meta.push(`${esc(c.Percent || 0)}% · ${esc(c.TriggerType || '')}`);
+					if (c.IsTask) meta.push('Task');
+					const body = c.ContentHtml ? String(c.ContentHtml) : `<p><em>${esc('No content')}</em></p>`;
+					return `<section class="clause">
+						<h2>${esc(c.ClauseNo ? c.ClauseNo + '. ' : '')}${esc(c.Name || '')}</h2>
+						${meta.length ? `<p class="meta">${meta.join(' · ')}</p>` : ''}
+						<div class="ql-body">${body}</div>
+					</section>`;
+				})
+				.join('');
+			w.document.write(`<!doctype html><html><head><meta charset="utf-8"/><title>${esc(data?.Code || data?.Name || 'Contract')}</title>
+<style>
+body{font-family:Georgia,serif;padding:28px;color:#111;line-height:1.45;max-width:900px;margin:0 auto}
+h1{font-size:1.6rem;margin:0 0 8px}
+.header{border-bottom:2px solid #222;padding-bottom:12px;margin-bottom:20px}
+.meta{color:#555;font-size:.9rem;margin:4px 0}
+.clause{margin:18px 0;page-break-inside:avoid}
+.clause h2{font-size:1.1rem;margin:0 0 6px}
+.ql-body p{margin:0 0 8px}
+table{width:100%;border-collapse:collapse;margin-top:8px}
+td,th{border:1px solid #ccc;padding:6px;text-align:left;font-size:.9rem}
+@media print{body{padding:12px}}
+</style></head><body>
+<div class="header">
+<h1>${esc(data?.Name || '')}</h1>
+<p class="meta">${esc(data?.Code || '')} · ${esc(data?.Status || '')} · ${esc(data?.ContactName || '')}</p>
+<p class="meta">${esc('Guests')}: ${esc(data?.NumberOfGuests || 0)} · ${esc('Amount')}: ${esc(data?.Amount || 0)}</p>
+${data?.Remark ? `<p class="meta">${esc(data.Remark)}</p>` : ''}
+</div>
+${clauseBlocks || `<p>${esc('No clause yet')}</p>`}
+<script>window.onload=function(){window.print()}</script>
+</body></html>`);
+			w.document.close();
+		} catch (err: any) {
+			this.env.showMessage(err?.error?.Message || err?.message || String(err), 'danger');
+		}
+		this.actionBusy = false;
+	}
+
+	async createAmendment(): Promise<void> {
+		if (!this.showAmendment || this.actionBusy) return;
+		try {
+			await this.env.showPrompt('Create amendment from this signed contract?', null, 'Amendment', 'Create', 'Cancel');
+		} catch {
+			return;
+		}
+		this.actionBusy = true;
+		try {
+			const res: any = await this.pageProvider.amendment({ IDContract: this.item.Id });
+			if (res?.Success === false) {
+				this.env.showMessage(res.Message || 'Error', 'danger');
+				return;
+			}
+			const newId = res?.CreatedIds?.[0];
+			this.env.showMessage('Amendment created', 'success');
+			if (newId) {
+				this.nav('/crm-contract/' + newId, 'forward');
+			} else {
+				await this.loadDocumentRelations();
+			}
+		} catch (err: any) {
+			this.env.showMessage(err?.error?.Message || err?.message || String(err), 'danger');
+		}
+		this.actionBusy = false;
+	}
+
+	async liquidateContract(): Promise<void> {
+		if (!this.showLiquidate || this.actionBusy) return;
+		try {
+			await this.env.showPrompt('Liquidate this signed contract?', null, 'Liquidate', 'Liquidate', 'Cancel');
+		} catch {
+			return;
+		}
+		this.actionBusy = true;
+		try {
+			const res: any = await this.pageProvider.liquidate({ IDContract: this.item.Id });
+			if (res?.Success === false) {
+				this.env.showMessage(res.Message || 'Error', 'danger');
+				return;
+			}
+			this.env.showMessage('Liquidated', 'success');
+			await this.reenrichStatus('Liquidated');
+			this.formGroup.disable({ emitEvent: false });
+		} catch (err: any) {
+			this.env.showMessage(err?.error?.Message || err?.message || String(err), 'danger');
+		}
+		this.actionBusy = false;
+	}
+
+	async processPaymentDue(triggerType: string): Promise<void> {
+		if (!this.showProcessDue || this.actionBusy) return;
+		this.actionBusy = true;
+		try {
+			const res: any = await this.contractClauseService.processPaymentDue(this.item.Id, triggerType);
+			if (res?.Success === false) {
+				this.env.showMessage(res.Message || 'Error', 'danger');
+				return;
+			}
+			this.env.showMessage('Saving completed!', 'success');
+			await this.loadClauses();
+		} catch (err: any) {
+			this.env.showMessage(err?.error?.Message || err?.message || String(err), 'danger');
+		}
+		this.actionBusy = false;
 	}
 }

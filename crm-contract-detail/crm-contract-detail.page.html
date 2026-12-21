@@ -22,7 +22,7 @@
 		<ion-button size="small" fill="outline" (click)="preLoadData()">{{ 'Reload' | translate }}</ion-button>
 	</div>
 	}
-	<!-- Status + L1 IsTask chain (deal-style UI; data from contract task list, not Status). -->
+	<!-- Status lifecycle chain + actions -->
 	@if (item.Id) {
 	<div class="safe-max-width contract-chain-shell">
 		<div class="contract-chain-head">
@@ -30,6 +30,9 @@
 				@if (isLocked) {
 				<ion-note color="warning">{{ 'Contract is locked' | translate }}</ion-note>
 				}
+				<ion-chip outline class="health-chip" [color]="intelHealth.color">
+					<ion-label>{{ intelHealth.label | translate }} · {{ intelHealth.score }}%</ion-label>
+				</ion-chip>
 			</div>
 			<div class="contract-chain-actions">
 				<ion-chip outline class="status-chip" [color]="contractStatusColor(contractStatus)">
@@ -39,10 +42,10 @@
 		</div>
 		@if (intelSteps?.length) {
 		<div class="contract-chain" role="list">
-			@for (step of intelSteps; track step; let i = $index) {
-			<div role="listitem" class="contract-step" [class.is-done]="step.Done" [class.is-current]="step.Current" [attr.title]="step.Name">
+			@for (step of intelSteps; track step.Code; let i = $index) {
+			<div role="listitem" class="contract-step" [class.is-done]="step.Done" [class.is-current]="step.Current" [attr.title]="step.Name | translate">
 				<span class="step-num">{{ i + 1 }}</span>
-				<span class="step-label">{{ step.Name }}</span>
+				<span class="step-label">{{ step.Name | translate }}</span>
 			</div>
 			}
 		</div>
@@ -51,6 +54,23 @@
 			<ion-note color="medium">{{ 'No tasks yet' | translate }}</ion-note>
 		</div>
 		}
+		<div class="lifecycle-actions">
+			@if (showDisapproveContract) {
+			<ion-button size="small" fill="outline" color="warning" (click)="disapproveContract()" [disabled]="actionBusy">{{ 'Disapprove' | translate }}</ion-button>
+			} @if (showPrint) {
+			<ion-button size="small" fill="outline" (click)="printContract()" [disabled]="actionBusy">{{ 'Print contract' | translate }}</ion-button>
+			} @if (showAmendment) {
+			<ion-button size="small" fill="outline" (click)="createAmendment()" [disabled]="actionBusy">{{ 'Amendment' | translate }}</ion-button>
+			} @if (showLiquidate) {
+			<ion-button size="small" fill="outline" color="danger" (click)="liquidateContract()" [disabled]="actionBusy">{{ 'Liquidate' | translate }}</ion-button>
+			} @if (showSubmitApproval) {
+			<ion-button size="small" fill="outline" color="secondary" (click)="submitForApprovalContract()" [disabled]="actionBusy">{{ 'Submit' | translate }}</ion-button>
+			} @if (showApproveContract) {
+			<ion-button size="small" fill="solid" color="success" (click)="approveContract()" [disabled]="actionBusy">{{ 'Approve' | translate }}</ion-button>
+			} @if (showSignContract) {
+			<ion-button size="small" fill="solid" color="primary" (click)="signContract()" [disabled]="actionBusy">{{ 'Sign' | translate }}</ion-button>
+			}
+		</div>
 		<div class="contract-chain-line" aria-hidden="true"></div>
 	</div>
 	} @if (!item.Id && !loadFailed) {
@@ -77,22 +97,22 @@
 					<app-form-control [field]="{ id: 'Code', label: 'Code', type: 'text', form: formGroup }" (change)="saveChange()"></app-form-control>
 					<app-form-control [field]="{ id: 'Name', label: 'Name', type: 'text', form: formGroup }" (change)="saveChange()"></app-form-control>
 					<app-form-control
-						[field]="{ id: 'IDContact', label: 'Contact', type: 'ng-select', dataSource: contactList, bindValue: 'Id', bindLabel: 'Name', clearable: true, form: formGroup, appendTo: '#crm-contract-detail-page' }"
+						[field]="{ id: 'IDContact', label: 'Contact', type: 'ng-select-async', dataSource: _ContactDataSource, bindValue: 'Id', bindLabel: 'Name', clearable: true, form: formGroup, appendTo: '#crm-contract-detail-page', placeholder: 'Type to search...' }"
 						(change)="saveChange()"
 					></app-form-control>
-					<app-form-control
-						[field]="{ id: 'IDOpportunity', label: 'Deal', type: 'ng-select', dataSource: opportunityList, bindValue: 'Id', bindLabel: 'Name', clearable: true, form: formGroup, appendTo: '#crm-contract-detail-page' }"
-						(change)="saveChange()"
-					></app-form-control>
+					<div class="linkage-row">
+						<span class="linkage-label">{{ 'Deal' | translate }}</span>
+						<span class="linkage-value">{{ opportunityLabel || ('System linkage' | translate) }}</span>
+					</div>
 				</ion-col>
 				<ion-col size="12" size-sm size-xl="4">
-					<app-form-control
-						[field]="{ id: 'IDQuotation', label: 'Quotation', type: 'ng-select', dataSource: quotationList, bindValue: 'Id', bindLabel: 'Name', clearable: true, form: formGroup, appendTo: '#crm-contract-detail-page' }"
-						(change)="saveChange()"
-					></app-form-control>
-					@if (formGroup.value.RefContractID) {
+					<div class="linkage-row">
+						<span class="linkage-label">{{ 'Quotation' | translate }}</span>
+						<span class="linkage-value">{{ quotationLabel || ('System linkage' | translate) }}</span>
+					</div>
+					@if (formGroup.getRawValue().RefContractID) {
 					<ion-note color="medium" class="ion-margin-bottom">
-						{{ 'Reference contract' | translate }}: #{{ formGroup.value.RefContractID }} ({{ 'Amendment' | translate }})
+						{{ 'Reference contract' | translate }}: #{{ formGroup.getRawValue().RefContractID }} ({{ 'Amendment' | translate }})
 					</ion-note>
 					}
 					<app-form-control [field]="{ id: 'ContractDate', label: 'Contract date', type: 'date', form: formGroup }" (change)="saveChange()"></app-form-control>
@@ -125,7 +145,7 @@
 				</div>
 				} @if (intelIssues.length) {
 				<ul class="issue-list">
-					@for (issue of intelIssues; track issue) {
+					@for (issue of intelIssues; track issue.Code) {
 					<li [attr.data-severity]="issue.Severity">
 						<span class="issue-sev">{{ issue.Severity | translate }}</span>
 						<span class="issue-name">{{ issue.Name | translate }}@if (issue.Detail) { · {{ issue.Detail }} }</span>
@@ -158,7 +178,7 @@
 							[ngModelOptions]="{ standalone: true }"
 							placeholder="{{ 'Contract template' | translate }}"
 						>
-							@for (t of templateList; track t) {
+							@for (t of templateList; track t.Id) {
 							<ion-select-option [value]="t.Id">{{ t.Name || t.Code }}</ion-select-option>
 							}
 						</ion-select>
@@ -177,9 +197,14 @@
 						</ion-button>
 					</div>
 				</div>
+				} @if (showProcessDue) {
+				<div class="clause-buttons ion-margin-bottom">
+					<ion-button size="small" fill="outline" (click)="processPaymentDue('DueDate')" [disabled]="actionBusy">{{ 'Run due dates' | translate }}</ion-button>
+					<ion-button size="small" fill="outline" (click)="processPaymentDue('OnBanquetClose')" [disabled]="actionBusy">{{ 'Run banquet close dues' | translate }}</ion-button>
+				</div>
 				} @if (clauseList?.length) {
 				<ion-list lines="full" class="clause-list">
-					@for (row of clauseList; track row) {
+					@for (row of clauseList; track row.Id) {
 					<ion-item button detail="false" class="clickable" (click)="startEditClause(row)" [style.padding-left.px]="12 + depthOf(row) * 16">
 						<ion-label>
 							<h3>{{ row.ClauseNo ? row.ClauseNo + '. ' : '' }}{{ row.Name }}</h3>
@@ -228,20 +253,23 @@
 							[ngModelOptions]="{ standalone: true }"
 						>
 							<ion-select-option [value]="null">{{ 'None' | translate }}</ion-select-option>
-							@for (p of parentOptionList; track p) {
+							@for (p of parentOptionList; track p.Id) {
 							<ion-select-option [value]="p.Id">{{ p.ClauseNo ? p.ClauseNo + ' ' : '' }}{{ p.Name }}</ion-select-option>
 							}
 						</ion-select>
 					</ion-item>
-					<ion-item>
-						<ion-textarea
-							label="{{ 'Content' | translate }}"
-							labelPlacement="stacked"
-							[(ngModel)]="editingClause.ContentHtml"
-							[ngModelOptions]="{ standalone: true }"
-							autoGrow="true"
-						></ion-textarea>
-					</ion-item>
+					<form [formGroup]="clauseContentForm" class="clause-editor">
+						<app-input-control
+							[field]="{
+								form: clauseContentForm,
+								type: 'editor',
+								id: 'ContentHtml',
+								label: 'Content',
+								placeholder: 'Enter clause content...'
+							}"
+							(change)="onClauseContentChange($event)"
+						></app-input-control>
+					</form>
 					<ion-item>
 						<ion-checkbox [(ngModel)]="editingClause.IsTask" [ngModelOptions]="{ standalone: true }" labelPlacement="end">{{ 'Task' | translate }}</ion-checkbox>
 					</ion-item>
@@ -259,7 +287,7 @@
 							[(ngModel)]="editingClause.TriggerType"
 							[ngModelOptions]="{ standalone: true }"
 						>
-							@for (t of triggerTypes; track t) {
+							@for (t of triggerTypes; track t.Code) {
 							<ion-select-option [value]="t.Code">{{ t.Name | translate }}</ion-select-option>
 							}
 						</ion-select>
@@ -327,7 +355,7 @@
 			<ion-col size="12" size-sm size-xl="8">
 				<p class="doc-pack-hint">{{ 'Main contract, parent reference and amendments linked by RefContractID.' | translate }}</p>
 				<ion-list lines="full">
-					@for (doc of intelDocs; track doc) {
+					@for (doc of intelDocs; track doc.Id) {
 					<ion-item button detail="true" (click)="openDocument(doc)">
 						<ion-label>
 							<p class="doc-kind">{{ doc.Kind | translate }}</p>
