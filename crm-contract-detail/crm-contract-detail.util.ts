@@ -2,6 +2,25 @@ import { isPaymentPercentComplete, paymentPercentSum } from '../deal-detail/moda
 import { isClosedStatus, isContractLocked, normalizeContractStatus } from '../crm-contract/crm-contract.util';
 import { paymentDueClauses } from '../deal-detail/deal-flow.util';
 
+/** Props GenCode put/get must echo so Status is not dropped after save. */
+export const CONTRACT_ALWAYS_RETURN_PROPS = ['Id', 'IDBranch', 'Status', 'IDOpportunity', 'IDQuotation', 'RefContractID'] as const;
+
+/** Contact async search page size (lookup Take). */
+export const CONTRACT_CONTACT_LOOKUP_TAKE = 100;
+
+/** Lifecycle action → preferred Status after a successful call (Print/Amendment do not change Status). */
+export type ContractLifecycleAction = 'submit' | 'approve' | 'disapprove' | 'sign' | 'print' | 'amendment' | 'liquidate';
+
+export type ContractActionVisibility = {
+	showSubmitApproval: boolean;
+	showApproveContract: boolean;
+	showDisapproveContract: boolean;
+	showSignContract: boolean;
+	showPrint: boolean;
+	showAmendment: boolean;
+	showLiquidate: boolean;
+};
+
 /** Banquet contract lifecycle — Meridian Progress, mapped to ERP statuses. */
 export type ContractProgressStep = {
 	Code: string;
@@ -177,6 +196,59 @@ export function contractHealthScore(input: {
 		color = 'danger';
 	}
 	return { score, label, color };
+}
+
+/** Which toolbar actions are available for a given Status + permissions. */
+export function contractActionVisibility(input: {
+	hasId?: boolean;
+	status?: string;
+	canSubmit?: boolean;
+	canApprove?: boolean;
+	canEdit?: boolean;
+}): ContractActionVisibility {
+	const hasId = !!input.hasId;
+	const status = normalizeContractStatus(input.status);
+	return {
+		showSubmitApproval: hasId && ['Draft', 'Unapproved'].includes(status) && !!input.canSubmit,
+		showApproveContract: hasId && status === 'Submitted' && !!input.canApprove,
+		showDisapproveContract: hasId && ['Submitted', 'Approved'].includes(status) && !!input.canApprove,
+		showSignContract: hasId && !!input.canEdit && ['Draft', 'Approved', 'Unapproved', 'Submitted'].includes(status),
+		showPrint: hasId,
+		showAmendment: hasId && status === 'Signed' && !!input.canEdit,
+		showLiquidate: hasId && status === 'Signed' && !!input.canEdit,
+	};
+}
+
+/** Status the page should reenrich to after a successful lifecycle action. */
+export function statusAfterLifecycleAction(action: ContractLifecycleAction, currentStatus?: string): string | null {
+	switch (action) {
+		case 'submit':
+			return 'Submitted';
+		case 'approve':
+			return 'Approved';
+		case 'disapprove':
+			return 'Unapproved';
+		case 'sign':
+			return 'Signed';
+		case 'liquidate':
+			return 'Liquidated';
+		case 'print':
+		case 'amendment':
+			return currentStatus ? normalizeContractStatus(currentStatus) : null;
+		default:
+			return null;
+	}
+}
+
+/**
+ * After putCustom/save: keep prior Status when the payload omits it
+ * (alwaysReturnProps + reenrichStatus contract).
+ */
+export function resolveStatusAfterSave(savedStatus: string | null | undefined, previousStatus?: string | null): string {
+	const fromSaved = String(savedStatus || '').trim();
+	if (fromSaved) return fromSaved;
+	const prev = String(previousStatus || '').trim();
+	return prev || 'Draft';
 }
 
 export function buildDocumentPack(input: {

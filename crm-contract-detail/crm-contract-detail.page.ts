@@ -19,11 +19,15 @@ import {
 	buildContractProgressSteps,
 	buildDocumentPack,
 	collectContractOpenIssues,
+	CONTRACT_ALWAYS_RETURN_PROPS,
+	CONTRACT_CONTACT_LOOKUP_TAKE,
 	ContractDocumentPackItem,
 	ContractOpenIssue,
 	ContractProgressStep,
+	contractActionVisibility,
 	contractHealthScore,
 	publicContractRemark,
+	resolveStatusAfterSave,
 	triggerLabelKey,
 } from './crm-contract-detail.util';
 
@@ -71,7 +75,7 @@ export class CrmContractDetailPage extends PageBase {
 	clauseContentForm;
 	_ContactDataSource = this.buildSelectDataSource((term) =>
 		this.contactProvider.search({
-			Take: 30,
+			Take: CONTRACT_CONTACT_LOOKUP_TAKE,
 			Skip: 0,
 			Keyword: term,
 		})
@@ -95,7 +99,7 @@ export class CrmContractDetailPage extends PageBase {
 	) {
 		super();
 		this.pageConfig.isDetailPage = true;
-		this.alwaysReturnProps = ['Id', 'IDBranch', 'Status', 'IDOpportunity', 'IDQuotation', 'RefContractID'];
+		this.alwaysReturnProps = [...CONTRACT_ALWAYS_RETURN_PROPS];
 
 		this.clauseContentForm = formBuilder.group({
 			ContentHtml: [''],
@@ -135,28 +139,38 @@ export class CrmContractDetailPage extends PageBase {
 		return isContractLocked(this.contractStatus);
 	}
 
+	private get lifecycleVisibility() {
+		return contractActionVisibility({
+			hasId: !!this.item?.Id,
+			status: this.contractStatus,
+			canSubmit: !!this.pageConfig?.canSubmit,
+			canApprove: !!this.pageConfig?.canApprove,
+			canEdit: !!this.pageConfig?.canEdit,
+		});
+	}
+
 	get showSubmitApproval(): boolean {
-		return !!this.item?.Id && ['Draft', 'Unapproved'].includes(this.contractStatus) && !!this.pageConfig?.canSubmit;
+		return this.lifecycleVisibility.showSubmitApproval;
 	}
 
 	get showApproveContract(): boolean {
-		return !!this.item?.Id && this.contractStatus === 'Submitted' && !!this.pageConfig?.canApprove;
+		return this.lifecycleVisibility.showApproveContract;
 	}
 
 	get showDisapproveContract(): boolean {
-		return !!this.item?.Id && ['Submitted', 'Approved'].includes(this.contractStatus) && !!this.pageConfig?.canApprove;
+		return this.lifecycleVisibility.showDisapproveContract;
 	}
 
 	get showSignContract(): boolean {
-		return !!this.item?.Id && !!this.pageConfig?.canEdit && ['Draft', 'Approved', 'Unapproved', 'Submitted'].includes(this.contractStatus);
+		return this.lifecycleVisibility.showSignContract;
 	}
 
 	get showAmendment(): boolean {
-		return !!this.item?.Id && this.contractStatus === 'Signed' && !!this.pageConfig?.canEdit;
+		return this.lifecycleVisibility.showAmendment;
 	}
 
 	get showLiquidate(): boolean {
-		return !!this.item?.Id && this.contractStatus === 'Signed' && !!this.pageConfig?.canEdit;
+		return this.lifecycleVisibility.showLiquidate;
 	}
 
 	get showProcessDue(): boolean {
@@ -164,7 +178,7 @@ export class CrmContractDetailPage extends PageBase {
 	}
 
 	get showPrint(): boolean {
-		return !!this.item?.Id;
+		return this.lifecycleVisibility.showPrint;
 	}
 
 	private computeCanEditClauses(): boolean {
@@ -339,7 +353,7 @@ export class CrmContractDetailPage extends PageBase {
 		const prevStatus = this.contractStatus;
 		const saved: any = await super.saveChange2();
 		if (saved?.Id) {
-			const status = saved.Status || prevStatus || 'Draft';
+			const status = resolveStatusAfterSave(saved.Status, prevStatus);
 			this.item = { ...(this.item || {}), ...saved, Status: status };
 			this.formGroup.get('Status')?.setValue(status, { emitEvent: false });
 			this.formGroup.get('IDOpportunity')?.disable({ emitEvent: false });
