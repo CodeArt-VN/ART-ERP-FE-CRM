@@ -1,8 +1,12 @@
 <ion-header [translucent]="true">
-	<app-toolbar [page]="this"></app-toolbar>
+	<app-toolbar [page]="this">
+		<ion-button title="{{ 'Work type mapping' | translate }}" [routerLink]="['/crm-execute-dept-map']">
+			<ion-icon slot="icon-only" name="git-compare-outline"></ion-icon>
+		</ion-button>
+	</app-toolbar>
 </ion-header>
 
-<ion-content [fullscreen]="true" appScrollbarTheme class="left scrollx" forceOverscroll="false">
+<ion-content [fullscreen]="true" appScrollbarTheme class="left" forceOverscroll="false">
 	<ion-refresher [disabled]="!pageConfig.refresher" slot="fixed" (ionRefresh)="refresh($event)">
 		<ion-refresher-content></ion-refresher-content>
 	</ion-refresher>
@@ -25,19 +29,26 @@
 		>
 			<datatable-column [checkbox]="true" name=""></datatable-column>
 			<datatable-column class="col-id" name="#" property="Id" [navLink]="pageConfig.pageName"></datatable-column>
-			<datatable-column class="col-code" name="Code" property="Code"></datatable-column>
+			<datatable-column class="col-icon large" name="" property="IDServiceType">
+				<ng-template let-i="row" datatable-cell-template>
+					<ion-icon
+						[name]="serviceTypeIcon(serviceType(i.IDServiceType))"
+						[color]="serviceType(i.IDServiceType)?.Color || 'primary'"
+						[title]="serviceTypeName(i.IDServiceType)"
+						[routerLink]="['/' + pageConfig.pageName + '/' + i.Id]"
+					></ion-icon>
+				</ng-template>
+			</datatable-column>
 			<datatable-column class="col-name" name="Name" property="Name">
 				<ng-template let-i="row" datatable-cell-template>
-					<div class="clickable" [routerLink]="['/' + pageConfig.pageName + '/' + i.Id]">
+					<div [routerLink]="['/' + pageConfig.pageName + '/' + i.Id]">
 						<a class="bold">
 							<ion-text color="dark">{{ i.Name }}</ion-text>
 						</a>
+						@if (publicListRemark(i.Remark); as remark) {
+						<div>{{ remark }}</div>
+						}
 					</div>
-				</ng-template>
-			</datatable-column>
-			<datatable-column class="col-remark" name="Remark" property="Remark">
-				<ng-template let-i="row" datatable-cell-template>
-					{{ publicListRemark(i.Remark) }}
 				</ng-template>
 			</datatable-column>
 		</app-data-table>

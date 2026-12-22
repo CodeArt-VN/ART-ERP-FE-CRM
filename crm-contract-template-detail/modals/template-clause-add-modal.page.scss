@@ -1,0 +1,20 @@
+.info-audit {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	margin: 0 12px 12px;
+	font-size: 0.75rem;
+	line-height: 1.5;
+	color: var(--ion-color-medium);
+}
+
+.info-audit-date {
+	white-space: nowrap;
+	font-variant-numeric: tabular-nums;
+}
+
+@media screen and (max-width: 425px) {
+	.info-audit {
+		margin-inline: 12px;
+	}
+}

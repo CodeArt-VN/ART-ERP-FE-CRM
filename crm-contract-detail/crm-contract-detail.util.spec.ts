@@ -90,7 +90,8 @@ describe('crm-contract-detail.util', () => {
 			expect(steps.find((s) => s.Name === 'Closed')?.Current || steps.find((s) => s.Name === 'Closed')?.Done).toBe(true);
 			expect(steps.find((s) => s.Name === 'Draft')?.Current).toBe(false);
 			const pack = buildDocumentPack({ contract: { Id: 9, Name: 'HĐ', Status: next! } });
-			expect(pack[0].Kind).toBe('Liquidation');
+			expect(pack[0].Kind).toBe('Main contract');
+			expect(pack[0].Status).toBe('Liquidated');
 		});
 
 		it('full happy-path Status chain never resets to Draft mid-flight', () => {
@@ -171,7 +172,7 @@ describe('crm-contract-detail.util', () => {
 				parent: { Id: 1, Name: 'Parent', Status: 'Signed' },
 				amendments: [{ Id: 11, Name: 'PL 1', Status: 'Draft' }],
 			});
-			expect(pack.map((p) => p.Kind)).toEqual(['Main contract', 'Parent contract', 'Amendment']);
+			expect(pack.map((p) => p.Kind)).toEqual(['Amendment', 'Parent contract', 'Amendment']);
 		});
 
 		it('collects open issues from payment and party gaps', () => {

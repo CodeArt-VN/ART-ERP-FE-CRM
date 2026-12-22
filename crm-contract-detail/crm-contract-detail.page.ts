@@ -6,15 +6,15 @@ import { PageBase } from 'src/app/page-base';
 import { EnvService } from 'src/app/services/core/env.service';
 import { ContractClauseService } from 'src/app/services/crm/contract-clause.service';
 import {
-	CRM_ContactProvider,
 	CRM_OpportunityProvider,
 	LIST_ContractTemplateProvider,
 	SALE_QuotationProvider,
 } from 'src/app/services/static/services.service';
+import { CRM_ContactService } from '../.services/contact.service';
 import { CRM_ContractService } from '../.services/contract.service';
 import { clauseDepthMap } from '../deal-detail/deal-flow.util';
-import { CONTRACT_TRIGGER_TYPES, isPaymentPercentComplete, paymentPercentSum } from '../deal-detail/modals/contract-clause.util';
-import { contractStatusColor, isContractLocked } from '../crm-contract/crm-contract.util';
+import { CLAUSE_TASK_TYPES, CONTRACT_TRIGGER_TYPES, clauseDateOnly, isPaymentPercentComplete, paymentPercentSum } from '../deal-detail/modals/contract-clause.util';
+import { contractStatusColor, isContractFormEditable } from '../crm-contract/crm-contract.util';
 import {
 	buildContractProgressSteps,
 	buildDocumentPack,
@@ -50,6 +50,7 @@ export class CrmContractDetailPage extends PageBase {
 	clauseBusy = false;
 	actionBusy = false;
 	triggerTypes = CONTRACT_TRIGGER_TYPES;
+	taskTypes = CLAUSE_TASK_TYPES;
 	contractStatusColor = contractStatusColor;
 	triggerLabelKey = triggerLabelKey;
 	/** Title subtitle: user remark without internal seed text; falls back to the SYS_Form remark. */
@@ -74,7 +75,7 @@ export class CrmContractDetailPage extends PageBase {
 
 	clauseContentForm;
 	_ContactDataSource = this.buildSelectDataSource((term) =>
-		this.contactProvider.search({
+		this.contactProvider.searchForContract({
 			Take: CONTRACT_CONTACT_LOOKUP_TAKE,
 			Skip: 0,
 			Keyword: term,
@@ -85,7 +86,7 @@ export class CrmContractDetailPage extends PageBase {
 
 	constructor(
 		public pageProvider: CRM_ContractService,
-		public contactProvider: CRM_ContactProvider,
+		public contactProvider: CRM_ContactService,
 		public opportunityProvider: CRM_OpportunityProvider,
 		public quotationProvider: SALE_QuotationProvider,
 		public contractTemplateProvider: LIST_ContractTemplateProvider,
@@ -99,6 +100,12 @@ export class CrmContractDetailPage extends PageBase {
 	) {
 		super();
 		this.pageConfig.isDetailPage = true;
+		this.subscriptions.push(
+			this.route.paramMap.subscribe((params) => {
+				const routeId = Number(params.get('id') || 0);
+				if (routeId > 0) this.reloadIfRouteChanged(routeId);
+			})
+		);
 		this.alwaysReturnProps = [...CONTRACT_ALWAYS_RETURN_PROPS];
 
 		this.clauseContentForm = formBuilder.group({
@@ -136,7 +143,19 @@ export class CrmContractDetailPage extends PageBase {
 	}
 
 	get isLocked(): boolean {
-		return isContractLocked(this.contractStatus);
+		return !isContractFormEditable(this.contractStatus);
+	}
+
+	private applyFormLock(): void {
+		if (!this.formGroup) return;
+		if (this.isLocked) {
+			this.formGroup.disable({ emitEvent: false });
+			return;
+		}
+		this.formGroup.enable({ emitEvent: false });
+		['Id', 'Status', 'IDOpportunity', 'IDQuotation', 'RefContractID', 'IsDisabled', 'IsDeleted', 'CreatedBy', 'CreatedDate', 'ModifiedBy', 'ModifiedDate'].forEach((key) => {
+			this.formGroup.get(key)?.disable({ emitEvent: false });
+		});
 	}
 
 	private get lifecycleVisibility() {
@@ -221,6 +240,25 @@ export class CrmContractDetailPage extends PageBase {
 		});
 	}
 
+	ionViewWillEnter(): void {
+		this.actionBusy = false;
+		const routeId = Number(this.route?.snapshot?.paramMap?.get('id') || 0);
+		if (routeId > 0) this.reloadIfRouteChanged(routeId);
+	}
+
+	private reloadIfRouteChanged(routeId: number): void {
+		const loadedId = Number(this.item?.Id || 0);
+		this.id = routeId;
+		if (loadedId > 0 && loadedId !== routeId) {
+			this.item = null;
+			this.clauseList = [];
+			this.relatedAmendments = [];
+			this.parentContract = null;
+			this._loadRetried = false;
+			this.preLoadData();
+		}
+	}
+
 	preLoadData(event?: any): void {
 		this._loadRetried = false;
 		super.preLoadData(event);
@@ -238,6 +276,12 @@ export class CrmContractDetailPage extends PageBase {
 
 	loadedData(event?: any, ignoredFromGroup?: boolean): void {
 		const wantedId = Number(this.id || 0);
+		if (wantedId > 0 && this.item?.Id && Number(this.item.Id) !== wantedId) {
+			this.item = null;
+			this.pageConfig.showSpinner = true;
+			this.loadAnItem(null);
+			return;
+		}
 		if (wantedId > 0 && !this.item?.Id && !this._loadRetried) {
 			this._loadRetried = true;
 			this.item = null;
@@ -248,15 +292,7 @@ export class CrmContractDetailPage extends PageBase {
 		super.loadedData(event, ignoredFromGroup);
 		const status = this.item?.Status || 'Draft';
 		this.formGroup.get('Status')?.setValue(status, { emitEvent: false });
-		if (this.isLocked) {
-			this.formGroup.disable({ emitEvent: false });
-		} else {
-			// Keep system linkage locked even when header is editable.
-			this.formGroup.get('IDOpportunity')?.disable({ emitEvent: false });
-			this.formGroup.get('IDQuotation')?.disable({ emitEvent: false });
-			this.formGroup.get('RefContractID')?.disable({ emitEvent: false });
-			this.formGroup.get('Status')?.disable({ emitEvent: false });
-		}
+		this.applyFormLock();
 		this.loadFailed = wantedId > 0 && !this.item?.Id;
 		this.seedContactLookup();
 		this.loadLinkageLabels().catch(() => {});
@@ -275,12 +311,26 @@ export class CrmContractDetailPage extends PageBase {
 	private seedContactLookup(): void {
 		const id = Number(this.formGroup?.getRawValue?.()?.IDContact || this.item?.IDContact || 0);
 		if (id > 0) {
-			const name = this.item?._Contact?.Name || this.item?.ContactName || `#${id}`;
-			this._ContactDataSource.selected = [{ Id: id, Name: name }];
+			const name = this.item?._Contact?.Name || this.item?.ContactName || '';
+			this.applyContactOption(id, name || `#${id}`);
+			this.contactProvider
+				.getAnItem(id)
+				.then((row: any) => {
+					if (row?.Name && Number(this.formGroup?.getRawValue?.()?.IDContact || this.item?.IDContact) === id) {
+						this.applyContactOption(id, row.Name);
+					}
+				})
+				.catch(() => {});
 		} else {
 			this._ContactDataSource.selected = [];
+			this._ContactDataSource.initSearch();
 		}
+	}
+
+	private applyContactOption(id: number, name: string): void {
+		this._ContactDataSource.selected = [{ Id: id, Name: name }];
 		this._ContactDataSource.initSearch();
+		this.cdr.markForCheck();
 	}
 
 	async loadLinkageLabels(): Promise<void> {
@@ -317,6 +367,7 @@ export class CrmContractDetailPage extends PageBase {
 			this.item = { ...this.item, ...row, Status: status };
 			this.formGroup.get('Status')?.setValue(status, { emitEvent: false });
 		}
+		this.applyFormLock();
 		this.refreshIntel();
 		this.cdr.markForCheck();
 	}
@@ -349,9 +400,18 @@ export class CrmContractDetailPage extends PageBase {
 	}
 
 	async saveChange() {
-		if (this.isLocked) return;
+		if (this.isLocked) {
+			this.env.showMessage('Contract is locked after submit.', 'warning');
+			return;
+		}
 		const prevStatus = this.contractStatus;
-		const saved: any = await super.saveChange2();
+		let saved: any;
+		try {
+			saved = await super.saveChange2();
+		} catch (err: any) {
+			this.env.showMessage(this.saveErrorMessage(err), 'danger');
+			return;
+		}
 		if (saved?.Id) {
 			const status = resolveStatusAfterSave(saved.Status, prevStatus);
 			this.item = { ...(this.item || {}), ...saved, Status: status };
@@ -369,6 +429,20 @@ export class CrmContractDetailPage extends PageBase {
 			return;
 		}
 		this.refreshIntel();
+	}
+
+	private saveErrorMessage(err: any): string {
+		const body = err?.error || {};
+		const inner = body?.InnerException?.ExceptionMessage || body?.InnerException?.Message || '';
+		const candidates = [inner, body?.ExceptionMessage, body?.Message, err?.message];
+		for (const candidate of candidates) {
+			const text = String(candidate || '').trim();
+			if (!text) continue;
+			if (text === 'An error has occurred.') continue;
+			if (text === 'Exception has been thrown by the target of an invocation.') continue;
+			return text;
+		}
+		return 'Cannot save, please try again';
 	}
 
 	async loadClauses(): Promise<void> {
@@ -402,7 +476,11 @@ export class CrmContractDetailPage extends PageBase {
 			IsIncluded: true,
 			TriggerType: 'OnSign',
 			Percent: null,
+			Amount: null,
 			OffsetDays: 0,
+			TaskType: 'Milestone',
+			Duration: null,
+			DueDate: null,
 			Sort: (this.clauseList?.length || 0) + 1,
 		};
 		this.patchClauseContentForm('');
@@ -411,8 +489,15 @@ export class CrmContractDetailPage extends PageBase {
 	startEditClause(row: any): void {
 		if (!this.canEditClauses || !row) return;
 		this.parentOptionList = this.buildParentOptions(row.Id);
-		this.editingClause = { ...row };
+		this.editingClause = { ...row, DueDate: clauseDateOnly(row.DueDate), TaskType: row.TaskType || (row.IsTask ? 'Milestone' : null) };
 		this.patchClauseContentForm(row.ContentHtml);
+	}
+
+	onClauseTaskChange(isTask: boolean): void {
+		if (!this.editingClause) return;
+		if (isTask && !this.editingClause.TaskType) {
+			this.editingClause.TaskType = 'Milestone';
+		}
 	}
 
 	cancelEditClause(): void {
@@ -444,6 +529,8 @@ export class CrmContractDetailPage extends PageBase {
 				IDContract: this.item.Id,
 				Name: name,
 				ContentHtml: this.clauseContentForm.get('ContentHtml')?.value ?? this.editingClause.ContentHtml,
+				DueDate: clauseDateOnly(this.editingClause.DueDate),
+				TaskType: this.editingClause.IsTask ? this.editingClause.TaskType || 'Milestone' : null,
 				Id: this.editingClause.Id > 0 ? this.editingClause.Id : null,
 			};
 			const res: any = await this.contractClauseService.upsert(body);
@@ -597,7 +684,7 @@ export class CrmContractDetailPage extends PageBase {
 			}
 			this.env.showMessage('Signed!', 'success');
 			await this.reenrichStatus('Signed');
-			if (this.isLocked) this.formGroup.disable({ emitEvent: false });
+			this.applyFormLock();
 		} catch (err: any) {
 			this.env.showMessage(err?.error?.Message || err?.message || String(err), 'danger');
 		}
@@ -609,6 +696,11 @@ export class CrmContractDetailPage extends PageBase {
 		this.actionBusy = true;
 		try {
 			const data: any = await this.pageProvider.print(this.item.Id);
+			const clauses = Array.isArray(data?.Clauses) ? data.Clauses : [];
+			if (!clauses.length) {
+				this.env.showMessage('Add at least one clause before printing.', 'warning');
+				return;
+			}
 			const w = window.open('', '_blank');
 			if (!w) {
 				this.env.showMessage('Cannot open print window', 'warning');
@@ -620,7 +712,7 @@ export class CrmContractDetailPage extends PageBase {
 					.replace(/</g, '&lt;')
 					.replace(/>/g, '&gt;')
 					.replace(/"/g, '&quot;');
-			const clauseBlocks = (data?.Clauses || [])
+			const clauseBlocks = clauses
 				.map((c: any) => {
 					const meta: string[] = [];
 					if (c.IsPaymentTerm) meta.push(`${esc(c.Percent || 0)}% · ${esc(c.TriggerType || '')}`);
@@ -652,14 +744,16 @@ td,th{border:1px solid #ccc;padding:6px;text-align:left;font-size:.9rem}
 <p class="meta">${esc('Guests')}: ${esc(data?.NumberOfGuests || 0)} · ${esc('Amount')}: ${esc(data?.Amount || 0)}</p>
 ${data?.Remark ? `<p class="meta">${esc(data.Remark)}</p>` : ''}
 </div>
-${clauseBlocks || `<p>${esc('No clause yet')}</p>`}
+${clauseBlocks}
 <script>window.onload=function(){window.print()}</script>
 </body></html>`);
 			w.document.close();
 		} catch (err: any) {
 			this.env.showMessage(err?.error?.Message || err?.message || String(err), 'danger');
+		} finally {
+			this.actionBusy = false;
+			this.cdr.markForCheck();
 		}
-		this.actionBusy = false;
 	}
 
 	async createAmendment(): Promise<void> {
@@ -705,7 +799,7 @@ ${clauseBlocks || `<p>${esc('No clause yet')}</p>`}
 			}
 			this.env.showMessage('Liquidated', 'success');
 			await this.reenrichStatus('Liquidated');
-			this.formGroup.disable({ emitEvent: false });
+			this.applyFormLock();
 		} catch (err: any) {
 			this.env.showMessage(err?.error?.Message || err?.message || String(err), 'danger');
 		}

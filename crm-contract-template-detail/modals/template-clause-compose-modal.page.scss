@@ -1,0 +1,150 @@
+:host {
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+}
+
+ion-content {
+	flex: 1 1 auto;
+	min-height: 0;
+}
+
+:host ::ng-deep ion-content::part(scroll) {
+	height: 100%;
+}
+
+.compose-clauses {
+	display: grid;
+	grid-template-columns: minmax(180px, 240px) 1fr;
+	height: 100%;
+	min-height: 100%;
+}
+
+.compose-clause-list {
+	border-right: 1px solid rgba(var(--ion-color-medium-rgb), 0.28);
+	padding: 8px 4px;
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+
+.compose-clause-row {
+	border: 0;
+	background: transparent;
+	text-align: left;
+	padding: 8px;
+	color: inherit;
+	font: inherit;
+	line-height: 1.45;
+	cursor: pointer;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+}
+
+.clause-flag {
+	display: inline-flex;
+	align-items: center;
+	padding: 1px 6px;
+	border-radius: 4px;
+	font-size: 0.7rem;
+	font-weight: 500;
+	line-height: 1.4;
+
+	&.is-payment {
+		color: var(--ion-color-primary-shade);
+		background: rgba(var(--ion-color-primary-rgb), 0.12);
+	}
+
+	&.is-task {
+		color: var(--ion-color-medium-shade);
+		background: rgba(var(--ion-color-medium-rgb), 0.14);
+	}
+}
+
+.clause-flag-fields {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: 8px 16px;
+
+	app-form-control:nth-child(1) {
+		flex: 0 1 140px;
+		min-width: 120px;
+	}
+
+	app-form-control:nth-child(2) {
+		flex: 1 1 220px;
+		min-width: 0;
+	}
+}
+
+ion-footer ion-button + ion-button {
+	margin-inline-start: 8px;
+}
+
+.compose-clause-edit {
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+	min-height: 0;
+	min-width: 0;
+	padding: 8px 12px;
+
+	app-contract-editor {
+		display: flex;
+		flex: 1 1 auto;
+		height: 100%;
+		min-height: 0;
+	}
+}
+
+.clause-compose-actions {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 8px 0 4px;
+}
+
+:host ::ng-deep .compose-clause-edit app-contract-editor .contract-editor-embed,
+:host ::ng-deep .compose-clause-edit app-contract-editor .contract-editor-body {
+	display: flex;
+	flex-direction: column;
+	flex: 1 1 auto;
+	height: 100%;
+	min-height: 0;
+}
+
+:host ::ng-deep .compose-clause-edit .contract-editor-body app-input-control,
+:host ::ng-deep .compose-clause-edit .contract-editor-body app-quill-editor,
+:host ::ng-deep .compose-clause-edit .contract-editor-body ion-content.scrollx,
+:host ::ng-deep .compose-clause-edit .contract-editor-body .row-full,
+:host ::ng-deep .compose-clause-edit .contract-editor-body .quill-editor-container {
+	display: flex;
+	flex-direction: column;
+	height: 100% !important;
+	min-height: 0 !important;
+	max-height: none !important;
+}
+
+:host ::ng-deep .compose-clause-edit .contract-editor-body .ql-container {
+	flex: 1 1 auto;
+	height: auto !important;
+	min-height: 0 !important;
+	max-height: none !important;
+	overflow: auto !important;
+}
+
+:host ::ng-deep .compose-clause-edit .contract-editor-body .ql-editor {
+	height: 100% !important;
+	min-height: 0 !important;
+	max-height: none !important;
+	overflow: auto !important;
+}
+
+@media screen and (max-width: 767px) {
+	.compose-clauses {
+		grid-template-columns: 1fr;
+	}
+}

@@ -45,7 +45,14 @@ export class CrmContractPage extends PageBase {
 	preLoadData(event?: any): void {
 		this.pageConfig.sort = [{ Dimension: 'Id', Order: 'DESC' }];
 		this.pageConfig.pageIcon = 'document-text-outline';
+		this.pageConfig.forceLoadData = true;
 		super.preLoadData(event);
+	}
+
+	ionViewWillEnter(): void {
+		if (this.pageConfig?.didEnter) {
+			this.preLoadData();
+		}
 	}
 
 	loadedData(event?: any, ignoredFromGroup?: boolean): void {

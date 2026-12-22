@@ -259,9 +259,8 @@ export function buildDocumentPack(input: {
 	const pack: ContractDocumentPackItem[] = [];
 	const c = input.contract;
 	if (c?.Id) {
-		const closed = isClosedStatus(c.Status);
 		pack.push({
-			Kind: closed ? 'Liquidation' : 'Main contract',
+			Kind: c.RefContractID ? 'Amendment' : 'Main contract',
 			Id: c.Id,
 			Name: String(c.Name || `Contract #${c.Id}`),
 			Status: c.Status,

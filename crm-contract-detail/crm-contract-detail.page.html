@@ -210,9 +210,21 @@
 							<h3>{{ row.ClauseNo ? row.ClauseNo + '. ' : '' }}{{ row.Name }}</h3>
 							<p>
 								@if (row.IsPaymentTerm) {
-								<span>{{ row.Percent }}% · {{ triggerLabelKey(row.TriggerType) | translate }}</span>
+								@if (row.Percent != null) {
+								<span>{{ row.Percent }}%</span>
+								} @if (row.Amount != null) {
+								<span> · {{ row.Amount | number }}</span>
+								} @if (row.Percent == null && row.Amount == null) {
+								<span>{{ 'No payment amount yet' | translate }}</span>
+								}
+								<span> · {{ triggerLabelKey(row.TriggerType) | translate }}</span>
 								} @if (row.IsTask) {
-								<span> · {{ 'Task' | translate }}</span>
+								<span> · {{ (row.TaskType === 'Task' ? 'Task' : 'Milestone') | translate }}</span>
+								@if (row.Duration != null) {
+								<span> · {{ row.Duration }} {{ 'days' | translate }}</span>
+								}
+								} @if (row.DueDate) {
+								<span> · {{ row.DueDate | erpDate: 'dd/MM/yyyy' }}</span>
 								} @if (row.PaymentStatus) {
 								<span> · {{ row.PaymentStatus | translate }}</span>
 								}
@@ -271,7 +283,13 @@
 						></app-input-control>
 					</form>
 					<ion-item>
-						<ion-checkbox [(ngModel)]="editingClause.IsTask" [ngModelOptions]="{ standalone: true }" labelPlacement="end">{{ 'Task' | translate }}</ion-checkbox>
+						<ion-checkbox
+							[(ngModel)]="editingClause.IsTask"
+							(ngModelChange)="onClauseTaskChange($event)"
+							[ngModelOptions]="{ standalone: true }"
+							labelPlacement="end"
+							>{{ 'Task' | translate }}</ion-checkbox
+						>
 					</ion-item>
 					<ion-item>
 						<ion-checkbox [(ngModel)]="editingClause.IsPaymentTerm" [ngModelOptions]="{ standalone: true }" labelPlacement="end"
@@ -304,9 +322,53 @@
 					<ion-item>
 						<ion-input
 							type="number"
+							label="{{ 'Payment amount' | translate }}"
+							labelPlacement="stacked"
+							[(ngModel)]="editingClause.Amount"
+							[ngModelOptions]="{ standalone: true }"
+						></ion-input>
+					</ion-item>
+					<ion-item>
+						<ion-input
+							type="number"
 							label="{{ 'Offset days' | translate }}"
 							labelPlacement="stacked"
 							[(ngModel)]="editingClause.OffsetDays"
+							[ngModelOptions]="{ standalone: true }"
+						></ion-input>
+					</ion-item>
+					}
+					@if (editingClause.IsTask) {
+					<ion-item>
+						<ion-select
+							label="{{ 'Task type' | translate }}"
+							labelPlacement="stacked"
+							interface="popover"
+							[(ngModel)]="editingClause.TaskType"
+							[ngModelOptions]="{ standalone: true }"
+						>
+							@for (t of taskTypes; track t.Code) {
+							<ion-select-option [value]="t.Code">{{ t.Name | translate }}</ion-select-option>
+							}
+						</ion-select>
+					</ion-item>
+					<ion-item>
+						<ion-input
+							type="number"
+							label="{{ 'Duration' | translate }}"
+							labelPlacement="stacked"
+							[(ngModel)]="editingClause.Duration"
+							[ngModelOptions]="{ standalone: true }"
+						></ion-input>
+					</ion-item>
+					}
+					@if (editingClause.IsTask || (editingClause.IsPaymentTerm && editingClause.TriggerType === 'DueDate')) {
+					<ion-item>
+						<ion-input
+							type="date"
+							label="{{ 'Due date' | translate }}"
+							labelPlacement="stacked"
+							[(ngModel)]="editingClause.DueDate"
 							[ngModelOptions]="{ standalone: true }"
 						></ion-input>
 					</ion-item>

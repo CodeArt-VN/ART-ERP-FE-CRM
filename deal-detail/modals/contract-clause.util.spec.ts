@@ -1,4 +1,4 @@
-import { isPaymentPercentComplete, paymentPercentSum } from './contract-clause.util';
+import { clauseFactParts, isPaymentPercentComplete, paymentPercentSum } from './contract-clause.util';
 
 describe('contract-clause.util', () => {
 	it('sums included payment terms only', () => {
@@ -21,5 +21,13 @@ describe('contract-clause.util', () => {
 			])
 		).toBe(true);
 		expect(isPaymentPercentComplete([{ IsPaymentTerm: true, Percent: 40 }])).toBe(false);
+	});
+
+	it('flags payment clauses without percent or amount', () => {
+		expect(clauseFactParts({ IsPaymentTerm: true, TriggerType: 'OnSign' })?.paymentAmountMissing).toBe(true);
+		expect(clauseFactParts({ IsPaymentTerm: true, Percent: 30, TriggerType: 'OnSign' })?.percent).toBe(30);
+		expect(clauseFactParts({ IsTask: true, TaskType: 'Task', Duration: 3, DueDate: '2026-12-31T00:00:00' })).toEqual(
+			jasmine.objectContaining({ taskTypeKey: 'Task', duration: 3, dueDate: '2026-12-31' })
+		);
 	});
 });

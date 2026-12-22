@@ -10,341 +10,221 @@
 		[color]="pageConfig.pageColor"
 		[pageName]="pageConfig.pageName"
 		[title]="formGroup?.value?.Name || pageConfig.pageTitle"
-		[remark]="titleRemark"
+		[remark]="pageConfig.pageRemark"
 	></app-page-title>
-	<app-page-message [itemsLength]="item ? 1 : 0" [showSpinner]="pageConfig.showSpinner"></app-page-message>
+	<app-page-message [itemsLength]="item?.Id || loadFailed ? 1 : 0" [showSpinner]="pageConfig.showSpinner"></app-page-message>
 
-	@if (item && pageConfig.showSpinner == false) {
-	<div class="clm-shell main-view">
-		<div class="row-full shadow full-screen clm-workspace">
-			<ion-toolbar color="primary" class="clm-nav">
-				<ion-segment scrollable="true" (ionChange)="segmentChanged($event)" [value]="segmentView">
-					<ion-segment-button value="s1" (click)="segmentView = 's1'">
-						<ion-label>{{ 'Document' | translate }}</ion-label>
-					</ion-segment-button>
-					<ion-segment-button value="s2" [disabled]="!item.Id" (click)="item.Id && (segmentView = 's2')">
-						<ion-label>
-							{{ 'Clause library' | translate }} @if (item.Id) {
-							<ion-badge color="warning">{{ clauseList.length }}</ion-badge>
-							}
-						</ion-label>
-					</ion-segment-button>
-					<ion-segment-button value="s3" (click)="segmentView = 's3'">
-						<ion-label>{{ 'Settings' | translate }}</ion-label>
-					</ion-segment-button>
-				</ion-segment>
-			</ion-toolbar>
-			<!-- ===== Document authoring (CLM canvas) ===== -->
-			@if (segmentView == 's1') {
-			<div class="clm-studio">
-				<div class="clm-command-bar">
-					<div class="clm-command-left">
-						<ion-segment mode="ios" class="clm-mode-seg" [value]="showEditorContent ? 'edit' : 'preview'" (ionChange)="setEditorMode($event.detail.value)">
-							<ion-segment-button value="edit">
-								<ion-label>{{ 'Edit' | translate }}</ion-label>
-							</ion-segment-button>
-							<ion-segment-button value="preview">
-								<ion-label>{{ 'Preview' | translate }}</ion-label>
-							</ion-segment-button>
-						</ion-segment>
-						@if (showEditorContent) {
-						<ion-text color="medium" class="clm-hint ion-hide-md-down"> {{ 'Click a merge field on the left to insert into the document' | translate }} </ion-text>
-						}
-					</div>
-					<div class="clm-command-right">
-						@if (contentDirty) {
-						<ion-badge color="warning">{{ 'Unsaved changes' | translate }}</ion-badge>
-						} @if (pageConfig.canEdit && showEditorContent) {
-						<ion-button [strong]="true" (click)="saveChange()"> {{ 'Save' | translate }} </ion-button>
-						}
-					</div>
-				</div>
-				<!-- Preview: paper document -->
-				@if (!showEditorContent) {
-				<div class="clm-canvas">
-					@if (formGroup.value.ContentOfContract) {
-					<div [innerHtml]="formGroup.value.ContentOfContract | safeHtml" class="ql-editor clm-paper"></div>
-					} @if (!formGroup.value.ContentOfContract) {
-					<div class="clm-empty">
-						<ion-icon name="document-text-outline"></ion-icon>
-						<h3>{{ 'No document content yet' | translate }}</h3>
-						<p>{{ 'Switch to Edit and write the contract body. Use merge fields for guest, hall, and payment data.' | translate }}</p>
-						<ion-button fill="outline" (click)="edit()">{{ 'Edit' | translate }}</ion-button>
-					</div>
-					}
-				</div>
-				}
-				<!-- Edit: Quill + variable sidebar (dataSource Group/SubGroup) -->
-				@if (showEditorContent) {
-				<div class="clm-editor-shell">
-					<form [formGroup]="formGroup" id="screenEditor">
-						<app-input-control
-							[field]="{
-								form: formGroup,
-								type: 'editor',
-								id: 'ContentOfContract',
-								label: '',
-								placeholder: 'Enter template content...',
-								dataSource: contentTokenList
-							}"
-							(change)="onTemplateChange($event)"
-						></app-input-control>
-					</form>
-				</div>
-				}
-			</div>
-			}
-			<!-- ===== Clause library (master–detail) ===== -->
-			@if (segmentView == 's2') {
-			<div class="clause-workspace">
-				@if (!item.Id) {
-				<ion-note class="ion-padding">{{ 'Save the contract template first, then add clauses' | translate }}</ion-note>
-				} @if (item.Id) {
-				<aside class="clause-rail">
-					<div class="clause-rail-head">
-						<div class="ios-settings-head">
-							<ion-text color="medium" class="ios-settings-label">{{ 'Clause library' | translate }}</ion-text>
-						</div>
-						@if (canEditClauses) {
-						<div class="clause-rail-actions">
-							<ion-button size="small" fill="solid" (click)="addClause()" [disabled]="clauseBusy">
-								<ion-icon slot="start" name="add-outline"></ion-icon>
-								{{ 'Add clause' | translate }}
-							</ion-button>
-							<ion-button size="small" fill="clear" (click)="loadClauses()" [disabled]="clauseBusy" title="{{ 'Reload' | translate }}">
-								<ion-icon slot="icon-only" name="refresh-outline"></ion-icon>
-							</ion-button>
-						</div>
-						}
-						<ion-searchbar
-							debounce="200"
-							[(ngModel)]="clauseKeyword"
-							[ngModelOptions]="{ standalone: true }"
-							placeholder="{{ 'Search clauses' | translate }}"
-						></ion-searchbar>
-					</div>
-					@if (filteredClauses?.length) {
-					<div class="clause-rail-list">
-						@for (row of filteredClauses; track row) {
-						<button
-							type="button"
-							class="clause-row"
-							[class.clause-row-active]="isClauseSelected(row)"
-							[style.paddingLeft.px]="12 + depthOf(row) * 14"
-							(click)="startEditClause(row)"
+	@if (loadFailed) {
+	<div class="safe-max-width template-review">
+		<p class="template-load-error">{{ 'Cannot load this template' | translate }}</p>
+		<ion-button size="small" fill="outline" (click)="preLoadData()">{{ 'Reload' | translate }}</ion-button>
+	</div>
+	} @if (item?.Id && pageConfig.showSpinner == false && !loadFailed) {
+	<div class="safe-max-width template-review">
+		<div class="workspace-layout">
+			<div class="workspace-group review-group">
+				<div class="section-head">
+					<h2 class="section-title">{{ 'Preview' | translate }}</h2>
+					<div class="section-head-actions">
+						<ion-button
+							size="small"
+							fill="clear"
+							[title]="(previewA4 ? 'Web view' : 'A4 view') | translate"
+							(click)="togglePreviewView()"
 						>
-							<div class="clause-row-main">
-								<span class="clause-row-title">
-									@if (row.ClauseNo) {
-									<span class="clause-no">{{ row.ClauseNo }}.</span>
-									} {{ row.Name }}
-								</span>
-								<span class="clause-row-meta">
-									@if (row.IsPaymentTerm) {
-									<ion-badge color="tertiary">{{ row.Percent }}%</ion-badge>
-									} @if (row.IsTask) {
-									<ion-badge color="medium">{{ 'Task' | translate }}</ion-badge>
-									}
-								</span>
+							<ion-icon slot="icon-only" [name]="previewA4 ? 'globe-outline' : 'document-text-outline'"></ion-icon>
+						</ion-button>
+						@if (pageConfig.canEdit) {
+						<ion-button size="small" fill="clear" (click)="openCompose()">
+							<ion-icon slot="start" name="create-outline"></ion-icon>
+							<span class="btn-label">{{ 'Edit' | translate }}</span>
+						</ion-button>
+						}
+					</div>
+				</div>
+				<ion-card class="workspace-card ion-no-margin review-card">
+					<ion-card-content class="review-card-body">
+						<div class="review-page" [class.is-a4]="previewA4">
+							@if (formGroup.value.ContentOfContract) {
+							<div [innerHtml]="previewHtml | safeHtml" class="ql-editor clm-paper"></div>
+							} @if (!formGroup.value.ContentOfContract) {
+							<div class="clm-empty">
+								<ion-icon name="document-text-outline"></ion-icon>
+								<h3>{{ 'No document content yet' | translate }}</h3>
 							</div>
-							@if (canEditClauses) {
-							<ion-button fill="clear" color="danger" size="small" (click)="deleteClause(row, $event)">
-								<ion-icon slot="icon-only" name="trash-outline"></ion-icon>
-							</ion-button>
 							}
-						</button>
-						}
-					</div>
-					} @if (!filteredClauses?.length) {
-					<div class="clm-empty clm-empty-compact">
-						@if (!clauseList?.length) {
-						<p>{{ 'No clause yet' | translate }}</p>
-						} @if (clauseList?.length) {
-						<p>{{ 'No data' | translate }}</p>
-						}
-					</div>
-					}
-				</aside>
-				<section class="clause-canvas">
-					@if (!editingClause) {
-					<div class="clm-empty">
-						<ion-icon name="list-outline"></ion-icon>
-						<h3>{{ 'Select a clause' | translate }}</h3>
-						<p>{{ 'Pick a clause from the library, or add a new one to edit approved language.' | translate }}</p>
-						@if (canEditClauses) {
-						<ion-button fill="outline" (click)="addClause()">{{ 'Add clause' | translate }}</ion-button>
-						}
-					</div>
-					} @if (editingClause) {
-					<div class="edit-box clause-edit">
-						<div class="clause-edit-head">
-							<h3>{{ editingClause.Id ? ('Edit' | translate) : ('New clause' | translate) }}</h3>
 						</div>
-						<ion-grid fixed>
-							<ion-row>
-								<ion-col size="12" size-md="6">
-									<ion-item lines="none" class="clause-field">
-										<ion-input
-											label="{{ 'Name' | translate }}"
-											labelPlacement="stacked"
-											[(ngModel)]="editingClause.Name"
-											[ngModelOptions]="{ standalone: true }"
-										></ion-input>
-									</ion-item>
-								</ion-col>
-								<ion-col size="12" size-md="3">
-									<ion-item lines="none" class="clause-field">
-										<ion-input
-											label="{{ 'Clause no' | translate }}"
-											labelPlacement="stacked"
-											[(ngModel)]="editingClause.ClauseNo"
-											[ngModelOptions]="{ standalone: true }"
-										></ion-input>
-									</ion-item>
-								</ion-col>
-								<ion-col size="12" size-md="3">
-									<ion-item lines="none" class="clause-field">
-										<ion-select
-											label="{{ 'Parent clause' | translate }}"
-											labelPlacement="stacked"
-											interface="popover"
-											[(ngModel)]="editingClause.IDParent"
-											[ngModelOptions]="{ standalone: true }"
-										>
-											<ion-select-option [value]="null">{{ 'None' | translate }}</ion-select-option>
-											@for (p of parentOptions(editingClause.Id); track p) {
-											<ion-select-option [value]="p.Id"> {{ p.ClauseNo ? p.ClauseNo + ' ' : '' }}{{ p.Name }} </ion-select-option>
-											}
-										</ion-select>
-									</ion-item>
-								</ion-col>
-							</ion-row>
-							<ion-row>
-								<ion-col size="12">
-									<form [formGroup]="clauseContentForm">
-										<app-input-control
-											[field]="{
-													form: clauseContentForm,
-													type: 'editor',
-													id: 'ContentHtml',
-													label: 'Content',
-													placeholder: 'Enter template content...'
-												}"
-											(change)="onClauseContentChange($event)"
-										></app-input-control>
-									</form>
-								</ion-col>
-							</ion-row>
-							<ion-row class="clause-flags">
-								<ion-col size="12" size-md="4">
-									<ion-item lines="none">
-										<ion-checkbox [(ngModel)]="editingClause.IsTask" [ngModelOptions]="{ standalone: true }" labelPlacement="end">
-											{{ 'Task' | translate }}
-										</ion-checkbox>
-									</ion-item>
-								</ion-col>
-								<ion-col size="12" size-md="4">
-									<ion-item lines="none">
-										<ion-checkbox [(ngModel)]="editingClause.IsPaymentTerm" [ngModelOptions]="{ standalone: true }" labelPlacement="end">
-											{{ 'Payment term' | translate }}
-										</ion-checkbox>
-									</ion-item>
-								</ion-col>
-							</ion-row>
-							@if (editingClause.IsPaymentTerm) {
-							<ion-row>
-								<ion-col size="12" size-md="4">
-									<ion-item lines="none" class="clause-field">
-										<ion-select
-											label="{{ 'Trigger' | translate }}"
-											labelPlacement="stacked"
-											interface="popover"
-											[(ngModel)]="editingClause.TriggerType"
-											[ngModelOptions]="{ standalone: true }"
-										>
-											@for (t of triggerTypes; track t) {
-											<ion-select-option [value]="t.Code">{{ t.Name | translate }}</ion-select-option>
-											}
-										</ion-select>
-									</ion-item>
-								</ion-col>
-								<ion-col size="12" size-md="4">
-									<ion-item lines="none" class="clause-field">
-										<ion-input
-											type="number"
-											label="{{ 'Percent' | translate }}"
-											labelPlacement="stacked"
-											[(ngModel)]="editingClause.Percent"
-											[ngModelOptions]="{ standalone: true }"
-										></ion-input>
-									</ion-item>
-								</ion-col>
-								<ion-col size="12" size-md="4">
-									<ion-item lines="none" class="clause-field">
-										<ion-input
-											type="number"
-											label="{{ 'Offset days' | translate }}"
-											labelPlacement="stacked"
-											[(ngModel)]="editingClause.OffsetDays"
-											[ngModelOptions]="{ standalone: true }"
-										></ion-input>
-									</ion-item>
-								</ion-col>
-							</ion-row>
+					</ion-card-content>
+				</ion-card>
+			</div>
+
+			<div class="workspace-group info-group">
+				<div class="section-head">
+					<h2 class="section-title">{{ 'Main information' | translate }}</h2>
+					@if (pageConfig.canEdit) {
+					<ion-button size="small" fill="clear" (click)="openMetadata()">
+						<ion-icon slot="start" name="create-outline"></ion-icon>
+						<span class="btn-label">{{ 'Edit' | translate }}</span>
+					</ion-button>
+					}
+				</div>
+				<ion-card class="workspace-card ion-no-margin info-card">
+					<ion-card-content class="info-card-body">
+						<div class="info-ai">
+							<button
+								type="button"
+								class="stage-donut"
+								[style.--pct]="(aiSummary.score10 || 0) * 10"
+								[style.--ring]="'var(--ion-color-' + aiScoreColor + ')'"
+								(click)="openAiReview($event)"
+							>
+								<span class="stage-donut-center">
+									<span class="stage-donut-count">{{ aiSummary.score10 ?? '—' }}/10</span>
+								</span>
+							</button>
+						</div>
+						<div class="info-identity">
+							<ion-chip class="info-code-chip">
+								<ion-label>{{ formGroup.value.Code || '—' }}</ion-label>
+							</ion-chip>
+							<span class="info-identity-name" [class.is-empty]="!formGroup.value.Name">{{ formGroup.value.Name || '—' }}</span>
+							@if (serviceTypeName) {
+							<span class="info-service-type">{{ serviceTypeName }}</span>
 							}
-						</ion-grid>
-						<div class="clause-edit-footer">
-							<ion-button fill="outline" color="warning" (click)="cancelEditClause()" [disabled]="clauseBusy">{{ 'Cancel' | translate }}</ion-button>
-							<ion-button [strong]="true" (click)="saveClause()" [disabled]="clauseBusy">{{ 'Save' | translate }}</ion-button>
 						</div>
-					</div>
-					}
-				</section>
-				}
-			</div>
-			}
-			<!-- ===== Settings ===== -->
-			@if (segmentView == 's3') {
-			<div>
-				<ion-grid fixed>
-					<form [formGroup]="formGroup">
-						<ion-row class="hr-group">
-							<ion-col size="12" size-sm="12" size-md="12" size-xl="3">
-								<ion-list-header class="ion-no-padding">
-									<ion-label color="primary">{{ 'Template settings' | translate }}</ion-label>
-								</ion-list-header>
-							</ion-col>
-							<ion-col size="12" size-sm size-xl="4">
-								<app-form-control [field]="{ id: 'Code', label: 'Code', type: 'text', form: formGroup }" (change)="saveChange()"></app-form-control>
-								<app-form-control [field]="{ id: 'Name', label: 'Name', type: 'text', form: formGroup }" (change)="saveChange()"></app-form-control>
-								<app-form-control [field]="{ id: 'Remark', label: 'Remark', type: 'textarea', form: formGroup }" (change)="saveChange()"></app-form-control>
-							</ion-col>
-							<ion-col size="12" size-sm size-xl="4">
-								<app-form-control
-									[field]="{ id: 'Sort', label: 'Sort', type: 'number', mask: 'separator.0', form: formGroup }"
-									(change)="saveChange()"
-								></app-form-control>
-							</ion-col>
-						</ion-row>
-						@if (item.Id) {
-						<ion-row class="hr-group">
-							<ion-col size="12" size-sm="12" size-md="12" size-xl="3">
-								<ion-list-header class="ion-no-padding">
-									<ion-label color="primary">{{ 'Other information' | translate }}</ion-label>
-								</ion-list-header>
-							</ion-col>
-							<ion-col size="12" size-sm size-xl="4">
-								<app-form-control [field]="{ id: 'CreatedBy', type: 'text', label: 'Created by', form: formGroup }"></app-form-control>
-								<app-form-control [field]="{ id: 'CreatedDate', type: 'span-datetime', label: 'Created date', form: formGroup }"></app-form-control>
-								<app-form-control [field]="{ id: 'ModifiedBy', type: 'text', label: 'Last modified by', form: formGroup }"></app-form-control>
-								<app-form-control [field]="{ id: 'ModifiedDate', type: 'span-datetime', label: 'Last modified date', form: formGroup }"></app-form-control>
-							</ion-col>
-						</ion-row>
+						@if (templateRemark) {
+						<div class="info-section">
+							<div class="info-section-title"><ion-icon name="chatbox-ellipses-outline"></ion-icon>{{ 'Remark' | translate }}</div>
+							<p class="info-text info-remark">{{ templateRemark }}</p>
+						</div>
 						}
-					</form>
-				</ion-grid>
+						<div class="info-audit">
+							@if (formGroup.get('CreatedBy')?.value) {
+							<span
+								>{{ 'Created by' | translate }}: {{ formGroup.get('CreatedBy')?.value }}@if (formGroup.get('CreatedDate')?.value) { ·
+								<span class="info-audit-date">{{ formGroup.get('CreatedDate')?.value | erpDate: 'dd/MM/yyyy HH:mm' }}</span> }</span
+							>
+							} @if (formGroup.get('ModifiedBy')?.value) {
+							<span
+								>{{ 'Last modified by' | translate }}: {{ formGroup.get('ModifiedBy')?.value }}@if (formGroup.get('ModifiedDate')?.value) { ·
+								<span class="info-audit-date">{{ formGroup.get('ModifiedDate')?.value | erpDate: 'dd/MM/yyyy HH:mm' }}</span> }</span
+							>
+							}
+						</div>
+					</ion-card-content>
+				</ion-card>
+
+				<div class="clause-group">
+					<div class="section-head">
+						<h2 class="section-title">{{ 'Tasks and payments' | translate }}</h2>
+					</div>
+					<ion-card class="workspace-card ion-no-margin clause-card">
+						<ion-card-content class="clause-card-body">
+							<app-data-table
+								class="clause-tree"
+								[rows]="clauseRows"
+								[trackBy]="'Id'"
+								[isTreeList]="true"
+								[showFilter]="false"
+								[showSpinner]="false"
+							>
+								<datatable-column class="col-name" name="Name" property="Name" [canSort]="false" [canFilter]="false">
+									<ng-template datatable-header-template>
+										<ion-icon
+											class="min-btn clickable"
+											[name]="!isAllRowOpened ? 'add-circle-outline' : 'remove-circle-outline'"
+											(click)="toggleRowAll(clauseRows)"
+										></ion-icon>
+										<span class="clickable" (click)="toggleRowAll(clauseRows)">{{ 'Name' | translate }}</span>
+									</ng-template>
+									<ng-template let-i="row" datatable-cell-template>
+										@for (w of i.levels; track w; let k = $index) { @if (k > 0) {
+										<span class="spacing"></span>
+										} } @if (i.HasChild) {
+										<ion-icon
+											(click)="toggleRow(clauseRows, i, true); $event.stopPropagation()"
+											class="min-btn clickable"
+											[name]="!i.showdetail ? 'chevron-forward-outline' : 'chevron-down-outline'"
+										></ion-icon>
+										} @if (!i.HasChild) {
+										<ion-icon class="min-btn" [name]="''"></ion-icon>
+										}
+										<div class="clause-name-cell clickable" (click)="openClauseEdit(i)">
+											@if (isMilestoneClause(i)) {
+											<ion-icon class="clause-pin" color="primary" name="pin" [title]="'Milestone' | translate"></ion-icon>
+											}
+											<span class="clause-name-line">
+												<span [class.bold]="i.HasChild">{{ i.Name }}</span>
+												@if (i.IsPaymentTerm) {
+												<ion-icon name="logo-usd" color="warning" aria-hidden="true"></ion-icon>
+												}
+												@if (i.IsTask) {
+												<ion-icon name="clipboard-outline" color="primary" aria-hidden="true"></ion-icon>
+												}
+											</span>
+											@if (clauseFactParts(i); as fact) {
+											<span class="clause-meta">
+												@if (i.IsPaymentTerm) {
+												@if (fact.paymentAmountMissing) {
+												<span>{{ 'No payment amount yet' | translate }}</span>
+												}
+												@if (fact.percent != null) {
+												<span>{{ fact.percent }}%</span>
+												}
+												@if (fact.amount != null) {
+												<span>{{ fact.amount | number }}</span>
+												}
+												@if (fact.triggerKey) {
+												<span>{{ fact.triggerKey | translate }}</span>
+												}
+												@if (fact.offsetDays) {
+												<span>{{ fact.offsetDays }} {{ 'days' | translate }}</span>
+												}
+												}
+												@if (i.IsTask && fact.duration != null) {
+												<span>{{ fact.duration }} {{ 'days' | translate }}</span>
+												}
+												@if (fact.dueDate) {
+												<span>{{ fact.dueDate | erpDate: 'dd/MM/yyyy' }}</span>
+												}
+											</span>
+											}
+										</div>
+									</ng-template>
+								</datatable-column>
+								<datatable-column class="col-icon" name="" property="Id" [canSort]="false" [canFilter]="false">
+									<ng-template let-i="row" datatable-cell-template>
+										@if (pageConfig.canEdit) {
+										<div class="row-actions">
+											<ion-button
+												size="small"
+												fill="clear"
+												color="danger"
+												[title]="'Delete' | translate"
+												(click)="deleteClause(i, $event)"
+											>
+												<ion-icon slot="icon-only" name="trash-outline"></ion-icon>
+											</ion-button>
+										</div>
+										}
+									</ng-template>
+								</datatable-column>
+							</app-data-table>
+							@if (!clauseRows.length) {
+							<p class="clause-empty">{{ 'No clause yet' | translate }}</p>
+							}
+							@if (pageConfig.canEdit) {
+							<div class="clause-add-row">
+								<ion-button size="small" fill="outline" (click)="openClauseAdd()">
+									<ion-icon slot="start" name="add-circle-outline"></ion-icon>
+									{{ 'Add line item' | translate }}
+								</ion-button>
+							</div>
+							}
+						</ion-card-content>
+					</ion-card>
+				</div>
 			</div>
-			}
 		</div>
 	</div>
 	}

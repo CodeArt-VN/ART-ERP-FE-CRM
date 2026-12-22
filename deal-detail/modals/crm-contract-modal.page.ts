@@ -9,6 +9,7 @@ import { ContractClauseService } from 'src/app/services/crm/contract-clause.serv
 import { mergeDateWithOriginalTime, toDateInputValue } from '../pipeline-view.util';
 import { clauseDepthMap } from '../deal-flow.util';
 import { CONTRACT_TRIGGER_TYPES, isPaymentPercentComplete, paymentPercentSum } from './contract-clause.util';
+import { isContractFormEditable } from '../../crm-contract/crm-contract.util';
 
 @Component({
 	selector: 'app-crm-contract-modal',
@@ -72,7 +73,7 @@ export class CrmContractModalPage extends PageBase {
 	}
 
 	get isLocked(): boolean {
-		return ['Signed', 'Canceled', 'Cancelled', 'Liquidated'].includes(this.contractStatus);
+		return !isContractFormEditable(this.contractStatus);
 	}
 
 	get canEditHeader(): boolean {
@@ -476,12 +477,17 @@ export class CrmContractModalPage extends PageBase {
 		this.busy = true;
 		try {
 			const data: any = await this.pageProvider.print(this.contractId);
+			const clauseRows = Array.isArray(data?.Clauses) ? data.Clauses : [];
+			if (!clauseRows.length) {
+				this.env.showMessage('Add at least one clause before printing.', 'warning');
+				return;
+			}
 			const w = window.open('', '_blank');
 			if (!w) {
 				this.env.showMessage('Cannot open print window', 'warning');
 				return;
 			}
-			const clauses = (data?.Clauses || [])
+			const clauses = clauseRows
 				.map(
 					(c: any) =>
 						`<tr><td>${c.ClauseNo || ''}</td><td>${c.Name || ''}</td><td>${c.IsPaymentTerm ? (c.Percent || 0) + '%' : ''}</td><td>${c.TriggerType || ''}</td></tr>`

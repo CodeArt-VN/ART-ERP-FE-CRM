@@ -5,6 +5,10 @@ import { Routes, RouterModule } from '@angular/router';
 import { IonicModule } from '@ionic/angular/lazy';
 import { ShareModule } from 'src/app/share.module';
 import { CrmContractTemplateDetailPage } from './crm-contract-template-detail.page';
+import { TemplateComposeModalPage } from './modals/template-compose-modal.page';
+import { TemplateClauseComposeModalPage } from './modals/template-clause-compose-modal.page';
+import { TemplateClauseAddModalPage } from './modals/template-clause-add-modal.page';
+import { TemplateMetadataModalPage } from './modals/template-metadata-modal.page';
 
 const routes: Routes = [
 	{
@@ -15,6 +19,6 @@ const routes: Routes = [
 
 @NgModule({
 	imports: [CommonModule, FormsModule, IonicModule, ReactiveFormsModule, ShareModule, RouterModule.forChild(routes)],
-	declarations: [CrmContractTemplateDetailPage],
+	declarations: [CrmContractTemplateDetailPage, TemplateMetadataModalPage, TemplateComposeModalPage, TemplateClauseComposeModalPage, TemplateClauseAddModalPage],
 })
 export class CrmContractTemplateDetailPageModule {}

@@ -3,6 +3,7 @@ import {
 	buildContractProgressSteps,
 	contractStatusColor,
 	isClosedStatus,
+	isContractFormEditable,
 	isContractLocked,
 	isContractOverdue,
 	isContractTaskDone,
@@ -26,6 +27,11 @@ describe('crm-contract.util', () => {
 		expect(isContractLocked('Cancelled')).toBe(true);
 		expect(isContractLocked('Liquidated')).toBe(true);
 		expect(isContractLocked('Draft')).toBe(false);
+		expect(isContractFormEditable('Draft')).toBe(true);
+		expect(isContractFormEditable('Unapproved')).toBe(true);
+		expect(isContractFormEditable('Submitted')).toBe(false);
+		expect(isContractFormEditable('Approved')).toBe(false);
+		expect(isContractFormEditable('Signed')).toBe(false);
 		expect(isClosedStatus('Liquidated')).toBe(true);
 		expect(isClosedStatus('Draft')).toBe(false);
 	});

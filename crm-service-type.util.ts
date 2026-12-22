@@ -27,7 +27,7 @@ export function crmServiceTypeParentNames(typeById: Map<number, any>, node: { Id
 		if (stopAt != null && parentId === stopAt) break;
 		const parent = typeById.get(parentId);
 		if (!parent) break;
-		if (parent.Code !== 'CRMServiceType') {
+		if (parent.Code !== 'CRMServiceType' && !isCrmServiceTypeRootLabel(parent.Name)) {
 			names.unshift(parent.Name || '');
 		}
 		parentId = normalizeTypeId(parent.IDParent);
@@ -44,21 +44,35 @@ function typeByIdMap(types: any[]): Map<number, any> {
 	return map;
 }
 
-/** Display name for read-only chips (parent › leaf when ambiguous). */
-export function crmServiceTypeDisplayName(node: any, typeById?: Map<number, any>, rootId?: number | null): string {
+const CRM_SERVICE_TYPE_ROOT_LABEL = /^crm\s*service\s*type$/i;
+
+function isCrmServiceTypeRootLabel(value: unknown): boolean {
+	const s = String(value || '').trim();
+	return !s ? false : s === 'CRMServiceType' || CRM_SERVICE_TYPE_ROOT_LABEL.test(s);
+}
+
+function asTypeById(typeById?: Map<number, any> | any[]): Map<number, any> {
+	if (typeById instanceof Map) return typeById;
+	return typeByIdMap(typeById || []);
+}
+
+/** Display name for read-only chips — last two path segments, root label omitted. */
+export function crmServiceTypeDisplayName(node: any, typeById?: Map<number, any> | any[], rootId?: number | null): string {
 	if (!node) return '';
+	if (node.Code === 'CRMServiceType' || isCrmServiceTypeRootLabel(node.Name)) return '';
 	const levels = node.levels as string[] | undefined;
+	let chain: string[] = [];
 	if (levels?.length) {
 		const tail = node.Name || '';
-		const chain = levels.filter(Boolean);
+		chain = levels.filter((level) => level && !isCrmServiceTypeRootLabel(level));
 		if (tail && chain[chain.length - 1] !== tail) chain.push(tail);
-		return chain.filter(Boolean).join(' › ');
+	} else {
+		const parents = crmServiceTypeParentNames(asTypeById(typeById), node, rootId);
+		chain = [...parents, node.Name || ''];
 	}
-	const byId = typeById || typeByIdMap([]);
-	const parents = crmServiceTypeParentNames(byId, node, rootId);
-	const name = node.Name || '';
-	if (parents.length) return [...parents, name].filter(Boolean).join(' › ');
-	return name;
+	chain = chain.filter((level) => level && !isCrmServiceTypeRootLabel(level));
+	if (chain.length > 2) chain = chain.slice(-2);
+	return chain.join(' › ');
 }
 
 /**
@@ -78,7 +92,7 @@ export function crmServiceTypePickerOptions(leaves: any[], allTypes: any[], root
  * Parent rows are disabled so only leaves can be chosen for IDType.
  */
 export function crmServiceTypeTreeOptions(allTypes: any[]): any[] {
-	const all = allTypes || [];
+	const all = (allTypes || []).filter((t) => t?.Code !== 'CRMServiceType' && !isCrmServiceTypeRootLabel(t?.Name));
 	return all.map((t) => ({
 		...t,
 		disabled: isCrmServiceTypeParent(all, t),

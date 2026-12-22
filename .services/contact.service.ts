@@ -83,4 +83,9 @@ export class CRM_ContactService extends CRM_ContactProvider {
 	searchContacts(query: any) {
 		return this.commonService.connect('GET', 'CRM/Contact', query);
 	}
+
+	/** Contract screen typeahead: name, code, phone. Observable for ng-select-async. */
+	searchForContract(query: { Keyword?: string; Take?: number; Skip?: number }) {
+		return this.commonService.connect('GET', 'CRM/Contact/SearchForContract', query);
+	}
 }

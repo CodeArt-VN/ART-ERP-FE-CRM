@@ -1,3 +1,5 @@
+import { crmServiceTypeDisplayName, findCrmServiceTypeById } from '../crm-service-type.util';
+
 export function templateHasContent(t: { ContentOfContract?: string } | null): boolean {
 	return !!String(t?.ContentOfContract || '').trim();
 }
@@ -10,4 +12,10 @@ export function publicListRemark(remark?: string | null): string {
 		return '';
 	}
 	return r;
+}
+
+/** IDServiceType → CRMServiceType path label (same list and label rule as pipeline rules). */
+export function templateServiceTypeName(id: unknown, serviceTypes: any[], rootId?: number | null): string {
+	const row = findCrmServiceTypeById(id, serviceTypes);
+	return row ? crmServiceTypeDisplayName(row, serviceTypes, rootId) : '';
 }

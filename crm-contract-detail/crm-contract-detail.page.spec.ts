@@ -18,6 +18,27 @@ describe('CrmContractDetailPage lifecycle actions', () => {
 		expect(CONTRACT_CONTACT_LOOKUP_TAKE).toBe(100);
 	});
 
+	it('locks the form after submit', () => {
+		expect(pageWith('Draft').isLocked).toBe(false);
+		expect(pageWith('Unapproved').isLocked).toBe(false);
+		expect(pageWith('Submitted').isLocked).toBe(true);
+		expect(pageWith('Approved').isLocked).toBe(true);
+		expect(pageWith('Signed').isLocked).toBe(true);
+	});
+
+	it('reads the inner server message from a 500 save error', () => {
+		const page = pageWith('Submitted') as any;
+		expect(
+			page.saveErrorMessage({
+				error: {
+					Message: 'An error has occurred.',
+					ExceptionMessage: 'Exception has been thrown by the target of an invocation.',
+					InnerException: { ExceptionMessage: 'Contract is locked after submit.' },
+				},
+			}),
+		).toBe('Contract is locked after submit.');
+	});
+
 	it('1 Submit: Draft/Unapproved only', () => {
 		expect(pageWith('Draft').showSubmitApproval).toBe(true);
 		expect(pageWith('Unapproved').showSubmitApproval).toBe(true);
