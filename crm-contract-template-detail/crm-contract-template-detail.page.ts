@@ -1,4 +1,5 @@
-import { Component, ChangeDetectorRef, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, ChangeDetectorRef, ElementRef, ViewChild, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Previewer } from 'pagedjs';
 import { FormBuilder, FormControl, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
@@ -19,6 +20,7 @@ import {
 	previewTemplateHtml,
 	publicTemplateRemark,
 	unfilledTemplatePlaceholders,
+	crmContractA4PreviewCss,
 } from './crm-contract-template-detail.util';
 import { clauseFactParts } from '../deal-detail/modals/contract-clause.util';
 import { isMilestoneTask } from '../crm-execution-type.util';
@@ -41,7 +43,10 @@ export class CrmContractTemplateDetailPage extends PageBase {
 	contentTokenList = CRM_CONTRACT_TEMPLATE_TOKENS;
 	loadFailed = false;
 	previewA4 = false;
+	a4Paged = false;
+	@ViewChild('a4Pages') a4Pages?: ElementRef<HTMLElement>;
 	private openedCreateMetadata = false;
+	private a4RenderId = 0;
 
 	public templateClauseService = inject(ContractTemplateClauseService);
 	private translate = inject(TranslateService);
@@ -190,6 +195,7 @@ export class CrmContractTemplateDetailPage extends PageBase {
 			this.loadFailed = false;
 			this.loadClauses().catch(() => {});
 			this.loadServiceTypeName();
+			if (this.previewA4) setTimeout(() => this.renderA4Pages(), 0);
 		}
 	}
 
@@ -225,6 +231,37 @@ export class CrmContractTemplateDetailPage extends PageBase {
 
 	togglePreviewView() {
 		this.previewA4 = !this.previewA4;
+		this.a4Paged = false;
+		this.a4RenderId++;
+		if (!this.previewA4) return;
+		this.cdr.detectChanges();
+		void this.renderA4Pages();
+	}
+
+	private async renderA4Pages() {
+		const renderId = ++this.a4RenderId;
+		const html = this.previewHtml;
+		if (!this.previewA4 || !html) return;
+		let target = this.a4Pages?.nativeElement;
+		if (!target) {
+			await new Promise((resolve) => setTimeout(resolve, 0));
+			if (renderId !== this.a4RenderId) return;
+			target = this.a4Pages?.nativeElement;
+		}
+		if (!target) return;
+		target.innerHTML = '';
+		try {
+			const previewer = new Previewer();
+			await previewer.preview('<div class="crm-a4-doc">' + html + '</div>', [{ 'crm-a4-preview.css': crmContractA4PreviewCss() }], target);
+			if (renderId !== this.a4RenderId) return;
+			this.a4Paged = target.querySelectorAll('.pagedjs_page').length > 0;
+			this.cdr.detectChanges();
+		} catch (err: any) {
+			if (renderId !== this.a4RenderId) return;
+			this.a4Paged = false;
+			target.innerHTML = '';
+			this.cdr.detectChanges();
+		}
 	}
 
 	async openCompose() {

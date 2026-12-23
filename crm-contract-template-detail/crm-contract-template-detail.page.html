@@ -21,7 +21,7 @@
 	</div>
 	} @if (item?.Id && pageConfig.showSpinner == false && !loadFailed) {
 	<div class="safe-max-width template-review">
-		<div class="workspace-layout">
+		<div class="workspace-layout" [class.is-a4]="previewA4">
 			<div class="workspace-group review-group">
 				<div class="section-head">
 					<h2 class="section-title">{{ 'Preview' | translate }}</h2>
@@ -46,7 +46,14 @@
 					<ion-card-content class="review-card-body">
 						<div class="review-page" [class.is-a4]="previewA4">
 							@if (formGroup.value.ContentOfContract) {
+							@if (previewA4) {
+							<div #a4Pages class="a4-pages"></div>
+							@if (!a4Paged) {
 							<div [innerHtml]="previewHtml | safeHtml" class="ql-editor clm-paper"></div>
+							}
+							} @else {
+							<div [innerHtml]="previewHtml | safeHtml" class="ql-editor clm-paper"></div>
+							}
 							} @if (!formGroup.value.ContentOfContract) {
 							<div class="clm-empty">
 								<ion-icon name="document-text-outline"></ion-icon>

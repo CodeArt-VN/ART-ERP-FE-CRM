@@ -115,6 +115,24 @@ export function companyBranches(branches: any[]): any[] {
 	return (branches || []).filter((row) => row?.Type === 'Company' && !row?.IsDeleted);
 }
 
+export const EXECUTING_UNIT_SHOWING_TYPE = '[Department,OfficeCenter]';
+
+export function companyBranchTreeConfig(selectedBranchId?: number | null) {
+	return {
+		showingType: 'Company',
+		selectedBranch: selectedBranchId || undefined,
+		showingMode: 'showAll' as const,
+	};
+}
+
+export function executingUnitBranchTreeConfig(companyId?: number | null) {
+	return {
+		selectedBranch: companyId || undefined,
+		showingMode: 'showSelectedAndChildren' as const,
+		showingType: EXECUTING_UNIT_SHOWING_TYPE,
+	};
+}
+
 export function executingUnitsUnderCompany(branches: any[], companyId: number | null | undefined): any[] {
 	if (!companyId) return [];
 	const list = branches || [];

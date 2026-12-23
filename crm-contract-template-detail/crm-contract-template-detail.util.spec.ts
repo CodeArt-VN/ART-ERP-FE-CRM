@@ -2,6 +2,7 @@ import {
 	CRM_CONTRACT_TEMPLATE_TOKENS,
 	buildTaskPaymentOverview,
 	clausePlainText,
+	crmContractA4PreviewCss,
 	defaultTemplateSegment,
 	filterClauses,
 	htmlFromWordprocessingXml,
@@ -73,6 +74,16 @@ describe('crm-contract-template-detail.util', () => {
 	it('previewTemplateHtml keeps Quill alignment classes', () => {
 		const html = previewTemplateHtml('<p class="ql-align-center">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</p>', (code) => code);
 		expect(html).toContain('ql-align-center');
+	});
+
+	it('crmContractA4PreviewCss sets A4 page size and sheet chrome', () => {
+		const css = crmContractA4PreviewCss();
+		expect(css).toContain('size: A4');
+		expect(css).toContain('margin: 18mm 16mm');
+		expect(css).toContain('.pagedjs_page');
+		expect(css).toContain('ql-align-center');
+		expect(css).toContain('data-list=ordered');
+		expect(css).toContain('.pagedjs_area');
 	});
 
 	it('buildTaskPaymentOverview keeps every clause as a parent-child tree', () => {

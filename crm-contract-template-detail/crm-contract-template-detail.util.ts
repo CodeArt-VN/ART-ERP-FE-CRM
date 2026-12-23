@@ -180,6 +180,28 @@ export function buildTaskPaymentOverview(clauses: any[] | null | undefined): Tem
 	return { rows };
 }
 
+/** CSS Paged.js uses to split the template preview into A4 sheets. */
+export function crmContractA4PreviewCss(): string {
+	return `
+@page { size: A4; margin: 18mm 16mm; }
+.crm-a4-doc { line-height: 1.65; color: var(--ion-text-color); }
+.crm-a4-doc p, .crm-a4-doc ol, .crm-a4-doc ul { margin: 0; }
+.ql-align-center { text-align: center; }
+.ql-align-right { text-align: right; }
+.ql-align-justify { text-align: justify; }
+.crm-a4-doc ol, .crm-a4-doc ul { padding-left: 1.5em; }
+.crm-a4-doc li { list-style-type: none; padding-left: 1.5em; position: relative; }
+.crm-a4-doc li > .ql-ui:before { display: inline-block; margin-left: -1.5em; margin-right: 0.3em; text-align: right; white-space: nowrap; width: 1.2em; }
+.crm-a4-doc li[data-list=bullet] > .ql-ui:before { content: '\\2022'; }
+.crm-a4-doc li[data-list=ordered] { counter-increment: list-0; }
+.crm-a4-doc li[data-list=ordered] > .ql-ui:before { content: counter(list-0, decimal) '. '; }
+.pagedjs_area, .pagedjs_page_content { overflow: hidden; }
+.pagedjs_pages { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.pagedjs_page, .pagedjs_sheet { background: var(--table-row-background, var(--feature-background-top)); }
+.pagedjs_sheet { border: 1px solid var(--menu-right-border-color); box-sizing: border-box; }
+`;
+}
+
 /** Plain clause text for the library list, so saved content is visible without opening the editor. */
 export function clausePlainText(html?: string | null, max = 90): string {
 	const text = String(html || '')

@@ -6,9 +6,10 @@ import { PageBase } from 'src/app/page-base';
 import { EnvService } from 'src/app/services/core/env.service';
 import { CRM_ExecuteDeptMapProvider, SYS_TypeProvider } from 'src/app/services/static/services.service';
 import {
+	companyBranchTreeConfig,
 	companyBranches,
 	companyIdOfBranch,
-	executingUnitsUnderCompany,
+	executingUnitBranchTreeConfig,
 	workClassificationRows,
 } from '../crm-execution-type.util';
 
@@ -20,10 +21,20 @@ import {
 	standalone: false,
 })
 export class CrmExecuteDeptMapPage extends PageBase {
-	companyList: any[] = [];
-	unitList: any[] = [];
 	typeRows: any[] = [];
 	mapRows: any[] = [];
+
+	get selectedCompanyId(): number | null {
+		return Number(this.formGroup?.get('IDCompany')?.value) || null;
+	}
+
+	get companyTreeConfig() {
+		return companyBranchTreeConfig(this.env.selectedBranch?.Id);
+	}
+
+	get unitTreeConfig() {
+		return executingUnitBranchTreeConfig(this.selectedCompanyId);
+	}
 
 	constructor(
 		public pageProvider: CRM_ExecuteDeptMapProvider,
@@ -55,7 +66,6 @@ export class CrmExecuteDeptMapPage extends PageBase {
 	}
 
 	preLoadData(event?: any): void {
-		this.pageConfig.pageIcon = 'git-compare-outline';
 		this.pageConfig.sort = [
 			{ Dimension: 'OrderTypeId', Order: 'ASC' },
 			{ Dimension: 'Sort', Order: 'ASC' },
@@ -77,9 +87,9 @@ export class CrmExecuteDeptMapPage extends PageBase {
 		this.pageConfig.ShowMerge = false;
 		this.pageConfig.ShowSplit = false;
 		this.pageConfig.ShowCancel = false;
-		this.companyList = companyBranches(this.env.branchList);
+		const companies = companyBranches(this.env.branchList);
 		const selectedCompany =
-			companyIdOfBranch(this.env.branchList, this.env.selectedBranch?.Id) || this.companyList[0]?.Id || null;
+			companyIdOfBranch(this.env.branchList, this.env.selectedBranch?.Id) || companies[0]?.Id || null;
 		this.formGroup.patchValue({ IDCompany: selectedCompany }, { emitEvent: false });
 		this.reloadMapping();
 	}
@@ -87,7 +97,6 @@ export class CrmExecuteDeptMapPage extends PageBase {
 	async reloadMapping() {
 		this.pageConfig.showSpinner = true;
 		const companyId = Number(this.formGroup.get('IDCompany')?.value) || 0;
-		this.unitList = executingUnitsUnderCompany(this.env.branchList, companyId);
 		try {
 			const typeResp: any = await this.typeProvider.read({ Take: 5000 });
 			this.typeRows = typeResp?.data || typeResp || [];

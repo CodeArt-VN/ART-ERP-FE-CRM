@@ -1,6 +1,8 @@
 import {
+	companyBranchTreeConfig,
 	companyIdOfBranch,
 	executionTypeOptions,
+	executingUnitBranchTreeConfig,
 	executingUnitsUnderCompany,
 	findRootClause,
 	isMilestoneTask,
@@ -58,5 +60,18 @@ describe('crm-execution-type.util', () => {
 		];
 		expect(companyIdOfBranch(branches, 20)).toBe(2);
 		expect(executingUnitsUnderCompany(branches, 2).map((row) => row.Id)).toEqual([24, 20]);
+	});
+
+	it('builds branch tree configs for company and executing units', () => {
+		expect(companyBranchTreeConfig(20)).toEqual({
+			showingType: 'Company',
+			selectedBranch: 20,
+			showingMode: 'showAll',
+		});
+		expect(executingUnitBranchTreeConfig(2)).toEqual({
+			selectedBranch: 2,
+			showingMode: 'showSelectedAndChildren',
+			showingType: '[Department,OfficeCenter]',
+		});
 	});
 });

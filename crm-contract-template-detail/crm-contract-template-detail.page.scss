@@ -263,6 +263,10 @@ ion-content::part(scroll) {
 			background: var(--table-row-background, var(--feature-background-top, #fff));
 			border: 1px solid var(--menu-right-border-color);
 		}
+
+		.a4-pages {
+			min-width: 210mm;
+		}
 	}
 
 	.ql-editor {
@@ -645,9 +649,9 @@ ion-content::part(scroll) {
 
 /*
  * Two columns only when the page body (after sidebar) can show A4 beside the info column.
- * A4 210mm ≈ 794px. Grid is 7fr | 5fr, so the review column reaches 794px when
- * the inner grid is ≥ 794 × 12/7 ≈ 1361px. .template-review has 32px inline padding
- * → container ≥ 1393px. Use 1400px: review ≈ 798px, info ≈ 570px (not cramped).
+ * A4 210mm ≈ 794px, plus 12px desk padding each side ≈ 818px. Use 1400px.
+ * Web and A4 share the same review min 828px so the desktop panes stay the same width.
+ * Desktop web content width is 210mm; web colors, padding, and border stay unchanged.
  */
 /* 1 cột, cuộn cuối trang: 44 toolbar + 38 đầu mục + 24 padding + 24 footer + 16 đáy = 146 */
 @container template-detail (max-width: 1399px) {
@@ -660,7 +664,7 @@ ion-content::part(scroll) {
 
 @container template-detail (min-width: 1400px) {
 	.workspace-layout {
-		grid-template-columns: minmax(794px, 7fr) minmax(360px, 5fr);
+		grid-template-columns: minmax(828px, 7fr) minmax(340px, 5fr);
 		flex: 1 1 0;
 		min-height: 0;
 	}
@@ -719,6 +723,17 @@ ion-content::part(scroll) {
 
 	.review-group .section-head {
 		justify-content: flex-end;
+	}
+
+	/* Desktop web keeps the old look; only the width matches A4. */
+	.review-page:not(.is-a4) {
+		display: flex;
+		justify-content: center;
+
+		.clm-paper {
+			width: 210mm;
+			min-width: 210mm;
+		}
 	}
 }
 

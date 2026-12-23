@@ -2,17 +2,21 @@
 	<app-toolbar [page]="this" [showTitle]="false" [ShowAdd]="false" [ShowSearch]="false" [ShowImport]="false" [ShowExport]="false" [ShowDelete]="false" [ShowCopy]="false" [ShowChangeBranch]="false">
 		<ng-container startTitle>
 			<div class="company-header">
-				<ng-select
-					class="c-input no-check-dirty"
-					appendTo="#ng-select-holder"
-					[clearable]="false"
-					[formControl]="$any(formGroup.get('IDCompany'))"
-					[items]="companyList"
-					bindLabel="Name"
-					bindValue="Id"
-					placeholder="{{ 'Select company' | translate }}"
+				<app-input-control
+					[field]="{
+						id: 'IDCompany',
+						type: 'ng-select-branch',
+						form: formGroup,
+						dataSource: env.branchList,
+						bindLabel: 'Name',
+						bindValue: 'Id',
+						placeholder: 'Select company',
+						appendTo: '#ng-select-holder',
+						noCheckDirty: true,
+						branchConfig: companyTreeConfig
+					}"
 					(change)="onCompanyChange()"
-				></ng-select>
+				></app-input-control>
 			</div>
 		</ng-container>
 	</app-toolbar>
@@ -40,19 +44,20 @@
 					<span class="bold">{{ i.Name }}</span>
 				</ng-template>
 			</datatable-column>
-			<datatable-column class="col-name" name="Executing unit" property="IDDepartment" [canSort]="false" [canFilter]="false">
+			<datatable-column class="col-name" name="Responsible unit" property="IDDepartment" [canSort]="false" [canFilter]="false">
 				<ng-template let-i="row" datatable-cell-template>
 					<app-input-control
 						[field]="{
 							id: 'IDDepartment',
-							type: 'ng-select',
+							type: 'ng-select-branch',
 							form: i.form,
-							dataSource: unitList,
+							dataSource: env.branchList,
 							bindLabel: 'Name',
 							bindValue: 'Id',
 							clearable: true,
 							placeholder: 'Select unit',
-							appendTo: '#crm-execute-dept-map-page'
+							appendTo: '#crm-execute-dept-map-page',
+							branchConfig: unitTreeConfig
 						}"
 						(change)="onDepartmentChange(i)"
 					></app-input-control>
