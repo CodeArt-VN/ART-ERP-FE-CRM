@@ -1,5 +1,5 @@
 import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
-import { PopoverController } from '@ionic/angular/lazy';
+import { PopoverController } from '@ionic/angular';
 import { StageTimelineStep } from './deal-list.util';
 
 @Component({

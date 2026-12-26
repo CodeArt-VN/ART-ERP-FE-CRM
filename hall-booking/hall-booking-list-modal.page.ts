@@ -1,5 +1,5 @@
 import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
-import { NavController, ModalController, AlertController, LoadingController } from '@ionic/angular/lazy';
+import { NavController, ModalController, AlertController, LoadingController } from '@ionic/angular';
 import { ActivatedRoute } from '@angular/router';
 import { FormBuilder } from '@angular/forms';
 import { PageBase } from 'src/app/page-base';

@@ -1,6 +1,6 @@
 import { CRM_BrandService } from 'src/app/pages/CRM/.services/brand.service';
 import { Component, ChangeDetectorRef, ViewChild, ElementRef, QueryList, ViewChildren, ChangeDetectionStrategy } from '@angular/core';
-import { NavController, LoadingController, AlertController } from '@ionic/angular/lazy';
+import { NavController, LoadingController, AlertController } from '@ionic/angular';
 import { PageBase } from 'src/app/page-base';
 import { ActivatedRoute } from '@angular/router';
 import { EnvService } from 'src/app/services/core/env.service';

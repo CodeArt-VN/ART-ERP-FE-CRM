@@ -1,5 +1,5 @@
 import { NgModule } from '@angular/core';
-import { IonicModule } from '@ionic/angular/lazy';
+import { IonicStandaloneModule } from '@app/ionic-standalone';
 import { CommonModule } from '@angular/common';
 import { ShareModule } from 'src/app/share.module';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
@@ -23,7 +23,7 @@ import { BpRecentOrderComponent } from './bp-recent-order/bp-recent-order.compon
 import { BpMembershipLoyaltyHistoryComponent } from './bp-membership-loyalty-history/bp-membership-loyalty-history.component';
 
 @NgModule({
-	imports: [IonicModule, CommonModule, ShareModule, RouterModule, FormsModule, MapCompsModule, ReactiveFormsModule, GoogleMapsModule],
+	imports: [IonicStandaloneModule, CommonModule, ShareModule, RouterModule, FormsModule, MapCompsModule, ReactiveFormsModule, GoogleMapsModule],
 	declarations: [
 		BpPersonInfoComponent,
 		BpReferenceCodeComponent,

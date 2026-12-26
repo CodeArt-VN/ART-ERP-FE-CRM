@@ -1,7 +1,7 @@
 import { CRM_ContractService } from '../../.services/contract.service';
 import { ChangeDetectorRef, Component, Input, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
-import { AlertController, LoadingController, ModalController, NavController } from '@ionic/angular/lazy';
+import { AlertController, LoadingController, ModalController, NavController } from '@ionic/angular';
 import { PageBase } from 'src/app/page-base';
 import { EnvService } from 'src/app/services/core/env.service';
 import { CRM_ContractProvider, LIST_ContractTemplateProvider } from 'src/app/services/static/services.service';

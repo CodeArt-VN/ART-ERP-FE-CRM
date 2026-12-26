@@ -2,7 +2,7 @@ import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
-import { IonicModule } from '@ionic/angular/lazy';
+import { IonicStandaloneModule } from '@app/ionic-standalone';
 import { ShareModule } from 'src/app/share.module';
 import { HallBookingPage } from './hall-booking.page';
 import { HallBookModalModule } from './hall-book-modal.module';
@@ -11,7 +11,7 @@ import { HallBookingFilterModalPage } from './hall-booking-filter-modal.page';
 
 @NgModule({
 	imports: [
-		IonicModule,
+		IonicStandaloneModule,
 		CommonModule,
 		FormsModule,
 		ReactiveFormsModule,

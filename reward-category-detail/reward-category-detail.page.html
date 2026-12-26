@@ -49,11 +49,12 @@
 									@if (item?.Id != 0) {
 									<div class="avatar">
 										<div class="avatar-content">
-											<ion-img
+											<img
 												class="img"
 												#img
 												[src]="formGroup.controls.Logo.value ? imageServer + formGroup.controls.Logo.value : noImage"
-												(ionError)="img.src = noImage"
+												(error)="$any($event.target).src = noImage"
+												loading="lazy"
 											/>
 											<div class="image-upload">
 												<ion-icon color="primary" size="large" slot="icon-only" name="cloud-upload-outline" (click)="onClickUpload()"> </ion-icon>

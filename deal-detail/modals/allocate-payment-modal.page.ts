@@ -1,5 +1,5 @@
 import { ChangeDetectorRef, Component, Input, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
-import { LoadingController, ModalController } from '@ionic/angular/lazy';
+import { LoadingController, ModalController } from '@ionic/angular';
 import { PageBase } from 'src/app/page-base';
 import { EnvService } from 'src/app/services/core/env.service';
 import { ContractClauseService } from 'src/app/services/crm/contract-clause.service';

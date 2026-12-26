@@ -2,7 +2,7 @@ import { CRM_OpportunityService } from '../.services/opportunity.service';
 import { Component, ChangeDetectorRef, ElementRef, NgZone, OnDestroy, ViewChild, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormBuilder, FormControl, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
-import { NavController, LoadingController, AlertController, ModalController } from '@ionic/angular/lazy';
+import { NavController, LoadingController, AlertController, ModalController } from '@ionic/angular';
 
 import { PageBase } from 'src/app/page-base';
 import { PartnerProfileService } from 'src/app/components/partner-profile/partner-profile.service';
