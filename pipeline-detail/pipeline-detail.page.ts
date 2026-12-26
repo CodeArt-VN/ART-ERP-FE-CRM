@@ -167,7 +167,7 @@ export class PipelineDetailPage extends PageBase {
 
 	// ---------------------------------------------------------------- stages and tasks (popups)
 
-	/** cssClass sizes the popup (see common.scss). Opens as the same sheet as the sale-order3 customer picker. */
+	/** cssClass sizes the popup (see theme/common/_modal.scss). Opens as the same sheet as the sale-order3 customer picker. */
 	private async openModal(component: any, componentProps: any, cssClass: string) {
 		// Same sheet behaviour as the sale-order3 customer picker / cart: 3 snap points, cycle on handle tap.
 		const modal = await this.modalController.create({

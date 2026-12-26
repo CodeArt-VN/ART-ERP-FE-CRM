@@ -82,7 +82,7 @@
 	<app-page-message [showSpinner]="pageConfig.showSpinner" [itemsLength]="1"></app-page-message>
 
 	@if (!pageConfig.showSpinner) {
-	<!-- Direct child of ion-content.scrollx — global app-page-title { sticky; left: 0 } (common.scss). -->
+	<!-- Direct child of ion-content.scrollx — global app-page-title { sticky; left: 0 } (theme/common/_layout.scss). -->
 	@if (viewMode === 'ledger' || viewMode === 'calendar') {
 	<app-page-title class="ion-padding safe-max-width" [pageConfig]="pageConfig"></app-page-title>
 	}
