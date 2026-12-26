@@ -25,11 +25,12 @@
 							@if (item?.Id != 0) {
 							<div class="avatar">
 								<div class="avatar-content">
-									<ion-img
+									<img
 										class="img"
 										#img
 										[src]="formGroup.controls.Avatar.value ? imageServer + formGroup.controls.Avatar.value : noImage"
-										(ionError)="img.src = noImage"
+										(error)="$any($event.target).src = noImage"
+										loading="lazy"
 									/>
 									<div class="image-upload">
 										<ion-icon
@@ -50,11 +51,12 @@
 							@if (item?.Id != 0) {
 							<div class="avatar">
 								<div class="avatar-content">
-									<ion-img
+									<img
 										class="img"
 										#img
 										[src]="formGroup.controls.Logo.value ? imageServer + formGroup.controls.Logo.value : noImage"
-										(ionError)="img.src = noImage"
+										(error)="$any($event.target).src = noImage"
+										loading="lazy"
 									/>
 									<div class="image-upload">
 										<ion-icon

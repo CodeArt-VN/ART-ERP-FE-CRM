@@ -1,5 +1,5 @@
 import { Component, ChangeDetectionStrategy } from '@angular/core';
-import { NavController, ModalController, AlertController, LoadingController, PopoverController } from '@ionic/angular/lazy';
+import { NavController, ModalController, AlertController, LoadingController, PopoverController } from '@ionic/angular';
 import { EnvService } from 'src/app/services/core/env.service';
 import { PageBase } from 'src/app/page-base';
 import { CRM_AttendanceProvider } from 'src/app/services/static/services.service';
@@ -46,7 +46,7 @@ export class AttendanceBookingPage extends PageBase {
 					if (a === b) {
 						return null;
 					}
-					return lib.dateFormat(record.PartyDate, 'dd/mm/yyyy');
+					return lib.formatDisplayDate(record.PartyDate);
 				},
 			},
 		];
@@ -137,7 +137,11 @@ export class AttendanceBookingPage extends PageBase {
 	//             item: i,
 	//             id: i.Id
 	//         },
-	//         cssClass: 'my-custom-class'
+	//         cssClass: 'form-1column',
+	//         breakpoints: [0, 0.25, 0.5, 0.75, 1],
+	//         initialBreakpoint: 0.75,
+	//         handleBehavior: 'cycle',
+	//         expandToScroll: false,
 	//     });
 	//     return await modal.present();
 	// }

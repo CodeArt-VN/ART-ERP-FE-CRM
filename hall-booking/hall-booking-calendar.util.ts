@@ -90,7 +90,7 @@ export function isHallEventFocusMatch(
 }
 
 /**
- * Mark focused booking(s) with `hall-event-focus` + `shine` (common.scss).
+ * Mark focused booking(s) with `hall-event-focus` + `shine` (theme/common/_motion.scss).
  * With idOpportunity: all opp events. `blink` only on ?booking= when both are present; else all focused.
  */
 export function applyHallEventFocus(

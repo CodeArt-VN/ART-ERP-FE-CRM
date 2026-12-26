@@ -1,5 +1,5 @@
 import { Component, ChangeDetectorRef, ChangeDetectionStrategy } from '@angular/core';
-import { NavController, ModalController, LoadingController, AlertController, PopoverController } from '@ionic/angular/lazy';
+import { NavController, ModalController, LoadingController, AlertController, PopoverController } from '@ionic/angular';
 import { PageBase } from 'src/app/page-base';
 import { ActivatedRoute } from '@angular/router';
 import { EnvService } from 'src/app/services/core/env.service';
@@ -801,8 +801,12 @@ export class BusinessPartnerDetailPage extends PageBase {
 						},
 					],
 				},
-				cssClass: 'modal90',
 			},
+			cssClass: 'form-2columns',
+			breakpoints: [0, 0.25, 0.5, 0.75, 1],
+			initialBreakpoint: 0.75,
+			handleBehavior: 'cycle',
+			expandToScroll: false,
 		});
 
 		await modal.present();

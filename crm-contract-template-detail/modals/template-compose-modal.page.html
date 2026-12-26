@@ -1,0 +1,28 @@
+<ion-header [translucent]="true" collapse="fade">
+	<ion-toolbar>
+		<ion-title>{{ 'Compose template' | translate }}</ion-title>
+		<ion-buttons slot="primary">
+			<ion-button title="{{ 'Close' | translate }}" color="secondary" (click)="closeModal()">
+				<ion-icon slot="icon-only" name="close"></ion-icon>
+			</ion-button>
+		</ion-buttons>
+	</ion-toolbar>
+</ion-header>
+<ion-content [fullscreen]="true" appScrollbarTheme>
+	<div id="crm-template-compose-modal" style="position: absolute; z-index: 30005"></div>
+	<app-contract-editor
+		[content]="documentHtml"
+		[variables]="variables"
+		[showChrome]="false"
+		[placeholder]="'Enter template content...'"
+		(contentChange)="onDocumentChange($event)"
+	></app-contract-editor>
+</ion-content>
+<ion-footer [translucent]="true" collapse="fade">
+	<ion-toolbar>
+		<div slot="end">
+			<ion-button type="button" fill="outline" color="warning" (click)="closeModal()">{{ 'Close' | translate }}</ion-button>
+			<ion-button type="button" [strong]="true" (click)="saveChange()">{{ 'Save' | translate }}</ion-button>
+		</div>
+	</ion-toolbar>
+</ion-footer>

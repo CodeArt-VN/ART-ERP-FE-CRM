@@ -63,6 +63,21 @@ describe('crm-service-type.util', () => {
 			const leaf = { ...wedding, levels: ['Cá nhân'], Name: 'Tiệc cưới' };
 			expect(crmServiceTypeDisplayName(leaf)).toBe('Cá nhân › Tiệc cưới');
 		});
+
+		it('drops the CRM Service Type root from buildFlatTree levels', () => {
+			const leaf = { ...personalKhac, levels: ['CRM Service Type', 'Tiệc cá nhân'], Name: 'Khác' };
+			expect(crmServiceTypeDisplayName(leaf)).toBe('Tiệc cá nhân › Khác');
+		});
+
+		it('keeps only the last two path segments', () => {
+			const leaf = { ...personalKhac, levels: ['CRM Service Type', 'Nhóm', 'Tiệc cá nhân'], Name: 'Khác' };
+			expect(crmServiceTypeDisplayName(leaf)).toBe('Tiệc cá nhân › Khác');
+		});
+
+		it('drops the CRMServiceType code-style root label', () => {
+			const leaf = { ...personalKhac, levels: ['CRMServiceType', 'Tiệc cá nhân'], Name: 'Khác' };
+			expect(crmServiceTypeDisplayName(leaf)).toBe('Tiệc cá nhân › Khác');
+		});
 	});
 
 	describe('partitionCrmServiceTypeTree', () => {

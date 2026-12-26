@@ -1,6 +1,6 @@
 import { Component, Input, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormBuilder, FormGroup } from '@angular/forms';
-import { ModalController } from '@ionic/angular/lazy';
+import { ModalController } from '@ionic/angular';
 import { EnvService } from 'src/app/services/core/env.service';
 import { CRM_ContactService } from 'src/app/pages/CRM/.services/contact.service';
 

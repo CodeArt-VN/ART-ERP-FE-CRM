@@ -1,4 +1,4 @@
-import { IonicModule } from '@ionic/angular/lazy';
+import { IonicStandaloneModule } from '@app/ionic-standalone';
 import { RouterModule } from '@angular/router';
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -7,7 +7,7 @@ import { AttendanceBookingPage } from './attendance-booking.page';
 import { ShareModule } from 'src/app/share.module';
 
 @NgModule({
-	imports: [IonicModule, CommonModule, FormsModule, ShareModule, RouterModule.forChild([{ path: '', component: AttendanceBookingPage }])],
+	imports: [IonicStandaloneModule, CommonModule, FormsModule, ShareModule, RouterModule.forChild([{ path: '', component: AttendanceBookingPage }])],
 	declarations: [AttendanceBookingPage],
 })
 export class AttendanceBookingPageModule {}

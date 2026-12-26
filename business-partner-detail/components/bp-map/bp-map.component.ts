@@ -3,7 +3,7 @@ import { Component, ChangeDetectorRef, Input, Output, EventEmitter, ViewChild, C
 import { FormBuilder, FormGroup, Validators, FormControl, FormArray } from '@angular/forms';
 import { GoogleMap, MapInfoWindow, MapMarker } from '@angular/google-maps';
 import { ActivatedRoute } from '@angular/router';
-import { AlertController, LoadingController, NavController } from '@ionic/angular/lazy';
+import { AlertController, LoadingController, NavController } from '@ionic/angular';
 import { Observable, of } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
 import { PageBase } from 'src/app/page-base';

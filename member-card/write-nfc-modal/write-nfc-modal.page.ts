@@ -1,6 +1,6 @@
 import { ChangeDetectorRef, Component, ElementRef, Input, NgZone, OnDestroy, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { ModalController, NavController } from '@ionic/angular/lazy';
+import { ModalController, NavController } from '@ionic/angular';
 import { Capacitor } from '@capacitor/core';
 import { concat, firstValueFrom, Observable, of, Subject } from 'rxjs';
 import { catchError, distinctUntilChanged, map, switchMap, tap } from 'rxjs/operators';

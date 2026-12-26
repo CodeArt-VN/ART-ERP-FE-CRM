@@ -61,6 +61,12 @@ export function isContractLocked(status?: string): boolean {
 	return s === 'Signed' || s === 'Canceled' || s === 'Cancelled' || s === 'Liquidated';
 }
 
+/** Header and clauses stay editable only before submit, or after disapprove. Amendment is a new Draft. */
+export function isContractFormEditable(status?: string): boolean {
+	const s = String(status || '').trim();
+	return !s || s === 'Draft' || s === 'New' || s === 'Unapproved';
+}
+
 export function normalizeContractStatus(status?: string): string {
 	return String(status || 'Draft').trim() || 'Draft';
 }

@@ -1,0 +1,101 @@
+<ion-header [translucent]="true" collapse="fade">
+	<ion-toolbar>
+		<ion-title>{{ 'Clause library' | translate }}</ion-title>
+		<ion-buttons slot="primary">
+			<ion-button title="{{ 'Close' | translate }}" color="secondary" (click)="closeModal()">
+				<ion-icon slot="icon-only" name="close"></ion-icon>
+			</ion-button>
+		</ion-buttons>
+	</ion-toolbar>
+</ion-header>
+<ion-content [fullscreen]="true" appScrollbarTheme>
+	<div id="crm-template-clause-modal" style="position: absolute; z-index: 30005"></div>
+	<div class="compose-clauses">
+		<aside class="compose-clause-list">
+			@for (row of clauseList; track row.Id) {
+			<button type="button" class="compose-clause-row clickable" (click)="startEditClause(row)">
+				<span>{{ row.Name }}</span>
+				@if (row.IsPaymentTerm) {
+				<span class="clause-flag is-payment">{{ 'Payment term' | translate }}</span>
+				}
+				@if (row.IsTask) {
+				<span class="clause-flag is-task">{{ 'Task' | translate }}</span>
+				}
+			</button>
+			}
+		</aside>
+		<section class="compose-clause-edit">
+			@if (!editingClause) {
+			<p>{{ 'Select a clause' | translate }}</p>
+			}
+			@if (editingClause) {
+			<form [formGroup]="clauseForm" (ngSubmit)="$event.preventDefault()">
+				<div class="edit-box">
+					<div class="clause-flag-fields">
+						<app-form-control [field]="{ id: 'Name', label: 'Name', type: 'text', form: clauseForm }"></app-form-control>
+						<app-form-control [field]="{ id: 'Code', label: 'Code', type: 'text', form: clauseForm }"></app-form-control>
+						<app-form-control [field]="{ id: 'IsTask', label: 'Task', type: 'checkbox', form: clauseForm }"></app-form-control>
+						@if (clauseForm.get('IsTask')?.value) {
+						<app-form-control
+							[field]="{
+								id: 'IDExecutionType',
+								label: executionTypeLabel,
+								type: 'ng-select',
+								form: clauseForm,
+								dataSource: executionTypes,
+								bindLabel: 'Name',
+								bindValue: 'Id',
+								appendTo: '#crm-template-clause-modal'
+							}"
+						></app-form-control>
+						<app-form-control [field]="{ id: 'IsMilestone', label: 'Milestone', type: 'checkbox', form: clauseForm }"></app-form-control>
+						<app-form-control [field]="{ id: 'Duration', label: 'Duration', type: 'number', form: clauseForm }"></app-form-control>
+						<app-form-control [field]="{ id: 'DueDate', label: 'Due date', type: 'date', form: clauseForm }"></app-form-control>
+						}
+						<app-form-control [field]="{ id: 'IsPaymentTerm', label: 'Payment term', type: 'checkbox', form: clauseForm }"></app-form-control>
+						@if (clauseForm.get('IsPaymentTerm')?.value) {
+						<app-form-control
+							[field]="{
+								id: 'TriggerType',
+								label: 'Trigger',
+								type: 'ng-select',
+								form: clauseForm,
+								dataSource: triggerTypes,
+								bindLabel: 'Name',
+								bindValue: 'Code',
+								appendTo: '#crm-template-clause-modal'
+							}"
+						></app-form-control>
+						<app-form-control [field]="{ id: 'Percent', label: 'Percent', type: 'number', form: clauseForm }"></app-form-control>
+						<app-form-control [field]="{ id: 'Amount', label: 'Payment amount', type: 'number', form: clauseForm }"></app-form-control>
+						<app-form-control [field]="{ id: 'OffsetDays', label: 'Offset days', type: 'number', form: clauseForm, mask: '99999' }"></app-form-control>
+						@if (!clauseForm.get('IsTask')?.value && clauseForm.get('TriggerType')?.value === 'DueDate') {
+						<app-form-control [field]="{ id: 'DueDate', label: 'Due date', type: 'date', form: clauseForm }"></app-form-control>
+						}
+						}
+					</div>
+				</div>
+			</form>
+			<app-contract-editor
+				[content]="editingClause.ContentHtml || ''"
+				[variables]="variables"
+				[showChrome]="false"
+				[placeholder]="'Enter clause content...'"
+				(contentChange)="onClauseContentChange($event)"
+			>
+				<ion-button size="small" (click)="saveChange()" [disabled]="clauseBusy">
+					<ion-icon slot="start" name="create-outline"></ion-icon>
+					{{ 'Save clause' | translate }}
+				</ion-button>
+			</app-contract-editor>
+			}
+		</section>
+	</div>
+</ion-content>
+<ion-footer [translucent]="true" collapse="fade">
+	<ion-toolbar>
+		<div slot="end">
+			<ion-button type="button" fill="outline" color="warning" (click)="closeModal()">{{ 'Close' | translate }}</ion-button>
+		</div>
+	</ion-toolbar>
+</ion-footer>

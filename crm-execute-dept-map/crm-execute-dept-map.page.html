@@ -1,0 +1,70 @@
+<ion-header [translucent]="true">
+	<app-toolbar [page]="this" [showTitle]="false" [ShowAdd]="false" [ShowSearch]="false" [ShowImport]="false" [ShowExport]="false" [ShowDelete]="false" [ShowCopy]="false" [ShowChangeBranch]="false">
+		<ng-container startTitle>
+			<div class="company-header">
+				<app-input-control
+					[field]="{
+						id: 'IDCompany',
+						type: 'ng-select-branch',
+						form: formGroup,
+						dataSource: env.branchList,
+						bindLabel: 'Name',
+						bindValue: 'Id',
+						placeholder: 'Select company',
+						appendTo: '#ng-select-holder',
+						noCheckDirty: true,
+						branchConfig: companyTreeConfig
+					}"
+					(change)="onCompanyChange()"
+				></app-input-control>
+			</div>
+		</ng-container>
+	</app-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true" appScrollbarTheme class="left" forceOverscroll="false">
+	<ion-refresher [disabled]="!pageConfig.refresher" slot="fixed" (ionRefresh)="reloadMapping()">
+		<ion-refresher-content></ion-refresher-content>
+	</ion-refresher>
+
+	<div id="crm-execute-dept-map-page" style="position: absolute; z-index: 30005"></div>
+	<app-page-title class="ion-padding safe-max-width" [pageConfig]="pageConfig"></app-page-title>
+
+	<div class="safe-max-width">
+		<app-data-table
+			class="box-shadow responsive"
+			[rows]="items"
+			[trackBy]="'Id'"
+			[showSpinner]="pageConfig.showSpinner"
+			[showFilter]="false"
+			[(query)]="query"
+		>
+			<datatable-column class="col-name" name="Work type" property="Name" [canSort]="false" [canFilter]="false">
+				<ng-template let-i="row" datatable-cell-template>
+					<span class="bold">{{ i.Name }}</span>
+				</ng-template>
+			</datatable-column>
+			<datatable-column class="col-name" name="Responsible unit" property="IDDepartment" [canSort]="false" [canFilter]="false">
+				<ng-template let-i="row" datatable-cell-template>
+					<app-input-control
+						[field]="{
+							id: 'IDDepartment',
+							type: 'ng-select-branch',
+							form: i.form,
+							dataSource: env.branchList,
+							bindLabel: 'Name',
+							bindValue: 'Id',
+							clearable: true,
+							placeholder: 'Select unit',
+							appendTo: '#crm-execute-dept-map-page',
+							branchConfig: unitTreeConfig
+						}"
+						(change)="onDepartmentChange(i)"
+					></app-input-control>
+				</ng-template>
+			</datatable-column>
+		</app-data-table>
+	</div>
+
+	<div class="ion-padding"></div>
+</ion-content>

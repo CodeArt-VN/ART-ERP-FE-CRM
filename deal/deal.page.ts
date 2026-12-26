@@ -1,5 +1,5 @@
 import { Component, ChangeDetectionStrategy } from '@angular/core';
-import { NavController, ModalController, AlertController, LoadingController, PopoverController } from '@ionic/angular/lazy';
+import { NavController, ModalController, AlertController, LoadingController, PopoverController } from '@ionic/angular';
 import { Location } from '@angular/common';
 import { PageBase } from 'src/app/page-base';
 import { PartnerProfileService } from 'src/app/components/partner-profile/partner-profile.service';

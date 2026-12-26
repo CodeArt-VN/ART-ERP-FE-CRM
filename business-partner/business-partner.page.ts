@@ -1,5 +1,5 @@
 import { Component, Renderer2, ChangeDetectionStrategy } from '@angular/core';
-import { NavController, ModalController, AlertController, LoadingController, PopoverController } from '@ionic/angular/lazy';
+import { NavController, ModalController, AlertController, LoadingController, PopoverController } from '@ionic/angular';
 import { EnvService } from 'src/app/services/core/env.service';
 import { PageBase } from 'src/app/page-base';
 import { BRA_BranchProvider } from 'src/app/services/static/services.service';
@@ -183,7 +183,11 @@ export class BusinessPartnerPage extends PageBase {
 
 		const modal = await this.modalController.create({
 			component: MergeContactModalComponent,
-			cssClass: 'modal90 merge-modal-shell',
+			cssClass: 'form-2columns',
+			breakpoints: [0, 0.25, 0.5, 0.75, 1],
+			initialBreakpoint: 0.75,
+			handleBehavior: 'cycle',
+			expandToScroll: false,
 			componentProps: {
 				contactIds: this.selectedItems.map((i) => i.Id),
 			},

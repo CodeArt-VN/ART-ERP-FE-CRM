@@ -9,7 +9,7 @@
 }
 
 :host ::ng-deep app-data-table.outlet-table {
-	/* Desktop only — card mode uses theme data-table.scss as-is */
+	/* Desktop only — card mode uses theme data-table/_responsive.scss as-is */
 	.col-saleMan {
 		max-width: 250px !important;
 		min-width: 250px !important;

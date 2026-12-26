@@ -1,4 +1,4 @@
-import { IonicModule } from '@ionic/angular/lazy';
+import { IonicStandaloneModule } from '@app/ionic-standalone';
 import { RouterModule } from '@angular/router';
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -9,7 +9,7 @@ import { MergeContactModalModule } from './merge-contact-modal/merge-contact-mod
 
 @NgModule({
 	imports: [
-		IonicModule,
+		IonicStandaloneModule,
 		CommonModule,
 		FormsModule,
 		ShareModule,

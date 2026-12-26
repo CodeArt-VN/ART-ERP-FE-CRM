@@ -40,6 +40,42 @@
 	}
 }
 
+.health-chip {
+	margin: 0;
+	height: 28px;
+	min-height: 28px;
+}
+
+.lifecycle-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin-top: 10px;
+}
+
+.linkage-row {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	margin: 8px 0 12px;
+	padding: 6px 0;
+	border-bottom: 1px solid rgba(var(--ion-color-medium-rgb), 0.2);
+}
+
+.linkage-label {
+	font-size: 12px;
+	color: var(--ion-color-medium-shade);
+}
+
+.linkage-value {
+	font-size: 14px;
+	color: var(--ion-text-color);
+}
+
+.clause-editor {
+	margin: 8px 0 12px;
+}
+
 .contract-chain-empty {
 	padding: 8px 4px 4px;
 }

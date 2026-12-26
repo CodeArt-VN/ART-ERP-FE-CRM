@@ -431,7 +431,7 @@
 												<a [href]="'#/'+'sale-order/'+i.Id" (click)="nav('sale-order/'+i.Id,'forward')"> 🔗 {{i.Id}}</a>
 											</div>
 											<!-- <div class="col-status cell"></div> -->
-											<div class="col-code cell">{{i.OrderDate | date: 'dd/MM/yy HH:mm'}}</div>
+											<div class="col-code cell">{{i.OrderDate | erpDate: 'dd/MM/yy HH:mm'}}</div>
 											<div class="col-code cell">{{i.FullName}}</div>
 											<!-- <div class="col-code cell money">{{i.OriginalTotalAfterTax | number}}</div> -->
 											<div class="col-code cell money">{{i.TotalAfterTax | number}}<small>/{{i.OriginalTotalAfterTax | number}}</small></div>

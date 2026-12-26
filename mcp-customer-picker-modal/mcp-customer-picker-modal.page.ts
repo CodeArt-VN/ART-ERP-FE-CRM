@@ -1,5 +1,5 @@
 import { Component, ChangeDetectorRef, ChangeDetectionStrategy } from '@angular/core';
-import { NavController, ModalController, NavParams, LoadingController, AlertController } from '@ionic/angular/lazy';
+import { NavController, ModalController, NavParams, LoadingController, AlertController } from '@ionic/angular';
 import { PageBase } from 'src/app/page-base';
 import { ActivatedRoute } from '@angular/router';
 import { EnvService } from 'src/app/services/core/env.service';
@@ -111,8 +111,8 @@ export class MCPCustomerPickerModalPage extends PageBase {
 				}
 			}
 
-			i.OrderTimeText = i.OrderDate ? lib.dateFormat(i.OrderDate, 'hh:MM') : '';
-			i.OrderDateText = i.OrderDate ? lib.dateFormat(i.OrderDate, 'dd/mm/yy') : '';
+			i.OrderTimeText = i.OrderDate ? lib.formatDisplayTime(i.OrderDate) : '';
+			i.OrderDateText = i.OrderDate ? lib.formatDisplayDate(i.OrderDate) : '';
 			i.Query = i.OrderDate ? lib.dateFormat(i.OrderDate, 'yyyy-mm-dd') : '';
 			i.OriginalTotalText = lib.currencyFormat(i.OriginalTotalAfterTax);
 			i.ProductWeightText = lib.formatMoney(i.ProductWeight, 2);

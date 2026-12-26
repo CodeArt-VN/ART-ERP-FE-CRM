@@ -124,6 +124,66 @@ export function writeStoredHallBookingRangeUnit(unit: HallLedgerRangeUnit, stora
 	}
 }
 
+/** Persist calendar name-column width (px) across visits. */
+export const HALL_BOOKING_CAL_NAME_COL_WIDTH_KEY = 'hall-booking.calNameColWidth';
+export const HALL_BOOKING_CAL_NAME_COL_WIDTH_DEFAULT = 220;
+export const HALL_BOOKING_CAL_NAME_COL_WIDTH_MIN = 140;
+export const HALL_BOOKING_CAL_NAME_COL_WIDTH_MAX = 420;
+
+/** Clamp name-column width to the allowed px range (null/NaN → default). */
+export function clampHallBookingCalNameColWidth(width: number | null | undefined): number {
+	if (width == null) return HALL_BOOKING_CAL_NAME_COL_WIDTH_DEFAULT;
+	const n = Number(width);
+	if (!Number.isFinite(n)) return HALL_BOOKING_CAL_NAME_COL_WIDTH_DEFAULT;
+	return Math.min(HALL_BOOKING_CAL_NAME_COL_WIDTH_MAX, Math.max(HALL_BOOKING_CAL_NAME_COL_WIDTH_MIN, Math.round(n)));
+}
+
+/** Apply pointer delta to the drag-start width, then clamp. */
+export function nextHallBookingCalNameColWidth(startWidth: number, deltaX: number): number {
+	return clampHallBookingCalNameColWidth(Number(startWidth) + Number(deltaX));
+}
+
+/** Extra px when double-click fits the Name column to content (handle gutter + cell pad). */
+export const HALL_BOOKING_CAL_NAME_COL_FIT_PAD = 16;
+
+/**
+ * Fit Name column width from measured content widths (scroll/natural), then clamp.
+ * Empty / non-finite measurements → default (via clamp of pad-only).
+ */
+export function fitHallBookingCalNameColWidth(
+	contentWidths: Array<number | null | undefined> | null | undefined,
+	pad: number = HALL_BOOKING_CAL_NAME_COL_FIT_PAD
+): number {
+	let max = 0;
+	(contentWidths || []).forEach((w) => {
+		const n = Number(w);
+		if (Number.isFinite(n) && n > max) max = n;
+	});
+	const padN = Number.isFinite(Number(pad)) ? Number(pad) : HALL_BOOKING_CAL_NAME_COL_FIT_PAD;
+	return clampHallBookingCalNameColWidth(max + padN);
+}
+
+export function readStoredHallBookingCalNameColWidth(storage: Pick<Storage, 'getItem'> = localStorage): number | null {
+	try {
+		const raw = storage.getItem(HALL_BOOKING_CAL_NAME_COL_WIDTH_KEY);
+		if (raw == null || raw === '') return null;
+		const n = Number(raw);
+		if (!Number.isFinite(n)) return null;
+		return clampHallBookingCalNameColWidth(n);
+	} catch {
+		return null;
+	}
+}
+
+export function writeStoredHallBookingCalNameColWidth(width: number, storage: Pick<Storage, 'setItem'> = localStorage): void {
+	const clamped = clampHallBookingCalNameColWidth(width);
+	try {
+		storage.setItem(HALL_BOOKING_CAL_NAME_COL_WIDTH_KEY, String(clamped));
+	} catch {
+		/* private mode / quota — ignore */
+	}
+}
+
 /**
  * Merge hall-booking query params after Day/Week/Month or calendar/ledger change
  * so F5 keeps the user's range (opp deep-links omit `view` and rely on localStorage).
