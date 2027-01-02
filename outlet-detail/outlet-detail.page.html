@@ -182,7 +182,7 @@
 											@if (i) {
 											<div>
 												<div>
-													@for (l of i.levels; track l) {
+													@for (l of i.levels; track $index) {
 													<span>&nbsp;&nbsp;&nbsp;</span>
 													}
 													<ion-text [color]="i.Color" [ngOptionHighlight]="search">{{i.Name}}</ion-text>
@@ -219,7 +219,7 @@
 							</ion-col>
 							@if (formGroup.get('Addresses').value.length > 0) {
 							<ion-col size="12" size-sm size-xl="8" class="ion-no-padding">
-								@for (address of formGroup.get('Addresses')['controls']; track address) {
+								@for (address of formGroup.get('Addresses')['controls']; track address.get('Id')?.value ?? $index) {
 								<app-address
 									[address]="address.value"
 									[canEdit]="pageConfig.canEdit"
@@ -358,7 +358,7 @@
 										</header>
 									</section>
 									<section class="table table-scroll">
-										@for (i of item._Routes; track i; let j = $index) {
+										@for (i of item._Routes; track i?.Id ?? $index; let j = $index) {
 										<div class="row" [ngClass]="{odd: j % 2 != 0 }">
 											<div class="col-name cell">
 												<small><a [href]="'#/'+'mcp/'+i.Id" (click)="nav('mcp/'+i.Id,'forward')"> 🔗 {{i.Id}}</a></small>
@@ -425,7 +425,7 @@
 										</header>
 									</section>
 									<section class="table table-scroll">
-										@for (i of item._LastSOs; track i; let j = $index) {
+										@for (i of item._LastSOs; track i?.Id ?? $index; let j = $index) {
 										<div class="row" [ngClass]="{odd: j % 2 != 0 }">
 											<div class="col-id cell">
 												<a [href]="'#/'+'sale-order/'+i.Id" (click)="nav('sale-order/'+i.Id,'forward')"> 🔗 {{i.Id}}</a>

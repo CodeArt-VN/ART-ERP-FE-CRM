@@ -102,7 +102,7 @@
 							<span class="clickable" (click)="toggleRowAll(stageRows)">{{ 'Name' | translate }}</span>
 						</ng-template>
 						<ng-template let-i="row" datatable-cell-template>
-							@for (w of i.levels; track w; let k = $index) { @if (k > 0) {
+							@for (w of i.levels; track $index; let k = $index) { @if (k > 0) {
 							<span class="spacing"></span>
 							} } @if (i.HasChild) {
 							<ion-icon
@@ -175,7 +175,7 @@
 						</ng-template>
 						<ng-template let-i="row" datatable-cell-template>
 							<span class="clickable bold" (click)="editRule(i)">{{ i.Name }}</span>
-							@for (c of i._chips; track c) {
+							@for (c of i._chips; track c?.Id ?? $index) {
 							<ion-chip class="inline-tag after chip-rule" color="medium">
 								<ion-icon [name]="ruleChipIcons[c.kind]"></ion-icon>
 								<ion-label>{{ c.translate ? (c.text | translate) : c.text }}</ion-label>

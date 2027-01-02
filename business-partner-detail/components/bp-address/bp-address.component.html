@@ -6,7 +6,7 @@
 			}
 			<form [formGroup]="formGroup">
 				<ng-container formArrayName="Addresses">
-					@for (add of formGroup.get('Addresses')['controls']; track add; let i = $index) {
+					@for (add of formGroup.get('Addresses')['controls']; track add.get('Id')?.value ?? $index; let i = $index) {
 						<ion-row class="hr-group border">
 							<ng-container [formGroup]="add">
 								<ion-col size="12" size-sm="12" size-md="12" size-xl="3">

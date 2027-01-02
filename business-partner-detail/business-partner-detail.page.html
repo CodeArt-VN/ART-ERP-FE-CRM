@@ -29,7 +29,7 @@
 						</ion-label>
 						@if (item._MembershipLoyalty?.length) {
 						<div class="member-rank-badge">
-							@for (m of item._MembershipLoyalty; track m) {
+							@for (m of item._MembershipLoyalty; track m?.Id ?? $index) {
 							<ion-chip [color]="m._PolLevel?.Color || 'primary'">
 								<ion-icon [name]="m._PolLevel?.Icon || 'ribbon-outline'"></ion-icon>
 								<ion-label>{{m._PolLevel?.Name || m.Name}}</ion-label>
@@ -60,7 +60,7 @@
 				</ion-item>
 			</ion-list>
 			<ion-list>
-				@for (i of optionGroup; track i) { @if(i.Condition == null || i.Condition(item)) {
+				@for (i of optionGroup; track i.Code ?? $index) { @if(i.Condition == null || i.Condition(item)) {
 				<ion-item [color]="segmentView.Page == i.Code? 'primary': '' " button detail="true" class="clickable" (click)="loadNode(i)">
 					<ion-icon slot="start" aria-hidden="true" [name]="i.Icon"></ion-icon>
 					<ion-label class="ion-text-wrap">
@@ -410,7 +410,7 @@
 								</ion-list-header>
 							</ion-col>
 							<ion-col size="12" size-sm size-xl="4">
-								@for (item of lotableList; track item; let i = $index) {
+								@for (item of lotableList; track item?.Id ?? $index; let i = $index) {
 								<div>
 									@if (i % 2 === 0) {
 									<app-form-control [field]="{id:item.code, type : item.type, label: item.value, form : formGroup }" (change)="saveChange()"></app-form-control>
@@ -419,7 +419,7 @@
 								}
 							</ion-col>
 							<ion-col size="12" size-sm size-xl="4">
-								@for (item of lotableList; track item; let i = $index) {
+								@for (item of lotableList; track item?.Id ?? $index; let i = $index) {
 								<div>
 									@if (i % 2 !== 0) {
 									<app-form-control [field]="{id:item.code, type : item.type, label: item.value, form : formGroup }" (change)="saveChange()"></app-form-control>
@@ -448,7 +448,7 @@
 								</ion-list-header>
 							</ion-col>
 							<ion-col size="12" size-sm size-xl="4">
-								@for (item of udfList; track item; let i = $index) {
+								@for (item of udfList; track item?.Id ?? $index; let i = $index) {
 								<div>
 									@if (i % 2 === 0) {
 									<app-form-control
@@ -460,7 +460,7 @@
 								}
 							</ion-col>
 							<ion-col size="12" size-sm size-xl="4">
-								@for (item of udfList; track item; let i = $index) {
+								@for (item of udfList; track item?.Id ?? $index; let i = $index) {
 								<div>
 									@if (i % 2 !== 0) {
 									<app-form-control
@@ -500,7 +500,7 @@
 						</ion-col>
 						@if (formGroup.get('Addresses').value.length > 0) {
 						<ion-col size="12" size-sm size-xl="8" class="ion-no-padding">
-							@for (address of formGroup.get('Addresses')['controls']; track address) {
+							@for (address of formGroup.get('Addresses')['controls']; track address.get('Id')?.value ?? $index) {
 							<app-address
 								[address]="address.value"
 								[canEdit]="pageConfig.canEdit"
@@ -571,7 +571,7 @@
 				<app-bp-outlet-info [bpId]="item.Id" [canEdit]="pageConfig.canEdit"></app-bp-outlet-info>
 			</div>
 		</div>
-		} @if (pageConfig.showSpinner == false &&item.Id && segmentView.Page == 'bp-storer-info') { @for (c of storerList; track c; let j = $index) {
+		} @if (pageConfig.showSpinner == false &&item.Id && segmentView.Page == 'bp-storer-info') { @for (c of storerList; track c?.Id ?? $index; let j = $index) {
 		<app-bp-storer-info
 			[canEdit]="pageConfig.canEdit"
 			[bpId]="c.Id"

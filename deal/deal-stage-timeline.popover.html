@@ -8,7 +8,7 @@
 
 	@if (steps?.length) {
 	<ol class="stage-timeline-list">
-		@for (s of steps; track s; let first = $first; let last = $last) {
+		@for (s of steps; track s?.Id ?? $index; let first = $first; let last = $last) {
 		<li class="stage-timeline-item" [class.is-current]="s.isCurrent" [style.--step-color]="'var(--ion-color-' + s.color + ')'">
 			<div class="stage-timeline-marker" aria-hidden="true">
 				@if (!first) {

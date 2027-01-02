@@ -97,7 +97,7 @@
 							</ion-col>
 							<ion-col size="12" size-sm size-xl="4">
 								<ion-note class="capacity-title">{{ 'Capacity by layout' | translate }}</ion-note>
-								@for (c of capacityFields; track c) {
+								@for (c of capacityFields; track c.id ?? $index) {
 								<app-form-control
 									[field]="{ id: c.id, label: c.label, type: 'number', mask: 'separator.0', form: formGroup }"
 									(change)="saveChange()"

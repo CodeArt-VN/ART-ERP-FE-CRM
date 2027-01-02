@@ -98,7 +98,7 @@
 								}
 								@if (!fieldEditMode[field.Key] && field.Options?.length) {
 									<div control>
-										@for (opt of field.Options; track opt) {
+										@for (opt of field.Options; track opt?.Id ?? $index) {
 											<ion-button
 												size="small"
 												[fill]="mergeFieldValues[field.Key] === opt.Value ? 'solid' : 'outline'"
@@ -255,7 +255,7 @@
 								<li>{{ 'No related documents' | translate }}</li>
 							}
 						</ul>
-						@for (entry of mergeRelatedByContactEntries; track entry) {
+						@for (entry of mergeRelatedByContactEntries; track entry.id ?? $index) {
 							<div class="merge-by-contact">
 								<small>
 									#{{ entry.id }}

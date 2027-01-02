@@ -25,7 +25,7 @@
 			(ionChange)="onContractChange($event.detail.value)"
 			[disabled]="busy"
 		>
-			@for (c of signedContracts; track c) {
+			@for (c of signedContracts; track c?.Id ?? $index) {
 			<ion-select-option [value]="c.Id">{{ c.Name || c.Code || ('#' + c.Id) }}</ion-select-option>
 			}
 		</ion-select>
@@ -37,7 +37,7 @@
 	<ion-note>{{ 'No payment term on this contract yet' | translate }}</ion-note>
 	} @if (clauseTerms.length) {
 	<ion-list>
-		@for (cl of clauseTerms; track cl) {
+		@for (cl of clauseTerms; track cl?.Id ?? $index) {
 		<ion-item>
 			<ion-label class="ion-text-wrap">
 				{{ cl.Name || cl.ClauseNo || ('#' + cl.Id) }} @if (cl.Percent != null) {

@@ -155,7 +155,7 @@
 							</ion-text>
 							} @if (item?.Id && !isLoadingPolLevelGroups) {
 							<ion-list lines="full">
-								@for (group of polLevelGroupList; track group) {
+								@for (group of polLevelGroupList; track group?.Id ?? $index) {
 								<ion-item>
 									<ion-label>
 										<h3>{{group.Name}}</h3>

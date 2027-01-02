@@ -91,7 +91,7 @@
 					<div>
 						<span class="outlet-name clickable" [routerLink]="['/'+pageConfig.pageName+'/'+i.Id]">{{i.Name}}</span>
 
-						@for (a of i.Addresses; track a) { @if (hasOutletAddressContent(a)) {
+						@for (a of i.Addresses; track a?.Id ?? $index) { @if (hasOutletAddressContent(a)) {
 						<div class="address">
 							<ion-text color="medium">
 								@if (a.Contact || a.Phone1) {
@@ -136,7 +136,7 @@
 				<ng-template let-i="row" datatable-cell-template>
 					<span class="bar-holder">
 						<ion-text class="bar-title" [color]="i.StatusColor">{{i.StatusText}}</ion-text>
-						@for (s of statusList; track s) {
+						@for (s of statusList; track s?.Id ?? $index) {
 						<span class="bar" [ngClass]="{active: s.Code==i.Status}" [ngStyle]="{'background-color': 'var(--ion-color-'+s.Color+')'}" [title]="s.Name"></span>
 						}
 					</span>

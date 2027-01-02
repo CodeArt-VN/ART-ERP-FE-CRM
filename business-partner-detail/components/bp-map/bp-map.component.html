@@ -1,7 +1,7 @@
 @if ((env.isMapLoaded || (mapLoaded | async)) && center) {
 	<google-map width="100%" height="100%" [options]="options" [center]="center">
 		@if (this.items.length) {
-			@for (i of items; track i) {
+			@for (i of items; track i?.Id ?? $index) {
 				<map-marker
 					#somemarker="mapMarker"
 					[label]="i.option.label"

@@ -32,7 +32,7 @@
 			<datatable-column class="col-status" name="Tasks" property="Id" [canSort]="false" [canFilter]="false">
 				<ng-template let-i="row" datatable-cell-template>
 					<span class="bar-holder" [style.grid-template-columns]="'1fr repeat(' + (i._Tasks?.length || 1) + ', var(--bar-width))'">
-						@for (t of i._Tasks; track t; let k = $index) {
+						@for (t of i._Tasks; track t?.Id ?? $index; let k = $index) {
 						<span class="bar" [ngClass]="{ active: t.Current, done: t.Done && !t.Current }" [style.grid-column]="k + 2" [title]="t.Name"></span>
 						}
 						<ion-text class="bar-title" [color]="i._Task ? (i._Task.Done ? 'success' : 'primary') : 'medium'">

@@ -19,7 +19,7 @@
 					<app-form-control [field]="{ id: 'AreaSqm', label: 'Area (m²)', type: 'number', form: formGroup }"></app-form-control>
 					<app-form-control [field]="{ id: 'SizeText', label: 'Size', type: 'text', form: formGroup }"></app-form-control>
 					<app-form-control [field]="{ id: 'MaxGuests', label: 'Max guests', type: 'number', mask: 'separator.0', form: formGroup }"></app-form-control>
-					@for (c of capacityFields; track c) {
+					@for (c of capacityFields; track c.id ?? $index) {
 					<app-form-control [field]="{ id: c.id, label: c.label, type: 'number', mask: 'separator.0', form: formGroup }"></app-form-control>
 					}
 					<app-form-control [field]="{ id: 'Remark', label: 'Remark', type: 'textarea', form: formGroup }"></app-form-control>

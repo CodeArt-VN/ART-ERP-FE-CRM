@@ -41,7 +41,7 @@
 						[style.grid-template-columns]="'1fr repeat(' + (i._Stages?.length || 1) + ', var(--bar-width))'"
 						(click)="openStageTimeline($event, i)"
 					>
-						@for (s of i._Stages; track s; let k = $index) {
+						@for (s of i._Stages; track s?.Id ?? $index; let k = $index) {
 						<span
 							class="bar"
 							[ngClass]="{ active: s.Id == i.IDStage }"

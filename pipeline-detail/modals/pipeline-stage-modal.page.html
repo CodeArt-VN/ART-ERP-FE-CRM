@@ -46,7 +46,7 @@
 					</div>
 					<ion-list [inset]="true" lines="inset" style="margin-inline: 0; margin-top: 0">
 						<ion-reorder-group [disabled]="!sorting" (ionItemReorder)="onTaskReorder($any($event))">
-							@for (t of taskList; track t) {
+							@for (t of taskList; track t?.Id ?? $index) {
 							<ion-item>
 								<ion-icon slot="start" [name]="taskIcons[t.TaskType] || 'ellipse-outline'" color="primary"></ion-icon>
 								<ion-label class="ion-text-wrap">{{ t.Name }}</ion-label>

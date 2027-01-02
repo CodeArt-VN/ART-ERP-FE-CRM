@@ -105,7 +105,7 @@
 											}
 										</label>
 										<select class="c-input c-dropdown" formControlName="CustomerGroup">
-											@for (t of AttendanceGroup; track t) {
+											@for (t of AttendanceGroup; track t?.Id ?? $index) {
 											<option [disabled]="t.flag" [value]="t.Code">{{t.Name}}</option>
 											}
 										</select>
@@ -118,7 +118,7 @@
 											}
 										</label>
 										<select class="c-input c-dropdown" formControlName="TypeOfParty">
-											@for (t of PartyMenuList; track t) {
+											@for (t of PartyMenuList; track t?.Id ?? $index) {
 											<option [disabled]="t.flag" [value]="t.Code">{{t.Name}}</option>
 											}
 										</select>
@@ -131,7 +131,7 @@
 											}
 										</label>
 										<select class="c-input c-dropdown" formControlName="CustomerType">
-											@for (t of AttendanceType; track t) {
+											@for (t of AttendanceType; track t?.Id ?? $index) {
 											<option [disabled]="t.flag" [value]="t.Code">{{t.Name}}</option>
 											}
 										</select>
@@ -200,7 +200,7 @@
 											}
 										</label>
 										<select class="c-input c-dropdown" formControlName="Status">
-											@for (t of statusList; track t) {
+											@for (t of statusList; track t?.Id ?? $index) {
 											<option [disabled]="t.flag" [value]="t.Code">{{t.Name}}</option>
 											}
 										</select>

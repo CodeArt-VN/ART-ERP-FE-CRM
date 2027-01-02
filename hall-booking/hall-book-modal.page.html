@@ -99,7 +99,7 @@
 			<ion-text color="medium">{{ 'Book schedule' | translate }}</ion-text>
 		</div>
 		<div class="hall-schedules">
-			@for (g of daySlotGroups; track g; let i = $index) {
+			@for (g of daySlotGroups; track $index; let i = $index) {
 			<div class="hall-schedule" [class.expanded]="isSlotExpanded(i)">
 				<ion-item button detail="false" class="hall-schedule-item" (click)="toggleSlotExpanded(i)">
 					<span class="line-no" slot="start">{{ i + 1 }}</span>

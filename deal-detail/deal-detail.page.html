@@ -328,7 +328,7 @@
 					<ion-col size="12" size-xl="8">
 						@for (w of qualifyResult.Warnings; track w) {
 						<ion-note color="warning">{{ w }}<br /></ion-note>
-						} @for (c of qualifyResult.Candidates; track c) {
+						} @for (c of qualifyResult.Candidates; track c.IDPipeline ?? $index) {
 						<div class="candidate" [class.selected]="c.IDPipeline == selectedIDPipeline" (click)="pickCandidate(c.IDPipeline)">
 							<b>{{ c.PipelineName }}</b>
 							@if (c.IDPipeline == qualifyResult.Recommended?.IDPipeline) {
@@ -388,7 +388,7 @@
 									{{ 'New activity' | translate }}
 								</span>
 								<div class="stepper">
-									@for (tp of composerTypes; track tp) {
+									@for (tp of composerTypes; track tp.Code ?? $index) {
 									<ion-button
 										size="small"
 										[fill]="composerType === tp.Code ? 'solid' : 'outline'"
@@ -1147,7 +1147,7 @@
 <!-- All stages with their tasks (qualification preview) -->
 <ng-template #planStagesPreview let-plan="plan">
 	<ion-list lines="full">
-		@for (s of plan.Stages; track s; let n = $index) { @if (s.Outcome != 'Lost') {
+		@for (s of plan.Stages; track s?.Id ?? $index; let n = $index) { @if (s.Outcome != 'Lost') {
 		<ion-item-divider>
 			<ion-label>
 				{{ n + 1 }}. {{ s.Name }} @if (s.ExpectedDays) {
@@ -1156,7 +1156,7 @@
 				<small> · {{ s.Probability }}%</small>
 			</ion-label>
 		</ion-item-divider>
-		} @if (s.Outcome != 'Lost') { @for (t of s.Tasks; track t) {
+		} @if (s.Outcome != 'Lost') { @for (t of s.Tasks; track t?.Id ?? $index) {
 		<ion-item lines="none">
 			<ion-icon slot="start" [name]="taskIcon(t)"></ion-icon>
 			<ion-label class="ion-text-wrap">

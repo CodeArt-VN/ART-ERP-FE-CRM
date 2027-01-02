@@ -55,7 +55,7 @@
 							[ngModelOptions]="{ standalone: true }"
 							placeholder="{{ 'Contract template' | translate }}"
 						>
-							@for (t of templateList; track t) {
+							@for (t of templateList; track t?.Id ?? $index) {
 							<ion-select-option [value]="t.Id">{{ t.Name || t.Code }}</ion-select-option>
 							}
 						</ion-select>
@@ -72,7 +72,7 @@
 					</div>
 					} @if (clauseList?.length) {
 					<ion-list lines="full">
-						@for (row of clauseList; track row) {
+						@for (row of clauseList; track row?.Id ?? $index) {
 						<ion-item button detail="false" (click)="startEditClause(row)" [style.padding-left.px]="12 + depthOf(row) * 16">
 							<ion-label>
 								<h3>{{ row.ClauseNo ? row.ClauseNo + '. ' : '' }}{{ row.Name }}</h3>
@@ -123,7 +123,7 @@
 								[ngModelOptions]="{ standalone: true }"
 							>
 								<ion-select-option [value]="null">{{ 'None' | translate }}</ion-select-option>
-								@for (p of parentOptions(editingClause.Id); track p) {
+								@for (p of parentOptions(editingClause.Id); track p?.Id ?? $index) {
 								<ion-select-option [value]="p.Id">{{ p.ClauseNo ? p.ClauseNo + ' ' : '' }}{{ p.Name }}</ion-select-option>
 								}
 							</ion-select>
@@ -152,7 +152,7 @@
 								[(ngModel)]="editingClause.TriggerType"
 								[ngModelOptions]="{ standalone: true }"
 							>
-								@for (t of triggerTypes; track t) {
+								@for (t of triggerTypes; track t.Code ?? $index) {
 								<ion-select-option [value]="t.Code">{{ t.Name | translate }}</ion-select-option>
 								}
 							</ion-select>

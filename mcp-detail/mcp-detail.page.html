@@ -251,12 +251,12 @@
 						</form>
 					</section>
 					<section class="table table-scroll">
-						@for (i of routeDetail; track i; let j = $index) {
+						@for (i of routeDetail; track i?.Id ?? $index; let j = $index) {
 						<div class="row" [ngClass]="{odd: j % 2 != 0 }">
 							<div class="col-name cell">
 								{{i._Contact?.Name}}
 								<small> {{i.IDContact}}</small>
-								@for (a of i._Contact?._Addresses; track a) {
+								@for (a of i._Contact?._Addresses; track a?.Id ?? $index) {
 								<span
 									><small
 										>@if (a.AddressLine2) {
